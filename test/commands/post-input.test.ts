@@ -614,6 +614,20 @@ describe("buildPostBody", () => {
   it("refuses a post with no platform at all", () => {
     expect(exitCodeOf(() => buildPostBody({ text: "hi" }, { accounts }))).toBe(ExitCode.USAGE);
   });
+
+  it("refuses a platform that has no account, so no draft is saved without one", () => {
+    const run = () =>
+      buildPostBody({ text: "hi", platforms: ["INSTAGRAM", "TWITTER"], accounts: ["tw_4d1b"] }, { accounts });
+
+    expect(exitCodeOf(run)).toBe(ExitCode.USAGE);
+    expect(run).toThrow(/INSTAGRAM/);
+  });
+
+  it("lets an update name a platform without an account, so it can keep the current targets", () => {
+    const body = buildPostBody({ platforms: ["LINKEDIN"] }, { accounts, requireTargets: false, requireContent: false });
+
+    expect(body.platforms).toEqual(["LINKEDIN"]);
+  });
 });
 
 describe("buildPostBody recurrence", () => {

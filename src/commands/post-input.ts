@@ -2374,6 +2374,16 @@ function buildRecurrence(input: PostInput, body: RoutedPostRequest): Recurrence 
   return built;
 }
 
+function assertEveryPlatformHasAccount(routing: TargetRouting): void {
+  const missing = routing.platforms.filter((platform) => !routing.connectionsByPlatform.has(platform));
+  if (missing.length === 0) return;
+
+  throw new CliError(`No account to post to on ${missing.join(", ")}.`, {
+    exitCode: ExitCode.USAGE,
+    hint: "Pass --account <id> for every platform. List them with: adaptlypost accounts list",
+  });
+}
+
 export function buildTargets(
   input: PostInput,
   accounts: SocialAccount[],
@@ -2392,11 +2402,14 @@ export function buildPostBody(
 ): CreatePostRequest {
   const routing = routeAccounts(input.accounts ?? [], input.platforms ?? [], options.accounts);
 
-  if (options.requireTargets !== false && routing.platforms.length === 0) {
-    throw new CliError("No platform to post to.", {
-      exitCode: ExitCode.USAGE,
-      hint: "Pass --platform TWITTER (repeatable) or set defaultPlatforms in config",
-    });
+  if (options.requireTargets !== false) {
+    if (routing.platforms.length === 0) {
+      throw new CliError("No platform to post to.", {
+        exitCode: ExitCode.USAGE,
+        hint: "Pass --account <id> (repeatable). List them with: adaptlypost accounts list",
+      });
+    }
+    assertEveryPlatformHasAccount(routing);
   }
 
   const mediaUrls = options.mediaUrls ?? input.media ?? [];

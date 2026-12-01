@@ -713,7 +713,7 @@ Base URL resolution, highest first: `--api-url`, `ADAPTLYPOST_API_URL`, the prof
 | Key | Meaning |
 |---|---|
 | `timezone` | Default for `--timezone` |
-| `defaultPlatforms` | Default for `--platform` |
+| `defaultPlatforms` | Default for `--platform`. Each platform still needs an `--account`, or the post is refused |
 | `language` | Default `x-language` header |
 | `workspaceId` | Sent as the `X-Workspace-Id` header on every request. An API key belongs to one workspace, so this guards against using a key from the wrong one. The API then answers 403 `workspace_access_denied` and the CLI exits 10 |
 | `updateCheck` | Set false to turn off the daily version check |

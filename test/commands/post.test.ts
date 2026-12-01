@@ -2331,7 +2331,7 @@ describe("per-platform options on create, update and bulk", () => {
     });
 
     written = [];
-    await run(["post", "create", "-t", "Hi", "-P", "tg", "--print-body"]);
+    await run(["post", "create", "-t", "Hi", "-P", "tg", "-a", "tg_1", "--print-body"]);
     expect(stdoutJson().data).toMatchObject({ platforms: ["TELEGRAM"] });
   });
 
@@ -2669,7 +2669,7 @@ describe("per-platform options on create, update and bulk", () => {
     });
 
     written = [];
-    await run(["post", "create", "-t", "Hi", "-P", "tb", "--print-body"]);
+    await run(["post", "create", "-t", "Hi", "-P", "tb", "-a", "tb_1", "--print-body"]);
     expect(stdoutJson().data).toMatchObject({ platforms: ["TUMBLR"] });
   });
 
@@ -2764,7 +2764,7 @@ describe("per-platform options on create, update and bulk", () => {
     });
 
     written = [];
-    await run(["post", "create", "-t", "Hi", "-P", "wp", "--print-body"]);
+    await run(["post", "create", "-t", "Hi", "-P", "wp", "-a", "wp_1", "--print-body"]);
     expect(stdoutJson().data).toMatchObject({ platforms: ["WORDPRESS"] });
   });
 
