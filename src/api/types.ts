@@ -300,6 +300,8 @@ export const DEFAULT_WEBHOOK_EVENTS = [
   'image.failed',
 ] as const;
 
+export const MANUAL_WEBHOOK_EVENTS = ['post.manual_due'] as const;
+
 export const INBOX_WEBHOOK_EVENTS = [
   'comment.created',
   'comment.replied',
@@ -309,7 +311,11 @@ export const INBOX_WEBHOOK_EVENTS = [
 ] as const;
 
 export type WebhookEvent = Schemas['WebhookEventName'];
-export const WEBHOOK_EVENTS = [...DEFAULT_WEBHOOK_EVENTS, ...INBOX_WEBHOOK_EVENTS] as const satisfies readonly WebhookEvent[];
+export const WEBHOOK_EVENTS = [
+  ...DEFAULT_WEBHOOK_EVENTS,
+  ...MANUAL_WEBHOOK_EVENTS,
+  ...INBOX_WEBHOOK_EVENTS,
+] as const satisfies readonly WebhookEvent[];
 
 export type InstagramAudio = Schemas['InstagramAudio'];
 export type InstagramAudioResponse = ResponseBody<'searchInstagramAudio'>;

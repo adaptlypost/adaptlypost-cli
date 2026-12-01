@@ -143,7 +143,7 @@ export interface PlatformMediaInput {
   alt?: string[];
 }
 
-export const CONNECTION_FIELD: Record<PlatformType, keyof PostTargets> = {
+export const CONNECTION_FIELD: Partial<Record<PlatformType, keyof PostTargets>> = {
   FACEBOOK: "pageIds",
   INSTAGRAM: "instagramConnectionIds",
   THREADS: "threadsConnectionIds",
@@ -1411,6 +1411,12 @@ function routeAccounts(
     if (!resolved.includes(account.platform)) resolved.push(account.platform);
 
     const field = CONNECTION_FIELD[account.platform];
+    if (!field) {
+      throw new CliError(`"${id}" is a channel you publish by hand, and the API can't post to it.`, {
+        exitCode: ExitCode.VALIDATION,
+        hint: "Publish to it from the AdaptlyPost app.",
+      });
+    }
     const existing = (targets[field] as string[] | undefined) ?? [];
     if (!existing.includes(account.id)) existing.push(account.id);
     Object.assign(targets, { [field]: existing });

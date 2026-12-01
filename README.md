@@ -476,7 +476,7 @@ Per-platform config keys, for `--config`, frontmatter platform blocks and `confi
 
 | Command | Key flags | Notes |
 |---|---|---|
-| `webhook create` | `--url`, `--event` (repeatable) | The only place the signing secret is ever returned, so store it then. Without `--event` the webhook gets the default set: `post.published`, `post.partially_failed`, `post.failed`, `post.scheduled`, `account.unauthorized`, `image.completed` and `image.failed`. Inbox events (`comment.created`, `comment.replied`, `mention.created`, `message.received`, `review.created`) arrive only when you name them, and a webhook with `--event` gets only the events it names |
+| `webhook create` | `--url`, `--event` (repeatable) | The only place the signing secret is ever returned, so store it then. Without `--event` the webhook gets the default set: `post.published`, `post.partially_failed`, `post.failed`, `post.scheduled`, `account.unauthorized`, `image.completed` and `image.failed`. `post.manual_due` (a post's channels published by hand are due, with the post and its media URLs in `data.post`) and the inbox events (`comment.created`, `comment.replied`, `mention.created`, `message.received`, `review.created`) arrive only when you name them, and a webhook with `--event` gets only the events it names |
 | `webhook list` | | Status is `active`, `inactive` or `disabled`. The API disables a webhook whose deliveries keep failing |
 | `webhook get <id>` | | |
 | `webhook update <id>` | `--url`, `--active`, `--inactive`, `--event` (repeatable), `--default-events` | `--event` replaces the stored events. `--default-events` goes back to the default set |

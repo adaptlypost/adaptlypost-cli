@@ -5,7 +5,11 @@ import { join } from "node:path";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PostValidationReport, SocialAccount, SocialPostPlatform } from "../../src/api/types.js";
+import type {
+  PostValidationReport,
+  SocialAccount,
+  SocialPostPlatform,
+} from "../../src/api/types.js";
 
 vi.mock("../../src/api/client.js", () => ({
   listPosts: vi.fn(),
@@ -132,7 +136,8 @@ describe("the post command tree", () => {
     ]);
 
     const aliasOf = (name: string): string[] =>
-      post?.commands.find((command) => command.name() === name)?.aliases() ?? [];
+      post?.commands.find((command) => command.name() === name)?.aliases() ??
+      [];
 
     expect(aliasOf("list")).toContain("ls");
     expect(aliasOf("delete")).toContain("rm");
@@ -143,12 +148,35 @@ describe("the post command tree", () => {
 describe("post list", () => {
   it("passes the filters through and prints the machine document", async () => {
     vi.mocked(client.listPosts).mockResolvedValue({
-      posts: [{ id: "post_1", status: "SCHEDULED", contentType: "TEXT", timezone: "UTC", mediaUrls: [], platforms: [], createdAt: "", updatedAt: "", userId: "u", mediaRetained: true, labels: [] }],
+      posts: [
+        {
+          id: "post_1",
+          status: "SCHEDULED",
+          contentType: "TEXT",
+          timezone: "UTC",
+          mediaUrls: [],
+          platforms: [],
+          createdAt: "",
+          updatedAt: "",
+          userId: "u",
+          mediaRetained: true,
+          labels: [],
+        },
+      ],
       total: 47,
       hasMore: true,
     });
 
-    await run(["post", "list", "--limit", "5", "--status", "SCHEDULED", "--platform", "TWITTER"]);
+    await run([
+      "post",
+      "list",
+      "--limit",
+      "5",
+      "--status",
+      "SCHEDULED",
+      "--platform",
+      "TWITTER",
+    ]);
 
     expect(client.listPosts).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -167,11 +195,15 @@ describe("post list", () => {
   });
 
   it("refuses a status that is not in the enum", async () => {
-    await expect(run(["post", "list", "--status", "NOPE"])).rejects.toMatchObject({ exitCode: 2 });
+    await expect(
+      run(["post", "list", "--status", "NOPE"]),
+    ).rejects.toMatchObject({ exitCode: 2 });
   });
 
   it("refuses a limit outside the endpoint's bounds", async () => {
-    await expect(run(["post", "list", "--limit", "500"])).rejects.toMatchObject({ exitCode: 2 });
+    await expect(run(["post", "list", "--limit", "500"])).rejects.toMatchObject(
+      { exitCode: 2 },
+    );
   });
 });
 
@@ -231,7 +263,15 @@ describe("post create", () => {
       ].join("\n"),
     );
 
-    await run(["post", "create", "--file", file, "--timezone", "UTC", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "--file",
+      file,
+      "--timezone",
+      "UTC",
+      "--print-body",
+    ]);
 
     const body = stdoutJson().data as Record<string, unknown>;
     expect(body).toMatchObject({
@@ -267,7 +307,9 @@ describe("post create", () => {
       contentType: "DOCUMENT",
       mediaUrls: ["https://cdn.example.com/q3.pdf"],
       linkedinConnectionIds: ["li_22aa"],
-      linkedinConfigs: [{ connectionId: "li_22aa", documentTitle: "Q3 report" }],
+      linkedinConfigs: [
+        { connectionId: "li_22aa", documentTitle: "Q3 report" },
+      ],
     });
     expect(client.createPost).not.toHaveBeenCalled();
   });
@@ -290,8 +332,18 @@ describe("post create", () => {
     ]);
 
     expect(stdoutJson().data).toMatchObject({
-      twitterConfigs: [{ connectionId: "tw_4d1b", quoteOf: "https://x.com/acme/status/1850000000000000000" }],
-      linkedinConfigs: [{ connectionId: "li_22aa", reshareOf: "urn:li:share:7200000000000000000" }],
+      twitterConfigs: [
+        {
+          connectionId: "tw_4d1b",
+          quoteOf: "https://x.com/acme/status/1850000000000000000",
+        },
+      ],
+      linkedinConfigs: [
+        {
+          connectionId: "li_22aa",
+          reshareOf: "urn:li:share:7200000000000000000",
+        },
+      ],
     });
     expect(client.createPost).not.toHaveBeenCalled();
   });
@@ -315,27 +367,67 @@ describe("post create", () => {
 
     expect(stdoutJson().data).toMatchObject({
       instagramConnectionIds: ["ig_7c3e"],
-      instagramConfigs: [{ connectionId: "ig_7c3e", postType: "REEL", trialGraduation: "SS_PERFORMANCE" }],
+      instagramConfigs: [
+        {
+          connectionId: "ig_7c3e",
+          postType: "REEL",
+          trialGraduation: "SS_PERFORMANCE",
+        },
+      ],
     });
     expect(client.createPost).not.toHaveBeenCalled();
   });
 
   it("refuses an unknown --ig-trial value before sending anything", async () => {
     await expect(
-      run(["post", "create", "-t", "Clip", "-a", "ig_7c3e", "-m", "https://cdn/clip.mp4", "--ig-trial", "later"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Clip",
+        "-a",
+        "ig_7c3e",
+        "-m",
+        "https://cdn/clip.mp4",
+        "--ig-trial",
+        "later",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
     expect(client.createPost).not.toHaveBeenCalled();
   });
 
   it("infers DOCUMENT from a single document file", async () => {
-    await run(["post", "create", "-t", "Deck", "-a", "li_22aa", "-m", "https://cdn/deck.pptx", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Deck",
+      "-a",
+      "li_22aa",
+      "-m",
+      "https://cdn/deck.pptx",
+      "--print-body",
+    ]);
 
-    expect((stdoutJson().data as Record<string, unknown>).contentType).toBe("DOCUMENT");
+    expect((stdoutJson().data as Record<string, unknown>).contentType).toBe(
+      "DOCUMENT",
+    );
   });
 
   it("refuses a DOCUMENT post aimed at another platform before sending it", async () => {
     await expect(
-      run(["post", "create", "-t", "Deck", "-a", "li_22aa", "-a", "tw_4d1b", "-m", "https://cdn/deck.pdf"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Deck",
+        "-a",
+        "li_22aa",
+        "-a",
+        "tw_4d1b",
+        "-m",
+        "https://cdn/deck.pdf",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
     expect(client.createPost).not.toHaveBeenCalled();
   });
@@ -372,9 +464,26 @@ describe("post create", () => {
   });
 
   it("sends a yearly recurrence", async () => {
-    await run(["post", "create", "-t", "Happy birthday, Acme", "-a", "tw_4d1b", "--at", "2027-03-01T09:00:00Z", "--repeat", "yearly", "--count", "5", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Happy birthday, Acme",
+      "-a",
+      "tw_4d1b",
+      "--at",
+      "2027-03-01T09:00:00Z",
+      "--repeat",
+      "yearly",
+      "--count",
+      "5",
+      "--print-body",
+    ]);
 
-    expect((stdoutJson().data as Record<string, unknown>).recurrence).toEqual({ frequency: "YEARLY", maxOccurrences: 5 });
+    expect((stdoutJson().data as Record<string, unknown>).recurrence).toEqual({
+      frequency: "YEARLY",
+      maxOccurrences: 5,
+    });
   });
 
   it("returns the recurringPostId the API sends back", async () => {
@@ -387,22 +496,57 @@ describe("post create", () => {
       recurringPostId: "rp_1",
     });
 
-    await run(["post", "create", "-t", "Daily", "-a", "tw_4d1b", "--at", "2027-01-04T09:00:00Z", "--repeat", "DAILY", "--count", "10"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Daily",
+      "-a",
+      "tw_4d1b",
+      "--at",
+      "2027-01-04T09:00:00Z",
+      "--repeat",
+      "DAILY",
+      "--count",
+      "10",
+    ]);
 
     expect(client.createPost).toHaveBeenCalledWith(
-      expect.objectContaining({ recurrence: { frequency: "DAILY", maxOccurrences: 10 } }),
+      expect.objectContaining({
+        recurrence: { frequency: "DAILY", maxOccurrences: 10 },
+      }),
     );
-    expect(stdoutJson()).toMatchObject({ command: "post.create", data: { recurringPostId: "rp_1" } });
+    expect(stdoutJson()).toMatchObject({
+      command: "post.create",
+      data: { recurringPostId: "rp_1" },
+    });
   });
 
   it("reads the repeat keys from the frontmatter and lets --count replace until", async () => {
     const file = join(workspace, "weekly.md");
     writeFileSync(
       file,
-      ["---", "accounts: [tw_4d1b]", "at: 2027-01-04T09:00:00Z", "repeat: WEEKLY", "until: 2027-06-30", "---", "Tip", ""].join("\n"),
+      [
+        "---",
+        "accounts: [tw_4d1b]",
+        "at: 2027-01-04T09:00:00Z",
+        "repeat: WEEKLY",
+        "until: 2027-06-30",
+        "---",
+        "Tip",
+        "",
+      ].join("\n"),
     );
 
-    await run(["post", "create", "--file", file, "--count", "5", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "--file",
+      file,
+      "--count",
+      "5",
+      "--print-body",
+    ]);
 
     expect((stdoutJson().data as Record<string, unknown>).recurrence).toEqual({
       frequency: "WEEKLY",
@@ -411,7 +555,16 @@ describe("post create", () => {
   });
 
   it("refuses bad repeat flags before sending anything", async () => {
-    const base = ["post", "create", "-t", "hi", "-a", "tw_4d1b", "--at", "2027-01-04T09:00:00Z"];
+    const base = [
+      "post",
+      "create",
+      "-t",
+      "hi",
+      "-a",
+      "tw_4d1b",
+      "--at",
+      "2027-01-04T09:00:00Z",
+    ];
 
     for (const flags of [
       ["--repeat", "DAILY", "--until", "2027-02-01", "--count", "5"],
@@ -423,7 +576,9 @@ describe("post create", () => {
       ["--repeat", "DAILY", "--until", "31/12/2027"],
       ["--every", "2"],
     ]) {
-      await expect(run([...base, ...flags])).rejects.toMatchObject({ exitCode: 2 });
+      await expect(run([...base, ...flags])).rejects.toMatchObject({
+        exitCode: 2,
+      });
     }
     expect(client.createPost).not.toHaveBeenCalled();
   });
@@ -444,38 +599,97 @@ describe("post create", () => {
       scheduledAt: "2027-01-04T09:00:00.000Z",
     });
 
-    await run(["post", "create", "-t", "hi", "-a", "tw_4d1b", "--at", "2027-01-04T09:00:00Z", "--draft"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "hi",
+      "-a",
+      "tw_4d1b",
+      "--at",
+      "2027-01-04T09:00:00Z",
+      "--draft",
+    ]);
 
     expect(client.createPost).toHaveBeenCalledWith(
-      expect.objectContaining({ saveAsDraft: true, scheduledAt: "2027-01-04T09:00:00.000Z" }),
+      expect.objectContaining({
+        saveAsDraft: true,
+        scheduledAt: "2027-01-04T09:00:00.000Z",
+      }),
     );
   });
 
   it("refuses --repeat with --draft", async () => {
     await expect(
-      run(["post", "create", "-t", "hi", "-a", "tw_4d1b", "--at", "2027-01-04T09:00:00Z", "--repeat", "DAILY", "--draft"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "hi",
+        "-a",
+        "tw_4d1b",
+        "--at",
+        "2027-01-04T09:00:00Z",
+        "--repeat",
+        "DAILY",
+        "--draft",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
     expect(client.createPost).not.toHaveBeenCalled();
   });
 
   it("refuses a misnamed --config key instead of letting the API drop it", async () => {
     await expect(
-      run(["post", "create", "-t", "hi", "-a", "ig_7c3e", "--config", 'INSTAGRAM={"post_type":"REEL"}', "--print-body"]),
-    ).rejects.toMatchObject({ exitCode: 5, message: expect.stringContaining('Did you mean "postType"') });
+      run([
+        "post",
+        "create",
+        "-t",
+        "hi",
+        "-a",
+        "ig_7c3e",
+        "--config",
+        'INSTAGRAM={"post_type":"REEL"}',
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
+      exitCode: 5,
+      message: expect.stringContaining('Did you mean "postType"'),
+    });
     expect(client.listSocialAccounts).not.toHaveBeenCalled();
   });
 
   it("refuses a misnamed key in a frontmatter platform block", async () => {
     const file = join(workspace, "bad-config.md");
-    writeFileSync(file, ["---", "accounts: [ig_7c3e]", "instagram:", "  trial: MANUAL", "---", "Reel", ""].join("\n"));
+    writeFileSync(
+      file,
+      [
+        "---",
+        "accounts: [ig_7c3e]",
+        "instagram:",
+        "  trial: MANUAL",
+        "---",
+        "Reel",
+        "",
+      ].join("\n"),
+    );
 
-    await expect(run(["post", "create", "--file", file, "--print-body"])).rejects.toMatchObject({ exitCode: 5 });
+    await expect(
+      run(["post", "create", "--file", file, "--print-body"]),
+    ).rejects.toMatchObject({ exitCode: 5 });
     expect(client.createPost).not.toHaveBeenCalled();
   });
 
   it("refuses a connection id inside a platform config", async () => {
     await expect(
-      run(["post", "create", "-t", "hi", "--config", 'YOUTUBE={"connectionId":"yt_1"}', "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "hi",
+        "--config",
+        'YOUTUBE={"connectionId":"yt_1"}',
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
   });
 
@@ -483,6 +697,27 @@ describe("post create", () => {
     await expect(
       run(["post", "create", "-t", "hi", "-P", "TWITTER", "-a", "nope"]),
     ).rejects.toMatchObject({ exitCode: 4 });
+    expect(client.createPost).not.toHaveBeenCalled();
+  });
+
+  it("refuses a channel published by hand before the write", async () => {
+    vi.mocked(client.listSocialAccounts).mockResolvedValue({
+      accounts: [
+        ...accounts,
+        {
+          id: "man_1",
+          platform: "MANUAL",
+          displayName: "WhatsApp",
+          username: "",
+          avatarUrl: "",
+          status: "active",
+        },
+      ],
+    });
+
+    await expect(
+      run(["post", "create", "-t", "hi", "-a", "man_1"]),
+    ).rejects.toMatchObject({ exitCode: 5 });
     expect(client.createPost).not.toHaveBeenCalled();
   });
 });
@@ -496,31 +731,51 @@ describe("post update", () => {
   });
 
   it("has no repeat flags", async () => {
-    await expect(run(["post", "update", "post_1", "--repeat", "DAILY"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "update", "post_1", "--repeat", "DAILY"]),
+    ).rejects.toMatchObject({
       code: "commander.unknownOption",
     });
   });
 
   it("refuses a file that carries repeat keys", async () => {
     const file = join(workspace, "update-repeat.md");
-    writeFileSync(file, ["---", "repeat: DAILY", "---", "New text", ""].join("\n"));
+    writeFileSync(
+      file,
+      ["---", "repeat: DAILY", "---", "New text", ""].join("\n"),
+    );
 
-    await expect(run(["post", "update", "post_1", "--file", file])).rejects.toMatchObject({ exitCode: 2 });
+    await expect(
+      run(["post", "update", "post_1", "--file", file]),
+    ).rejects.toMatchObject({ exitCode: 2 });
     expect(client.updatePost).not.toHaveBeenCalled();
   });
 
   it("refuses an update that changes nothing", async () => {
-    await expect(run(["post", "update", "post_1"])).rejects.toMatchObject({ exitCode: 2 });
+    await expect(run(["post", "update", "post_1"])).rejects.toMatchObject({
+      exitCode: 2,
+    });
   });
 
   it("carries --document-title into linkedinConfigs with the LinkedIn account", async () => {
     vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts });
 
-    await run(["post", "update", "post_1", "-a", "li_22aa", "--document-title", "Renamed deck", "--print-body"]);
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "-a",
+      "li_22aa",
+      "--document-title",
+      "Renamed deck",
+      "--print-body",
+    ]);
 
     expect(stdoutJson().data).toEqual({
       linkedinConnectionIds: ["li_22aa"],
-      linkedinConfigs: [{ connectionId: "li_22aa", documentTitle: "Renamed deck" }],
+      linkedinConfigs: [
+        { connectionId: "li_22aa", documentTitle: "Renamed deck" },
+      ],
     });
   });
 
@@ -533,17 +788,74 @@ describe("post update", () => {
       timezone: "UTC",
       mediaUrls: ["https://cdn/hero.png"],
       platforms: [
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_1", platform: "TWITTER", status: "PENDING", connectionId: "tw_4d1b", text: "Short launch", mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_2", platform: "INSTAGRAM", status: "PENDING", connectionId: "ig_7c3e", instagramPostType: "FEED", mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_3", platform: "FACEBOOK", status: "PENDING", pageId: "fb_page_1", mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_4", platform: "TIKTOK", status: "PENDING", connectionId: "tt_1", tiktokPrivacyLevel: "SELF_ONLY", tiktokAllowDuet: false, mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_1",
+          platform: "TWITTER",
+          status: "PENDING",
+          connectionId: "tw_4d1b",
+          text: "Short launch",
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_2",
+          platform: "INSTAGRAM",
+          status: "PENDING",
+          connectionId: "ig_7c3e",
+          instagramPostType: "FEED",
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_3",
+          platform: "FACEBOOK",
+          status: "PENDING",
+          pageId: "fb_page_1",
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_4",
+          platform: "TIKTOK",
+          status: "PENDING",
+          connectionId: "tt_1",
+          tiktokPrivacyLevel: "SELF_ONLY",
+          tiktokAllowDuet: false,
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
-    await run(["post", "update", "post_1", "--alt", "The CLI in a dark terminal", "--print-body"]);
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "--alt",
+      "The CLI in a dark terminal",
+      "--print-body",
+    ]);
 
     expect(client.getPost).toHaveBeenCalledWith("post_1");
     expect(stdoutJson().data).toEqual({
@@ -554,7 +866,9 @@ describe("post update", () => {
       instagramConfigs: [{ connectionId: "ig_7c3e", postType: "FEED" }],
       pageIds: ["fb_page_1"],
       tiktokConnectionIds: ["tt_1"],
-      tiktokConfigs: [{ connectionId: "tt_1", privacyLevel: "SELF_ONLY", allowDuet: false }],
+      tiktokConfigs: [
+        { connectionId: "tt_1", privacyLevel: "SELF_ONLY", allowDuet: false },
+      ],
       platformTexts: [{ platform: "TWITTER", text: "Short launch" }],
     });
   });
@@ -567,14 +881,30 @@ describe("post update", () => {
       timezone: "UTC",
       mediaUrls: ["https://cdn/hero.png"],
       platforms: [
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_1", platform: "LINKEDIN", status: "PENDING", connectionId: "li_22aa", mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_1",
+          platform: "LINKEDIN",
+          status: "PENDING",
+          connectionId: "li_22aa",
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
     const file = join(workspace, "update-alt.md");
-    writeFileSync(file, ["---", 'alt: ["A chart going up"]', "---", ""].join("\n"));
+    writeFileSync(
+      file,
+      ["---", 'alt: ["A chart going up"]', "---", ""].join("\n"),
+    );
 
     await run(["post", "update", "post_1", "--file", file, "--print-body"]);
 
@@ -588,7 +918,19 @@ describe("post update", () => {
   it("keeps --alt with a new target set instead of fetching the post", async () => {
     vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts });
 
-    await run(["post", "update", "post_1", "-P", "TWITTER", "-a", "tw_4d1b", "--alt", "Hero", "--yes", "--print-body"]);
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "-P",
+      "TWITTER",
+      "-a",
+      "tw_4d1b",
+      "--alt",
+      "Hero",
+      "--yes",
+      "--print-body",
+    ]);
 
     expect(client.getPost).not.toHaveBeenCalled();
     expect(stdoutJson().data).toMatchObject({
@@ -602,7 +944,16 @@ describe("post update", () => {
     vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts });
 
     await expect(
-      run(["post", "update", "post_1", "-a", "tw_4d1b", "--alt", "Hero", "--print-body"]),
+      run([
+        "post",
+        "update",
+        "post_1",
+        "-a",
+        "tw_4d1b",
+        "--alt",
+        "Hero",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
     expect(client.updatePost).not.toHaveBeenCalled();
   });
@@ -617,12 +968,16 @@ describe("post update", () => {
       platforms: [],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "-t", "new text"]);
 
-    expect(client.updatePost).toHaveBeenCalledWith("post_1", { text: "new text" });
+    expect(client.updatePost).toHaveBeenCalledWith("post_1", {
+      text: "new text",
+    });
   });
 });
 
@@ -679,15 +1034,28 @@ describe("post publish", () => {
 
     await run(["post", "publish", "post_1"]);
 
-    expect(vi.mocked(client.publishDraft).mock.calls.at(-1)).toStrictEqual(["post_1", { timezone: "UTC" }]);
+    expect(vi.mocked(client.publishDraft).mock.calls.at(-1)).toStrictEqual([
+      "post_1",
+      { timezone: "UTC" },
+    ]);
   });
 
   it("refuses --at with --now", async () => {
     vi.mocked(client.publishDraft).mockClear();
 
     await expect(
-      run(["post", "publish", "post_1", "--at", "2026-09-20T09:00:00Z", "--now"]),
-    ).rejects.toMatchObject({ exitCode: 2, message: "Pass --at or --now, not both." });
+      run([
+        "post",
+        "publish",
+        "post_1",
+        "--at",
+        "2026-09-20T09:00:00Z",
+        "--now",
+      ]),
+    ).rejects.toMatchObject({
+      exitCode: 2,
+      message: "Pass --at or --now, not both.",
+    });
     expect(client.publishDraft).not.toHaveBeenCalled();
   });
 });
@@ -703,13 +1071,19 @@ describe("post unschedule", () => {
       platforms: [],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "unschedule", "post_1"]);
 
     expect(client.unschedulePost).toHaveBeenCalledWith("post_1");
-    expect(stdoutJson()).toMatchObject({ ok: true, command: "post.unschedule", data: { id: "post_1", status: "DRAFT" } });
+    expect(stdoutJson()).toMatchObject({
+      ok: true,
+      command: "post.unschedule",
+      data: { id: "post_1", status: "DRAFT" },
+    });
   });
 });
 
@@ -731,7 +1105,9 @@ describe("post retry", () => {
 
     await run(["post", "retry", "post_1", "--failed"]);
 
-    expect(client.retryFailedPlatforms).toHaveBeenCalledWith("post_1", { platformIds: ["pp_2"] });
+    expect(client.retryFailedPlatforms).toHaveBeenCalledWith("post_1", {
+      platformIds: ["pp_2"],
+    });
   });
 
   it("retries every failed platform when no flag is given", async () => {
@@ -753,15 +1129,28 @@ describe("post retry", () => {
       isScheduled: false,
     } as never);
 
-    await run(["post", "retry", "post_1", "--platform-id", "pp_2", "-P", "bluesky"]);
+    await run([
+      "post",
+      "retry",
+      "post_1",
+      "--platform-id",
+      "pp_2",
+      "-P",
+      "bluesky",
+    ]);
 
-    expect(client.retryFailedPlatforms).toHaveBeenCalledWith("post_1", { platformIds: ["pp_2", "BLUESKY"] });
+    expect(client.retryFailedPlatforms).toHaveBeenCalledWith("post_1", {
+      platformIds: ["pp_2", "BLUESKY"],
+    });
   });
 });
 
 describe("post bulk", () => {
   const csvPath = (contents: string): string => {
-    const path = join(workspace, `bulk-${Math.random().toString(16).slice(2)}.csv`);
+    const path = join(
+      workspace,
+      `bulk-${Math.random().toString(16).slice(2)}.csv`,
+    );
     writeFileSync(path, contents);
     return path;
   };
@@ -780,20 +1169,34 @@ describe("post bulk", () => {
 
     const batches = stdoutJson().data as Record<string, unknown>[];
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toMatchObject({ platforms: ["TWITTER"], timezone: "UTC" });
+    expect(batches[0]).toMatchObject({
+      platforms: ["TWITTER"],
+      timezone: "UTC",
+    });
     expect(batches[0].posts).toHaveLength(2);
     expect(client.bulkSchedulePosts).not.toHaveBeenCalled();
   });
 
   it("refuses DOCUMENT rows and config_LINKEDIN, before sending anything", async () => {
     for (const rows of [
-      ["text,scheduledAt,contentType,media", "Deck,2026-09-19T09:00:00Z,DOCUMENT,https://cdn/deck.pdf"],
-      ["text,scheduledAt,media", "Report,2026-09-20T09:00:00Z,https://cdn/report.docx"],
-      ["text,scheduledAt,config_LINKEDIN", 'Deck,2026-09-19T09:00:00Z,"{""documentTitle"":""Q3 deck""}"'],
+      [
+        "text,scheduledAt,contentType,media",
+        "Deck,2026-09-19T09:00:00Z,DOCUMENT,https://cdn/deck.pdf",
+      ],
+      [
+        "text,scheduledAt,media",
+        "Report,2026-09-20T09:00:00Z,https://cdn/report.docx",
+      ],
+      [
+        "text,scheduledAt,config_LINKEDIN",
+        'Deck,2026-09-19T09:00:00Z,"{""documentTitle"":""Q3 deck""}"',
+      ],
     ]) {
       const path = csvPath([...rows, ""].join("\n"));
 
-      await expect(run(["post", "bulk", "--csv", path, "-P", "LINKEDIN"])).rejects.toMatchObject({
+      await expect(
+        run(["post", "bulk", "--csv", path, "-P", "LINKEDIN"]),
+      ).rejects.toMatchObject({
         exitCode: 5,
       });
     }
@@ -814,7 +1217,15 @@ describe("post bulk", () => {
     await run(["post", "bulk", "--csv", path, "-a", "tw_4d1b", "--print-body"]);
 
     expect(stdoutJson().data).toMatchObject([
-      { twitterConfigs: [{ connectionId: "tw_4d1b", quoteOf: "1850000000000000000", aiGenerated: true }] },
+      {
+        twitterConfigs: [
+          {
+            connectionId: "tw_4d1b",
+            quoteOf: "1850000000000000000",
+            aiGenerated: true,
+          },
+        ],
+      },
     ]);
     expect(client.bulkSchedulePosts).not.toHaveBeenCalled();
   });
@@ -823,10 +1234,20 @@ describe("post bulk", () => {
     const dir = mkdtempSync(join(workspace, "posts-"));
     writeFileSync(
       join(dir, "01.md"),
-      ["---", "at: 2026-09-19T09:00:00Z", "type: DOCUMENT", "documentTitle: Launch deck", "---", "Deck", ""].join("\n"),
+      [
+        "---",
+        "at: 2026-09-19T09:00:00Z",
+        "type: DOCUMENT",
+        "documentTitle: Launch deck",
+        "---",
+        "Deck",
+        "",
+      ].join("\n"),
     );
 
-    await expect(run(["post", "bulk", "--dir", dir, "-P", "LINKEDIN"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--dir", dir, "-P", "LINKEDIN"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
     });
     expect(client.bulkSchedulePosts).not.toHaveBeenCalled();
@@ -834,27 +1255,61 @@ describe("post bulk", () => {
 
   it("infers the content type of a --dir post from its media", async () => {
     const dir = mkdtempSync(join(workspace, "posts-"));
-    writeFileSync(join(dir, "01.md"), ["---", "at: 2026-09-19T09:00:00Z", "media: [https://cdn/clip.mp4]", "---", "Clip", ""].join("\n"));
+    writeFileSync(
+      join(dir, "01.md"),
+      [
+        "---",
+        "at: 2026-09-19T09:00:00Z",
+        "media: [https://cdn/clip.mp4]",
+        "---",
+        "Clip",
+        "",
+      ].join("\n"),
+    );
     writeFileSync(
       join(dir, "02.md"),
-      ["---", "at: 2026-09-20T09:00:00Z", "media: [https://cdn/a.png, https://cdn/b.png]", "---", "Pair", ""].join("\n"),
+      [
+        "---",
+        "at: 2026-09-20T09:00:00Z",
+        "media: [https://cdn/a.png, https://cdn/b.png]",
+        "---",
+        "Pair",
+        "",
+      ].join("\n"),
     );
-    writeFileSync(join(dir, "03.md"), ["---", "at: 2026-09-21T09:00:00Z", "---", "Words", ""].join("\n"));
+    writeFileSync(
+      join(dir, "03.md"),
+      ["---", "at: 2026-09-21T09:00:00Z", "---", "Words", ""].join("\n"),
+    );
 
     await run(["post", "bulk", "--dir", dir, "-P", "TWITTER", "--print-body"]);
 
     const [batch] = stdoutJson().data as { posts: { contentType: string }[] }[];
-    expect(batch?.posts.map((item) => item.contentType)).toEqual(["VIDEO", "CAROUSEL", "TEXT"]);
+    expect(batch?.posts.map((item) => item.contentType)).toEqual([
+      "VIDEO",
+      "CAROUSEL",
+      "TEXT",
+    ]);
   });
 
   it("refuses a --dir post with a misnamed config key", async () => {
     const dir = mkdtempSync(join(workspace, "posts-"));
     writeFileSync(
       join(dir, "01.md"),
-      ["---", "at: 2026-09-19T09:00:00Z", "youtube:", "  title: Launch", "---", "Clip", ""].join("\n"),
+      [
+        "---",
+        "at: 2026-09-19T09:00:00Z",
+        "youtube:",
+        "  title: Launch",
+        "---",
+        "Clip",
+        "",
+      ].join("\n"),
     );
 
-    await expect(run(["post", "bulk", "--dir", dir, "-P", "YOUTUBE"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--dir", dir, "-P", "YOUTUBE"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: expect.stringContaining("01.md"),
     });
@@ -862,7 +1317,11 @@ describe("post bulk", () => {
 
   it("reads an alt column aligned with media", async () => {
     const path = csvPath(
-      ["text,scheduledAt,media,alt", "Pair,2026-09-19T09:00:00Z,https://cdn/a.png;https://cdn/b.png,First;Second", ""].join("\n"),
+      [
+        "text,scheduledAt,media,alt",
+        "Pair,2026-09-19T09:00:00Z,https://cdn/a.png;https://cdn/b.png,First;Second",
+        "",
+      ].join("\n"),
     );
 
     await run(["post", "bulk", "--csv", path, "-P", "TWITTER", "--print-body"]);
@@ -876,19 +1335,35 @@ describe("post bulk", () => {
   });
 
   it("refuses more alt texts than media files in a row", async () => {
-    const path = csvPath(["text,scheduledAt,media,alt", "One,2026-09-19T09:00:00Z,https://cdn/a.png,First;Second", ""].join("\n"));
+    const path = csvPath(
+      [
+        "text,scheduledAt,media,alt",
+        "One,2026-09-19T09:00:00Z,https://cdn/a.png,First;Second",
+        "",
+      ].join("\n"),
+    );
 
-    await expect(run(["post", "bulk", "--csv", path, "-P", "TWITTER"])).rejects.toMatchObject({ exitCode: 5 });
+    await expect(
+      run(["post", "bulk", "--csv", path, "-P", "TWITTER"]),
+    ).rejects.toMatchObject({ exitCode: 5 });
   });
 
   it("refuses a misnamed key in a config column with its row number", async () => {
     const path = csvPath(
-      ["text,scheduledAt,config_TIKTOK", 'Clip,2026-09-19T09:00:00Z,"{""privacy"":""SELF_ONLY""}"', ""].join("\n"),
+      [
+        "text,scheduledAt,config_TIKTOK",
+        'Clip,2026-09-19T09:00:00Z,"{""privacy"":""SELF_ONLY""}"',
+        "",
+      ].join("\n"),
     );
 
-    await expect(run(["post", "bulk", "--csv", path, "-P", "TIKTOK"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--csv", path, "-P", "TIKTOK"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
-      message: expect.stringMatching(/^Row 2: Unknown TIKTOK config key "privacy"\. Did you mean "privacyLevel"\?/),
+      message: expect.stringMatching(
+        /^Row 2: Unknown TIKTOK config key "privacy"\. Did you mean "privacyLevel"\?/,
+      ),
     });
   });
 
@@ -896,27 +1371,44 @@ describe("post bulk", () => {
     const dir = mkdtempSync(join(workspace, "posts-"));
     writeFileSync(
       join(dir, "01.md"),
-      ["---", "at: 2027-01-04T09:00:00Z", "repeat: WEEKLY", "---", "Tip", ""].join("\n"),
+      [
+        "---",
+        "at: 2027-01-04T09:00:00Z",
+        "repeat: WEEKLY",
+        "---",
+        "Tip",
+        "",
+      ].join("\n"),
     );
 
-    await expect(run(["post", "bulk", "--dir", dir, "-P", "TWITTER"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--dir", dir, "-P", "TWITTER"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
     });
     expect(client.bulkSchedulePosts).not.toHaveBeenCalled();
   });
 
   it("refuses an unknown column instead of dropping it", async () => {
-    const path = csvPath(["text,scheduledAt,nonsense", "a,2026-09-19T09:00:00Z,b", ""].join("\n"));
+    const path = csvPath(
+      ["text,scheduledAt,nonsense", "a,2026-09-19T09:00:00Z,b", ""].join("\n"),
+    );
 
-    await expect(run(["post", "bulk", "--csv", path, "-P", "TWITTER"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--csv", path, "-P", "TWITTER"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
     });
   });
 
   it("refuses a row whose date does not parse, before sending anything", async () => {
-    const path = csvPath(["text,scheduledAt", "a,2026-09-31T99:00:00Z", ""].join("\n"));
+    const path = csvPath(
+      ["text,scheduledAt", "a,2026-09-31T99:00:00Z", ""].join("\n"),
+    );
 
-    await expect(run(["post", "bulk", "--csv", path, "-P", "TWITTER"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--csv", path, "-P", "TWITTER"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
     });
     expect(client.bulkSchedulePosts).not.toHaveBeenCalled();
@@ -924,7 +1416,12 @@ describe("post bulk", () => {
 
   it("reports a per-row failure with its row number and exits non-zero", async () => {
     const path = csvPath(
-      ["text,scheduledAt", "a,2026-09-19T09:00:00Z", "b,2026-09-20T09:00:00Z", ""].join("\n"),
+      [
+        "text,scheduledAt",
+        "a,2026-09-19T09:00:00Z",
+        "b,2026-09-20T09:00:00Z",
+        "",
+      ].join("\n"),
     );
 
     vi.mocked(client.bulkSchedulePosts).mockResolvedValue({
@@ -932,15 +1429,25 @@ describe("post bulk", () => {
       totalFailed: 1,
       results: [
         { success: true, postId: "post_1", isScheduled: true },
-        { success: false, isScheduled: false, errorMessage: "account disconnected" },
+        {
+          success: false,
+          isScheduled: false,
+          errorMessage: "account disconnected",
+        },
       ],
     });
 
-    await expect(run(["post", "bulk", "--csv", path, "-P", "TWITTER"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--csv", path, "-P", "TWITTER"]),
+    ).rejects.toMatchObject({
       exitCode: 1,
     });
 
-    expect(stdoutJson().meta).toMatchObject({ total: 2, scheduled: 1, failed: 1 });
+    expect(stdoutJson().meta).toMatchObject({
+      total: 2,
+      scheduled: 1,
+      failed: 1,
+    });
   });
 
   it("refuses more than one source", async () => {
@@ -959,24 +1466,58 @@ describe("post watch", () => {
       timezone: "UTC",
       mediaUrls: [],
       platforms: [
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_1", platform: "TWITTER", status: "PENDING", mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_2", platform: "LINKEDIN", status: "PENDING", mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_1",
+          platform: "TWITTER",
+          status: "PENDING",
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_2",
+          platform: "LINKEDIN",
+          status: "PENDING",
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     vi.mocked(client.listPostResults).mockResolvedValue({
       postId: "post_1",
       status: "PARTIAL_FAILURE",
       results: [
-        { platformId: "pp_1", platform: "TWITTER", status: "PUBLISHED", platformPostId: "1836" },
-        { platformId: "pp_2", platform: "LINKEDIN", status: "FAILED", errorMessage: "token expired" },
+        {
+          platformId: "pp_1",
+          platform: "TWITTER",
+          status: "PUBLISHED",
+          platformPostId: "1836",
+        },
+        {
+          platformId: "pp_2",
+          platform: "LINKEDIN",
+          status: "FAILED",
+          errorMessage: "token expired",
+        },
       ],
     });
 
-    await expect(run(["post", "watch", "post_1"])).rejects.toMatchObject({ exitCode: 1 });
+    await expect(run(["post", "watch", "post_1"])).rejects.toMatchObject({
+      exitCode: 1,
+    });
 
     expect(stdoutJson().meta).toMatchObject({ published: 1, failed: 1 });
   });
@@ -991,22 +1532,32 @@ describe("post watch", () => {
       platforms: [],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     vi.mocked(client.listPostResults).mockResolvedValue({
       postId: "post_2",
       status: "COMPLETED",
-      results: [{ platformId: "pp_1", platform: "TWITTER", status: "PUBLISHED" }],
+      results: [
+        { platformId: "pp_1", platform: "TWITTER", status: "PUBLISHED" },
+      ],
     });
 
     await run(["post", "watch", "post_2"]);
 
-    expect(stdoutJson().meta).toMatchObject({ published: 1, failed: 0, reason: "until" });
+    expect(stdoutJson().meta).toMatchObject({
+      published: 1,
+      failed: 0,
+      reason: "until",
+    });
   });
 
   it("refuses a timeout that is not a duration", async () => {
-    await expect(run(["post", "watch", "post_1", "--timeout", "soon"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "watch", "post_1", "--timeout", "soon"]),
+    ).rejects.toMatchObject({
       exitCode: 2,
     });
   });
@@ -1083,13 +1634,18 @@ describe("per-platform options on create, update and bulk", () => {
   ];
 
   const csvPath = (contents: string): string => {
-    const path = join(workspace, `bulk-${Math.random().toString(16).slice(2)}.csv`);
+    const path = join(
+      workspace,
+      `bulk-${Math.random().toString(16).slice(2)}.csv`,
+    );
     writeFileSync(path, contents);
     return path;
   };
 
   beforeEach(() => {
-    vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts: withNewPlatforms });
+    vi.mocked(client.listSocialAccounts).mockResolvedValue({
+      accounts: withNewPlatforms,
+    });
   });
 
   it("builds a Google Business Profile offer from the --gbp flags", async () => {
@@ -1174,7 +1730,10 @@ describe("per-platform options on create, update and bulk", () => {
           postType: "REEL",
           shareToStory: true,
           collaborators: ["ada", "grace"],
-          userTags: [{ username: "ada", x: 0.5, y: 0.25 }, { username: "grace" }],
+          userTags: [
+            { username: "ada", x: 0.5, y: 0.25 },
+            { username: "grace" },
+          ],
           aiGenerated: true,
           audio: { audioId: "901", audioVolume: 40 },
         },
@@ -1184,10 +1743,24 @@ describe("per-platform options on create, update and bulk", () => {
   });
 
   it("refuses an --ig-user-tag with a malformed or out of range position", async () => {
-    const base = ["post", "create", "-t", "Hi", "-a", "ig_7c3e", "--print-body"];
-    await expect(run([...base, "--ig-user-tag", "ada:0.5"])).rejects.toMatchObject({ exitCode: 2 });
-    await expect(run([...base, "--ig-user-tag", "ada:left,top"])).rejects.toMatchObject({ exitCode: 2 });
-    await expect(run([...base, "--ig-user-tag", "ada:1.2,0.5"])).rejects.toMatchObject({ exitCode: 5 });
+    const base = [
+      "post",
+      "create",
+      "-t",
+      "Hi",
+      "-a",
+      "ig_7c3e",
+      "--print-body",
+    ];
+    await expect(
+      run([...base, "--ig-user-tag", "ada:0.5"]),
+    ).rejects.toMatchObject({ exitCode: 2 });
+    await expect(
+      run([...base, "--ig-user-tag", "ada:left,top"]),
+    ).rejects.toMatchObject({ exitCode: 2 });
+    await expect(
+      run([...base, "--ig-user-tag", "ada:1.2,0.5"]),
+    ).rejects.toMatchObject({ exitCode: 5 });
   });
 
   it("sends the YouTube altered or synthetic content label from --yt-ai-generated", async () => {
@@ -1207,7 +1780,9 @@ describe("per-platform options on create, update and bulk", () => {
     ]);
 
     expect(stdoutJson().data).toMatchObject({
-      youtubeConfigs: [{ connectionId: "yt_1", videoTitle: "Launch", aiGenerated: true }],
+      youtubeConfigs: [
+        { connectionId: "yt_1", videoTitle: "Launch", aiGenerated: true },
+      ],
     });
   });
 
@@ -1252,7 +1827,15 @@ describe("per-platform options on create, update and bulk", () => {
     await run(["post", "bulk", "--dir", dir, "-a", "yt_1", "--print-body"]);
 
     expect(stdoutJson().data).toMatchObject([
-      { youtubeConfigs: [{ connectionId: "yt_1", videoTitle: "Launch", scheduleOnYouTube: true }] },
+      {
+        youtubeConfigs: [
+          {
+            connectionId: "yt_1",
+            videoTitle: "Launch",
+            scheduleOnYouTube: true,
+          },
+        ],
+      },
     ]);
   });
 
@@ -1274,7 +1857,14 @@ describe("per-platform options on create, update and bulk", () => {
     ]);
 
     expect(stdoutJson().data).toMatchObject({
-      facebookConfigs: [{ pageId: "fb_1", postType: "REEL", shareToStory: true, aiGenerated: true }],
+      facebookConfigs: [
+        {
+          pageId: "fb_1",
+          postType: "REEL",
+          shareToStory: true,
+          aiGenerated: true,
+        },
+      ],
     });
   });
 
@@ -1298,7 +1888,12 @@ describe("per-platform options on create, update and bulk", () => {
 
     expect(stdoutJson().data).toMatchObject({
       pinterestConfigs: [
-        { connectionId: "pin_1", boardId: "board_1", boardSectionName: "Spring", aiGeneratedPerson: true },
+        {
+          connectionId: "pin_1",
+          boardId: "board_1",
+          boardSectionName: "Spring",
+          aiGeneratedPerson: true,
+        },
       ],
     });
 
@@ -1334,7 +1929,9 @@ describe("per-platform options on create, update and bulk", () => {
         "x".repeat(181),
         "--print-body",
       ]),
-    ).rejects.toMatchObject({ message: expect.stringContaining("the limit is 180") });
+    ).rejects.toMatchObject({
+      message: expect.stringContaining("the limit is 180"),
+    });
   });
 
   it("sends the X, Threads and Pinterest AI labels from their flags", async () => {
@@ -1362,7 +1959,9 @@ describe("per-platform options on create, update and bulk", () => {
     expect(stdoutJson().data).toMatchObject({
       twitterConfigs: [{ connectionId: "tw_4d1b", aiGenerated: true }],
       threadsConfigs: [{ connectionId: "th_1", aiGenerated: true }],
-      pinterestConfigs: [{ connectionId: "pin_1", boardId: "board_1", aiGenerated: true }],
+      pinterestConfigs: [
+        { connectionId: "pin_1", boardId: "board_1", aiGenerated: true },
+      ],
     });
   });
 
@@ -1404,7 +2003,9 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "AI art", "--print-body"]);
@@ -1440,7 +2041,11 @@ describe("per-platform options on create, update and bulk", () => {
           pageId: "fb_1",
           imageLayout: "CAROUSEL",
           carouselCards: [
-            { link: "https://acme.test/shoes", title: "Shoes", description: "Spring range, 20% off" },
+            {
+              link: "https://acme.test/shoes",
+              title: "Shoes",
+              description: "Spring range, 20% off",
+            },
             { link: "https://acme.test/bags", description: "Leather | canvas" },
           ],
         },
@@ -1449,27 +2054,71 @@ describe("per-platform options on create, update and bulk", () => {
   });
 
   it("sends --fb-layout grid and refuses it next to --fb-card, an unknown layout, or a card with no link", async () => {
-    await run(["post", "create", "-t", "Hi", "-a", "fb_1", "-m", "https://cdn/a.png", "--fb-layout", "grid", "--print-body"]);
-    expect(stdoutJson().data).toMatchObject({ facebookConfigs: [{ pageId: "fb_1", imageLayout: "GRID" }] });
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Hi",
+      "-a",
+      "fb_1",
+      "-m",
+      "https://cdn/a.png",
+      "--fb-layout",
+      "grid",
+      "--print-body",
+    ]);
+    expect(stdoutJson().data).toMatchObject({
+      facebookConfigs: [{ pageId: "fb_1", imageLayout: "GRID" }],
+    });
 
     const base = ["post", "create", "-t", "Hi", "-a", "fb_1", "--print-body"];
-    await expect(run([...base, "--fb-layout", "grid", "--fb-card", "https://acme.test"])).rejects.toMatchObject({
+    await expect(
+      run([...base, "--fb-layout", "grid", "--fb-card", "https://acme.test"]),
+    ).rejects.toMatchObject({
       exitCode: 2,
     });
-    await expect(run([...base, "--fb-layout", "stack"])).rejects.toMatchObject({ exitCode: 2 });
-    await expect(run([...base, "--fb-card", "|Title only"])).rejects.toMatchObject({ exitCode: 2 });
+    await expect(run([...base, "--fb-layout", "stack"])).rejects.toMatchObject({
+      exitCode: 2,
+    });
+    await expect(
+      run([...base, "--fb-card", "|Title only"]),
+    ).rejects.toMatchObject({ exitCode: 2 });
   });
 
   it("refuses more than 5 Facebook carousel cards", async () => {
-    const cards = Array.from({ length: 6 }, (_, index) => ["--fb-card", `https://acme.test/${index}`]).flat();
-    await expect(run(["post", "create", "-t", "Hi", "-a", "fb_1", ...cards, "--print-body"])).rejects.toMatchObject({
+    const cards = Array.from({ length: 6 }, (_, index) => [
+      "--fb-card",
+      `https://acme.test/${index}`,
+    ]).flat();
+    await expect(
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "fb_1",
+        ...cards,
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
       exitCode: 5,
     });
   });
 
   it("refuses audio details without --ig-audio", async () => {
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "ig_7c3e", "--ig-audio-title", "Sunrise", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "ig_7c3e",
+        "--ig-audio-title",
+        "Sunrise",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
   });
 
@@ -1543,14 +2192,30 @@ describe("per-platform options on create, update and bulk", () => {
     ]);
 
     expect(stdoutJson().data).toMatchObject({
-      platformAspectRatios: [{ platform: "INSTAGRAM", aspectRatio: "PORTRAIT", fit: "PAD" }],
+      platformAspectRatios: [
+        { platform: "INSTAGRAM", aspectRatio: "PORTRAIT", fit: "PAD" },
+      ],
     });
   });
 
   it("sends an Instagram first comment", async () => {
-    await run(["post", "create", "-t", "Hi", "-a", "ig_7c3e", "-m", "https://cdn/a.png", "--first-comment", "INSTAGRAM=Link in bio", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Hi",
+      "-a",
+      "ig_7c3e",
+      "-m",
+      "https://cdn/a.png",
+      "--first-comment",
+      "INSTAGRAM=Link in bio",
+      "--print-body",
+    ]);
 
-    expect(stdoutJson().data).toMatchObject({ firstComments: [{ platform: "INSTAGRAM", text: "Link in bio" }] });
+    expect(stdoutJson().data).toMatchObject({
+      firstComments: [{ platform: "INSTAGRAM", text: "Link in bio" }],
+    });
   });
 
   it("sends a first comment delay with the comment of its platform", async () => {
@@ -1578,12 +2243,24 @@ describe("per-platform options on create, update and bulk", () => {
         { platform: "LINKEDIN", text: "Comment", delayMinutes: 90 },
       ],
     });
-    expect((stdoutJson().data as { firstComments: object[] }).firstComments[0]).not.toHaveProperty("delayMinutes");
+    expect(
+      (stdoutJson().data as { firstComments: object[] }).firstComments[0],
+    ).not.toHaveProperty("delayMinutes");
   });
 
   it("refuses a first comment delay without a comment, out of range or not a whole number", async () => {
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--first-comment-delay", "TWITTER=30", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tw_4d1b",
+        "--first-comment-delay",
+        "TWITTER=30",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
     await expect(
       run([
@@ -1619,16 +2296,39 @@ describe("per-platform options on create, update and bulk", () => {
 
   it("refuses a first comment on a platform without one, Telegram included", async () => {
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "ig_7c3e", "--first-comment", "TIKTOK=hi", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "ig_7c3e",
+        "--first-comment",
+        "TIKTOK=hi",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tg_1", "--first-comment", "TELEGRAM=hi", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tg_1",
+        "--first-comment",
+        "TELEGRAM=hi",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
   });
 
   it("sends a Telegram chat as telegramConnectionIds, picked by account, platform or alias", async () => {
     await run(["post", "create", "-t", "Hi", "-a", "tg_1", "--print-body"]);
-    expect(stdoutJson().data).toMatchObject({ platforms: ["TELEGRAM"], telegramConnectionIds: ["tg_1"] });
+    expect(stdoutJson().data).toMatchObject({
+      platforms: ["TELEGRAM"],
+      telegramConnectionIds: ["tg_1"],
+    });
 
     written = [];
     await run(["post", "create", "-t", "Hi", "-P", "tg", "--print-body"]);
@@ -1652,7 +2352,9 @@ describe("per-platform options on create, update and bulk", () => {
     expect(stdoutJson().data).toMatchObject({
       contentType: "VIDEO",
       telegramConnectionIds: ["tg_1"],
-      platformThumbnails: [{ platform: "TELEGRAM", thumbnailUrl: "https://cdn.example/cover.jpg" }],
+      platformThumbnails: [
+        { platform: "TELEGRAM", thumbnailUrl: "https://cdn.example/cover.jpg" },
+      ],
     });
 
     written = [];
@@ -1670,7 +2372,9 @@ describe("per-platform options on create, update and bulk", () => {
       "--print-body",
     ]);
     expect(stdoutJson().data).toMatchObject({
-      platformThumbnails: [{ platform: "TELEGRAM", thumbnailTimestampMs: 1500 }],
+      platformThumbnails: [
+        { platform: "TELEGRAM", thumbnailTimestampMs: 1500 },
+      ],
     });
   });
 
@@ -1698,9 +2402,15 @@ describe("per-platform options on create, update and bulk", () => {
       contentType: "VIDEO",
       mediaUrls: ["https://cdn/long.mp4"],
       platformMedia: [
-        { platform: "INSTAGRAM", mediaUrls: ["https://cdn/short.mp4"], mediaAltTexts: ["A cut, with = signs"] },
+        {
+          platform: "INSTAGRAM",
+          mediaUrls: ["https://cdn/short.mp4"],
+          mediaAltTexts: ["A cut, with = signs"],
+        },
       ],
-      platformThumbnails: [{ platform: "INSTAGRAM", thumbnailTimestampMs: 500 }],
+      platformThumbnails: [
+        { platform: "INSTAGRAM", thumbnailTimestampMs: 500 },
+      ],
     });
 
     written = [];
@@ -1713,25 +2423,59 @@ describe("per-platform options on create, update and bulk", () => {
       "tw_4d1b",
       "-a",
       "ig_7c3e",
-      ...["-m", "https://cdn/a.png", "-m", "https://cdn/b.png", "-m", "https://cdn/c.png"],
-      ...["--media-for", "X=https://cdn/x1.png", "--media-for", "X=https://cdn/x2.png"],
+      ...[
+        "-m",
+        "https://cdn/a.png",
+        "-m",
+        "https://cdn/b.png",
+        "-m",
+        "https://cdn/c.png",
+      ],
+      ...[
+        "--media-for",
+        "X=https://cdn/x1.png",
+        "--media-for",
+        "X=https://cdn/x2.png",
+      ],
       ...["--alt-for", "X=", "--alt-for", "X=Second"],
       "--print-body",
     ]);
     expect(stdoutJson().data).toMatchObject({
       contentType: "CAROUSEL",
       platformMedia: [
-        { platform: "TWITTER", mediaUrls: ["https://cdn/x1.png", "https://cdn/x2.png"], mediaAltTexts: ["", "Second"] },
+        {
+          platform: "TWITTER",
+          mediaUrls: ["https://cdn/x1.png", "https://cdn/x2.png"],
+          mediaAltTexts: ["", "Second"],
+        },
       ],
     });
   });
 
   it("refuses --media-for without a file, for a platform the post skips, or that does not fit the post", async () => {
-    const base = ["post", "create", "-t", "Clip", "-a", "ig_7c3e", "-m", "https://cdn/long.mp4", "--print-body"];
-    await expect(run([...base, "--media-for", "INSTAGRAM="])).rejects.toMatchObject({ exitCode: 2 });
-    await expect(run([...base, "--media-for", "TWITTER=https://cdn/x.mp4"])).rejects.toMatchObject({ exitCode: 5 });
-    await expect(run([...base, "--alt-for", "INSTAGRAM=No media"])).rejects.toMatchObject({ exitCode: 5 });
-    await expect(run([...base, "--media-for", "INSTAGRAM=https://cdn/a.png"])).rejects.toMatchObject({
+    const base = [
+      "post",
+      "create",
+      "-t",
+      "Clip",
+      "-a",
+      "ig_7c3e",
+      "-m",
+      "https://cdn/long.mp4",
+      "--print-body",
+    ];
+    await expect(
+      run([...base, "--media-for", "INSTAGRAM="]),
+    ).rejects.toMatchObject({ exitCode: 2 });
+    await expect(
+      run([...base, "--media-for", "TWITTER=https://cdn/x.mp4"]),
+    ).rejects.toMatchObject({ exitCode: 5 });
+    await expect(
+      run([...base, "--alt-for", "INSTAGRAM=No media"]),
+    ).rejects.toMatchObject({ exitCode: 5 });
+    await expect(
+      run([...base, "--media-for", "INSTAGRAM=https://cdn/a.png"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: expect.stringContaining("must be a video"),
     });
@@ -1739,7 +2483,12 @@ describe("per-platform options on create, update and bulk", () => {
 
   it("uploads a local --media-for file before the dry run checks the post", async () => {
     const video = join(workspace, "short.mp4");
-    writeFileSync(video, Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]));
+    writeFileSync(
+      video,
+      Buffer.from([
+        0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
+      ]),
+    );
     vi.mocked(client.createUploadUrls).mockResolvedValueOnce({
       urls: [
         {
@@ -1751,7 +2500,10 @@ describe("per-platform options on create, update and bulk", () => {
         },
       ],
     });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 200 })),
+    );
     vi.mocked(client.validatePost).mockResolvedValueOnce({
       valid: true,
       outcome: "PUBLISH_NOW",
@@ -1762,35 +2514,79 @@ describe("per-platform options on create, update and bulk", () => {
     });
 
     try {
-      await run(["post", "create", "-t", "Clip", "-a", "ig_7c3e", "-m", "https://cdn/long.mp4", "--media-for", `INSTAGRAM=${video}`, "--dry-run"]);
+      await run([
+        "post",
+        "create",
+        "-t",
+        "Clip",
+        "-a",
+        "ig_7c3e",
+        "-m",
+        "https://cdn/long.mp4",
+        "--media-for",
+        `INSTAGRAM=${video}`,
+        "--dry-run",
+      ]);
     } finally {
       vi.unstubAllGlobals();
     }
 
-    expect(client.createUploadUrls).toHaveBeenCalledWith({ files: [{ fileName: "short.mp4", mimeType: "video/mp4" }] });
+    expect(client.createUploadUrls).toHaveBeenCalledWith({
+      files: [{ fileName: "short.mp4", mimeType: "video/mp4" }],
+    });
     expect(client.validatePost).toHaveBeenCalledWith(
-      expect.objectContaining({ platformMedia: [{ platform: "INSTAGRAM", mediaUrls: ["https://cdn/short.mp4"] }] }),
+      expect.objectContaining({
+        platformMedia: [
+          { platform: "INSTAGRAM", mediaUrls: ["https://cdn/short.mp4"] },
+        ],
+      }),
     );
   });
 
   it("sends platformMedia on update without the targets, and --clear-platform-media as an empty array", async () => {
-    await run(["post", "update", "post_1", "--media-for", "INSTAGRAM=https://cdn/short.mp4", "--print-body"]);
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "--media-for",
+      "INSTAGRAM=https://cdn/short.mp4",
+      "--print-body",
+    ]);
     expect(stdoutJson().data).toEqual({
-      platformMedia: [{ platform: "INSTAGRAM", mediaUrls: ["https://cdn/short.mp4"] }],
+      platformMedia: [
+        { platform: "INSTAGRAM", mediaUrls: ["https://cdn/short.mp4"] },
+      ],
     });
 
     written = [];
-    await run(["post", "update", "post_1", "--clear-platform-media", "--print-body"]);
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "--clear-platform-media",
+      "--print-body",
+    ]);
     expect(stdoutJson().data).toEqual({ platformMedia: [] });
 
     const file = join(workspace, "clear-media.md");
-    writeFileSync(file, ["---", "instagram:", "  media: []", "---", ""].join("\n"));
+    writeFileSync(
+      file,
+      ["---", "instagram:", "  media: []", "---", ""].join("\n"),
+    );
     written = [];
     await run(["post", "update", "post_1", "--file", file, "--print-body"]);
     expect(stdoutJson().data).toMatchObject({ platformMedia: [] });
 
     await expect(
-      run(["post", "update", "post_1", "--clear-platform-media", "--media-for", "X=https://cdn/a.png", "--print-body"]),
+      run([
+        "post",
+        "update",
+        "post_1",
+        "--clear-platform-media",
+        "--media-for",
+        "X=https://cdn/a.png",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
   });
 
@@ -1812,8 +2608,20 @@ describe("per-platform options on create, update and bulk", () => {
       timezone: "UTC",
       mediaUrls: ["https://cdn/long.mp4"],
       platforms: [
-        { ...target, id: "pp_1", platform: "INSTAGRAM", connectionId: "ig_7c3e", mediaOverrideUrls: ["https://cdn/short.mp4"] },
-        { ...target, id: "pp_2", platform: "LINKEDIN", connectionId: "li_22aa", mediaOverrideUrls: [] },
+        {
+          ...target,
+          id: "pp_1",
+          platform: "INSTAGRAM",
+          connectionId: "ig_7c3e",
+          mediaOverrideUrls: ["https://cdn/short.mp4"],
+        },
+        {
+          ...target,
+          id: "pp_2",
+          platform: "LINKEDIN",
+          connectionId: "li_22aa",
+          mediaOverrideUrls: [],
+        },
       ],
       labels: [],
     } as never);
@@ -1867,17 +2675,54 @@ describe("per-platform options on create, update and bulk", () => {
 
   it("refuses a Tumblr tag with a comma instead of splitting it", async () => {
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tb_1", "--tumblr-tag", "art, prints", "--print-body"]),
-    ).rejects.toMatchObject({ exitCode: 5, message: expect.stringContaining("comma") });
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tb_1",
+        "--tumblr-tag",
+        "art, prints",
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
+      exitCode: 5,
+      message: expect.stringContaining("comma"),
+    });
   });
 
   it("refuses more than 30 Tumblr tags and a Tumblr flag without a Tumblr account", async () => {
-    const tags = Array.from({ length: 31 }, (_value, index) => ["--tumblr-tag", `tag${index}`]).flat();
-    await expect(run(["post", "create", "-t", "Hi", "-a", "tb_1", ...tags, "--print-body"])).rejects.toMatchObject({
+    const tags = Array.from({ length: 31 }, (_value, index) => [
+      "--tumblr-tag",
+      `tag${index}`,
+    ]).flat();
+    await expect(
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tb_1",
+        ...tags,
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
       exitCode: 5,
     });
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--tumblr-title", "Notes", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tw_4d1b",
+        "--tumblr-title",
+        "Notes",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
   });
 
@@ -1924,45 +2769,137 @@ describe("per-platform options on create, update and bulk", () => {
   });
 
   it("sends --wordpress-status as wordpressConfigs[].status and refuses a status WordPress does not take", async () => {
-    await run(["post", "create", "-t", "Hi", "-a", "wp_1", "--wordpress-status", "draft", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Hi",
+      "-a",
+      "wp_1",
+      "--wordpress-status",
+      "draft",
+      "--print-body",
+    ]);
     expect(stdoutJson().data).toMatchObject({
       wordpressConfigs: [{ connectionId: "wp_1", status: "DRAFT" }],
     });
 
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "wp_1", "--wordpress-status", "live", "--print-body"]),
-    ).rejects.toMatchObject({ exitCode: 2, message: expect.stringContaining("PUBLISH, DRAFT, PENDING") });
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "wp_1",
+        "--wordpress-status",
+        "live",
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
+      exitCode: 2,
+      message: expect.stringContaining("PUBLISH, DRAFT, PENDING"),
+    });
   });
 
   it("refuses a WordPress category that is not an id and a WordPress flag without a WordPress account", async () => {
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "wp_1", "--wordpress-category", "News", "--print-body"]),
-    ).rejects.toMatchObject({ exitCode: 5, message: expect.stringContaining("whole numbers") });
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "wp_1",
+        "--wordpress-category",
+        "News",
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
+      exitCode: 5,
+      message: expect.stringContaining("whole numbers"),
+    });
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--wordpress-title", "Notes", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tw_4d1b",
+        "--wordpress-title",
+        "Notes",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
   });
 
   it("sends the YouTube audio language, and null for none", async () => {
-    await run(["post", "create", "-t", "Hi", "-a", "yt_1", "-m", "https://cdn/a.mp4", "--yt-audio-language", "pt-BR", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Hi",
+      "-a",
+      "yt_1",
+      "-m",
+      "https://cdn/a.mp4",
+      "--yt-audio-language",
+      "pt-BR",
+      "--print-body",
+    ]);
     expect(stdoutJson().data).toMatchObject({
       youtubeConfigs: [{ connectionId: "yt_1", defaultAudioLanguage: "pt-BR" }],
     });
 
     written = [];
-    await run(["post", "create", "-t", "Hi", "-a", "yt_1", "-m", "https://cdn/a.mp4", "--yt-audio-language", "none", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Hi",
+      "-a",
+      "yt_1",
+      "-m",
+      "https://cdn/a.mp4",
+      "--yt-audio-language",
+      "none",
+      "--print-body",
+    ]);
     expect(stdoutJson().data).toMatchObject({
       youtubeConfigs: [{ connectionId: "yt_1", defaultAudioLanguage: null }],
     });
 
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "yt_1", "-m", "https://cdn/a.mp4", "--yt-audio-language", "Portuguese", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "yt_1",
+        "-m",
+        "https://cdn/a.mp4",
+        "--yt-audio-language",
+        "Portuguese",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
   });
 
   it("refuses a first comment on Tumblr", async () => {
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tb_1", "--first-comment", "TUMBLR=hi", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tb_1",
+        "--first-comment",
+        "TUMBLR=hi",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
   });
 
@@ -1996,7 +2933,9 @@ describe("per-platform options on create, update and bulk", () => {
     ]);
 
     expect(stdoutJson().data).toEqual({
-      firstComments: [{ platform: "TWITTER", text: "Updated reply", delayMinutes: 0 }],
+      firstComments: [
+        { platform: "TWITTER", text: "Updated reply", delayMinutes: 0 },
+      ],
     });
   });
 
@@ -2025,7 +2964,9 @@ describe("per-platform options on create, update and bulk", () => {
           firstComment: "Later",
           firstCommentStatus: "PENDING",
           firstCommentDelayMinutes: 120,
-          firstCommentDueAt: new Date(Date.now() + 90 * 60 * 1000).toISOString(),
+          firstCommentDueAt: new Date(
+            Date.now() + 90 * 60 * 1000,
+          ).toISOString(),
         },
         {
           ...target,
@@ -2065,7 +3006,10 @@ describe("per-platform options on create, update and bulk", () => {
           connectionId: "ig_7c3e",
           instagramPostType: "REEL",
           instagramCollaborators: ["ada"],
-          instagramUserTags: [{ username: "grace", x: 0.5, y: 0.25 }, { username: "linus" }],
+          instagramUserTags: [
+            { username: "grace", x: 0.5, y: 0.25 },
+            { username: "linus" },
+          ],
           instagramAiGenerated: true,
           instagramAudioId: "901",
           instagramAudioVolume: 40,
@@ -2105,7 +3049,9 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "A reel", "--print-body"]);
@@ -2119,14 +3065,23 @@ describe("per-platform options on create, update and bulk", () => {
           connectionId: "ig_7c3e",
           postType: "REEL",
           collaborators: ["ada"],
-          userTags: [{ username: "grace", x: 0.5, y: 0.25 }, { username: "linus" }],
+          userTags: [
+            { username: "grace", x: 0.5, y: 0.25 },
+            { username: "linus" },
+          ],
           aiGenerated: true,
           audio: { audioId: "901", audioVolume: 40 },
           shareToStory: true,
         },
       ],
       googleBusinessConnectionIds: ["gbp_1"],
-      googleBusinessConfigs: [{ connectionId: "gbp_1", topicType: "STANDARD", callToActionType: "CALL" }],
+      googleBusinessConfigs: [
+        {
+          connectionId: "gbp_1",
+          topicType: "STANDARD",
+          callToActionType: "CALL",
+        },
+      ],
     });
   });
 
@@ -2157,7 +3112,9 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "Launch", "--print-body"]);
@@ -2165,7 +3122,14 @@ describe("per-platform options on create, update and bulk", () => {
     expect(stdoutJson().data).toMatchObject({
       platforms: ["YOUTUBE"],
       youtubeConnectionIds: ["yt_1"],
-      youtubeConfigs: [{ connectionId: "yt_1", videoTitle: "Launch", madeForKids: false, aiGenerated: true }],
+      youtubeConfigs: [
+        {
+          connectionId: "yt_1",
+          videoTitle: "Launch",
+          madeForKids: false,
+          aiGenerated: true,
+        },
+      ],
     });
   });
 
@@ -2194,7 +3158,9 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "Launch", "--print-body"]);
@@ -2230,14 +3196,18 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "A reel", "--print-body"]);
 
     expect(stdoutJson().data).toMatchObject({
       platforms: ["FACEBOOK"],
-      facebookConfigs: [{ pageId: "fb_1", postType: "REEL", aiGenerated: true }],
+      facebookConfigs: [
+        { pageId: "fb_1", postType: "REEL", aiGenerated: true },
+      ],
     });
   });
 
@@ -2258,7 +3228,10 @@ describe("per-platform options on create, update and bulk", () => {
           pageId: "fb_1",
           facebookPostType: "FEED",
           facebookImageLayout: "CAROUSEL",
-          facebookCarouselCards: [{ link: "https://acme.test/shoes", title: "Shoes" }, { link: "https://acme.test/bags" }],
+          facebookCarouselCards: [
+            { link: "https://acme.test/shoes", title: "Shoes" },
+            { link: "https://acme.test/bags" },
+          ],
           mediaUrls: [],
           mediaAltTexts: [],
           previewUrls: [],
@@ -2268,7 +3241,9 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "Shoes", "--print-body"]);
@@ -2280,7 +3255,10 @@ describe("per-platform options on create, update and bulk", () => {
           pageId: "fb_1",
           postType: "FEED",
           imageLayout: "CAROUSEL",
-          carouselCards: [{ link: "https://acme.test/shoes", title: "Shoes" }, { link: "https://acme.test/bags" }],
+          carouselCards: [
+            { link: "https://acme.test/shoes", title: "Shoes" },
+            { link: "https://acme.test/bags" },
+          ],
         },
       ],
     });
@@ -2290,14 +3268,34 @@ describe("per-platform options on create, update and bulk", () => {
     vi.mocked(client.listSocialAccounts).mockResolvedValue({
       accounts: [
         ...accounts,
-        { id: "pin_3c1d", platform: "PINTEREST", displayName: "Acme", username: "acme", avatarUrl: "", status: "active" },
+        {
+          id: "pin_3c1d",
+          platform: "PINTEREST",
+          displayName: "Acme",
+          username: "acme",
+          avatarUrl: "",
+          status: "active",
+        },
       ],
     });
-    const create = ["post", "create", "-t", "Pin", "-a", "pin_3c1d", "-m", "https://cdn/a.png", "--print-body"];
+    const create = [
+      "post",
+      "create",
+      "-t",
+      "Pin",
+      "-a",
+      "pin_3c1d",
+      "-m",
+      "https://cdn/a.png",
+      "--print-body",
+    ];
 
     await run(create);
 
-    expect(stdoutJson().data).toMatchObject({ platforms: ["PINTEREST"], pinterestConnectionIds: ["pin_3c1d"] });
+    expect(stdoutJson().data).toMatchObject({
+      platforms: ["PINTEREST"],
+      pinterestConnectionIds: ["pin_3c1d"],
+    });
     expect(stdoutJson().data).not.toHaveProperty("pinterestConfigs");
 
     written = [];
@@ -2334,7 +3332,9 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "A photo", "--print-body"]);
@@ -2343,7 +3343,13 @@ describe("per-platform options on create, update and bulk", () => {
       mediaAltTexts: ["A photo"],
       platforms: ["PINTEREST"],
       pinterestConnectionIds: ["pin_3c1d"],
-      pinterestConfigs: [{ connectionId: "pin_3c1d", title: "Recipe", link: "https://acme.example/recipe" }],
+      pinterestConfigs: [
+        {
+          connectionId: "pin_3c1d",
+          title: "Recipe",
+          link: "https://acme.example/recipe",
+        },
+      ],
     });
   });
 
@@ -2355,12 +3361,36 @@ describe("per-platform options on create, update and bulk", () => {
       timezone: "UTC",
       mediaUrls: ["https://cdn/a.png"],
       platforms: [
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_1", platform: "TWITTER", status: "PENDING", connectionId: "tw_4d1b", mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
-        { ...PLATFORM_ROW_DEFAULTS, id: "pp_2", platform: "TELEGRAM", status: "PENDING", connectionId: "tg_1", mediaUrls: [], mediaAltTexts: [], previewUrls: [], createdAt: "", updatedAt: "" },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_1",
+          platform: "TWITTER",
+          status: "PENDING",
+          connectionId: "tw_4d1b",
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
+        {
+          ...PLATFORM_ROW_DEFAULTS,
+          id: "pp_2",
+          platform: "TELEGRAM",
+          status: "PENDING",
+          connectionId: "tg_1",
+          mediaUrls: [],
+          mediaAltTexts: [],
+          previewUrls: [],
+          createdAt: "",
+          updatedAt: "",
+        },
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "A photo", "--print-body"]);
@@ -2411,7 +3441,9 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "A print", "--print-body"]);
@@ -2422,7 +3454,12 @@ describe("per-platform options on create, update and bulk", () => {
       tumblrConnectionIds: ["tb_1"],
       telegramConnectionIds: ["tg_1"],
       tumblrConfigs: [
-        { connectionId: "tb_1", tags: ["art", "prints"], title: "Studio notes", sourceUrl: "https://acme.example/prints" },
+        {
+          connectionId: "tb_1",
+          tags: ["art", "prints"],
+          title: "Studio notes",
+          sourceUrl: "https://acme.example/prints",
+        },
       ],
     });
   });
@@ -2468,7 +3505,9 @@ describe("per-platform options on create, update and bulk", () => {
       ],
       createdAt: "",
       updatedAt: "",
-      userId: "u", mediaRetained: true, labels: [],
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
     });
 
     await run(["post", "update", "post_1", "--alt", "A photo", "--print-body"]);
@@ -2507,7 +3546,15 @@ describe("per-platform options on create, update and bulk", () => {
     expect(batch).toMatchObject({
       platforms: ["WORDPRESS"],
       wordpressConnectionIds: ["wp_1"],
-      wordpressConfigs: [{ connectionId: "wp_1", title: "Launch notes", categoryIds: [12], tags: ["release"], status: "DRAFT" }],
+      wordpressConfigs: [
+        {
+          connectionId: "wp_1",
+          title: "Launch notes",
+          categoryIds: [12],
+          tags: ["release"],
+          status: "DRAFT",
+        },
+      ],
     });
   });
 
@@ -2526,13 +3573,25 @@ describe("per-platform options on create, update and bulk", () => {
     expect(batch).toMatchObject({
       platforms: ["TUMBLR"],
       tumblrConnectionIds: ["tb_1"],
-      tumblrConfigs: [{ connectionId: "tb_1", tags: ["art", "prints"], sourceUrl: "https://acme.example" }],
+      tumblrConfigs: [
+        {
+          connectionId: "tb_1",
+          tags: ["art", "prints"],
+          sourceUrl: "https://acme.example",
+        },
+      ],
     });
 
     const commas = csvPath(
-      ["text,scheduledAt,config_TUMBLR", 'Prints,2026-10-19T09:00:00Z,"{""tags"":[""art, prints""]}"', ""].join("\n"),
+      [
+        "text,scheduledAt,config_TUMBLR",
+        'Prints,2026-10-19T09:00:00Z,"{""tags"":[""art, prints""]}"',
+        "",
+      ].join("\n"),
     );
-    await expect(run(["post", "bulk", "--csv", commas, "-a", "tb_1", "--print-body"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--csv", commas, "-a", "tb_1", "--print-body"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
     });
   });
@@ -2546,18 +3605,40 @@ describe("per-platform options on create, update and bulk", () => {
       ].join("\n"),
     );
 
-    await run(["post", "bulk", "--csv", path, "-a", "tw_4d1b", "-a", "ig_7c3e", "-a", "gbp_1", "--print-body"]);
+    await run([
+      "post",
+      "bulk",
+      "--csv",
+      path,
+      "-a",
+      "tw_4d1b",
+      "-a",
+      "ig_7c3e",
+      "-a",
+      "gbp_1",
+      "--print-body",
+    ]);
 
     const [batch] = stdoutJson().data as Record<string, unknown>[];
     expect(batch).toMatchObject({
       platforms: ["TWITTER", "INSTAGRAM", "GOOGLE_BUSINESS"],
       googleBusinessConnectionIds: ["gbp_1"],
-      googleBusinessConfigs: [{ connectionId: "gbp_1", topicType: "STANDARD", callToActionType: "CALL" }],
+      googleBusinessConfigs: [
+        {
+          connectionId: "gbp_1",
+          topicType: "STANDARD",
+          callToActionType: "CALL",
+        },
+      ],
     });
     expect((batch?.posts as Record<string, unknown>[])[0]).toMatchObject({
       platformTexts: [{ platform: "GOOGLE_BUSINESS", text: "Shorter" }],
-      firstComments: [{ platform: "TWITTER", text: "Reply, with a comma", delayMinutes: 45 }],
-      platformAspectRatios: [{ platform: "INSTAGRAM", aspectRatio: "SQUARE", fit: "PAD" }],
+      firstComments: [
+        { platform: "TWITTER", text: "Reply, with a comma", delayMinutes: 45 },
+      ],
+      platformAspectRatios: [
+        { platform: "INSTAGRAM", aspectRatio: "SQUARE", fit: "PAD" },
+      ],
     });
   });
 
@@ -2574,7 +3655,9 @@ describe("per-platform options on create, update and bulk", () => {
 
     const [batch] = stdoutJson().data as Record<string, unknown>[];
     expect(batch).toMatchObject({
-      facebookConfigs: [{ pageId: "fb_1", postType: "REEL", aiGenerated: true }],
+      facebookConfigs: [
+        { pageId: "fb_1", postType: "REEL", aiGenerated: true },
+      ],
     });
   });
 
@@ -2595,7 +3678,10 @@ describe("per-platform options on create, update and bulk", () => {
         {
           pageId: "fb_1",
           imageLayout: "CAROUSEL",
-          carouselCards: [{ link: "https://acme.test/a" }, { link: "https://acme.test/b", title: "Bags" }],
+          carouselCards: [
+            { link: "https://acme.test/a" },
+            { link: "https://acme.test/b", title: "Bags" },
+          ],
         },
       ],
     });
@@ -2614,16 +3700,27 @@ describe("per-platform options on create, update and bulk", () => {
 
     const [batch] = stdoutJson().data as Record<string, unknown>[];
     expect(batch).toMatchObject({
-      instagramConfigs: [{ connectionId: "ig_7c3e", userTags: [{ username: "ada", x: 0.4, y: 0.6 }] }],
+      instagramConfigs: [
+        {
+          connectionId: "ig_7c3e",
+          userTags: [{ username: "ada", x: 0.4, y: 0.6 }],
+        },
+      ],
     });
   });
 
   it("refuses a bulk row whose per-platform column the API would reject, with its row number", async () => {
     const path = csvPath(
-      ["text,scheduledAt,thumbnail_TIKTOK", "Clip,2026-10-19T09:00:00Z,https://cdn/t.png", ""].join("\n"),
+      [
+        "text,scheduledAt,thumbnail_TIKTOK",
+        "Clip,2026-10-19T09:00:00Z,https://cdn/t.png",
+        "",
+      ].join("\n"),
     );
 
-    await expect(run(["post", "bulk", "--csv", path, "-P", "TIKTOK", "--print-body"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--csv", path, "-P", "TIKTOK", "--print-body"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: expect.stringContaining("Row 2"),
     });
@@ -2639,7 +3736,17 @@ describe("per-platform options on create, update and bulk", () => {
       ].join("\n"),
     );
 
-    await run(["post", "bulk", "--csv", path, "-a", "tw_4d1b", "-a", "ig_7c3e", "--print-body"]);
+    await run([
+      "post",
+      "bulk",
+      "--csv",
+      path,
+      "-a",
+      "tw_4d1b",
+      "-a",
+      "ig_7c3e",
+      "--print-body",
+    ]);
 
     const [batch] = stdoutJson().data as { posts: Record<string, unknown>[] }[];
     expect(batch?.posts[0]).toMatchObject({
@@ -2654,9 +3761,15 @@ describe("per-platform options on create, update and bulk", () => {
     });
 
     const single = csvPath(
-      ["text,scheduledAt,media,media_TWITTER", "Arrivals,2026-10-19T09:00:00Z,https://cdn/a.png;https://cdn/b.png,https://cdn/x.png", ""].join("\n"),
+      [
+        "text,scheduledAt,media,media_TWITTER",
+        "Arrivals,2026-10-19T09:00:00Z,https://cdn/a.png;https://cdn/b.png,https://cdn/x.png",
+        "",
+      ].join("\n"),
     );
-    await expect(run(["post", "bulk", "--csv", single, "-a", "tw_4d1b", "--print-body"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--csv", single, "-a", "tw_4d1b", "--print-body"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: expect.stringContaining("Row 2"),
     });
@@ -2683,7 +3796,13 @@ describe("per-platform options on create, update and bulk", () => {
 
     const [batch] = stdoutJson().data as { posts: Record<string, unknown>[] }[];
     expect(batch?.posts[0]).toMatchObject({
-      platformMedia: [{ platform: "INSTAGRAM", mediaUrls: ["https://cdn/short.mp4"], mediaAltTexts: ["Thirty seconds"] }],
+      platformMedia: [
+        {
+          platform: "INSTAGRAM",
+          mediaUrls: ["https://cdn/short.mp4"],
+          mediaAltTexts: ["Thirty seconds"],
+        },
+      ],
     });
   });
 
@@ -2707,14 +3826,30 @@ describe("per-platform options on create, update and bulk", () => {
 
     const [batch] = stdoutJson().data as { posts: Record<string, unknown>[] }[];
     expect(batch?.posts[0]).toMatchObject({
-      firstComments: [{ platform: "LINKEDIN", text: "Slides in the comments", delayMinutes: 15 }],
+      firstComments: [
+        {
+          platform: "LINKEDIN",
+          text: "Slides in the comments",
+          delayMinutes: 15,
+        },
+      ],
     });
 
     writeFileSync(
       join(dir, "02.md"),
-      ["---", "at: 2026-10-20T09:00:00Z", "twitter:", "  keepLinks: true", "---", "example.com", ""].join("\n"),
+      [
+        "---",
+        "at: 2026-10-20T09:00:00Z",
+        "twitter:",
+        "  keepLinks: true",
+        "---",
+        "example.com",
+        "",
+      ].join("\n"),
     );
-    await expect(run(["post", "bulk", "--dir", dir, "-P", "TWITTER", "--print-body"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--dir", dir, "-P", "TWITTER", "--print-body"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: expect.stringContaining("02.md"),
     });
@@ -2735,13 +3870,18 @@ describe("thread replies", () => {
   ];
 
   const csvPath = (contents: string): string => {
-    const path = join(workspace, `thread-${Math.random().toString(16).slice(2)}.csv`);
+    const path = join(
+      workspace,
+      `thread-${Math.random().toString(16).slice(2)}.csv`,
+    );
     writeFileSync(path, contents);
     return path;
   };
 
   beforeEach(() => {
-    vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts: threadAccounts });
+    vi.mocked(client.listSocialAccounts).mockResolvedValue({
+      accounts: threadAccounts,
+    });
     vi.mocked(client.createUploadUrls).mockReset();
     vi.mocked(client.validatePost).mockReset();
   });
@@ -2788,22 +3928,61 @@ describe("thread replies", () => {
 
   it("refuses --thread-media without a matching reply, or in the wrong shape", async () => {
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--thread-reply", "X=One", "--thread-media", "X:2=https://cdn/a.png", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tw_4d1b",
+        "--thread-reply",
+        "X=One",
+        "--thread-media",
+        "X:2=https://cdn/a.png",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--thread-reply", "X=One", "--thread-media", "X=https://cdn/a.png", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tw_4d1b",
+        "--thread-reply",
+        "X=One",
+        "--thread-media",
+        "X=https://cdn/a.png",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
   });
 
   it("refuses a thread next to a first comment on the same platform", async () => {
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--thread-reply", "X=One", "--first-comment", "X=Two", "--print-body"]),
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tw_4d1b",
+        "--thread-reply",
+        "X=One",
+        "--first-comment",
+        "X=Two",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 5 });
   });
 
   it("uploads a local reply image before the dry run checks the post", async () => {
     const image = join(workspace, "reply.png");
-    writeFileSync(image, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]));
+    writeFileSync(
+      image,
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]),
+    );
     vi.mocked(client.createUploadUrls).mockResolvedValue({
       urls: [
         {
@@ -2815,7 +3994,10 @@ describe("thread replies", () => {
         },
       ],
     });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 200 })),
+    );
     vi.mocked(client.validatePost).mockResolvedValue({
       valid: true,
       outcome: "PUBLISH_NOW",
@@ -2825,26 +4007,63 @@ describe("thread replies", () => {
       notChecked: [],
     });
 
-    await run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--thread-reply", "X=", "--thread-media", `X:1=${image}`, "--dry-run"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Hi",
+      "-a",
+      "tw_4d1b",
+      "--thread-reply",
+      "X=",
+      "--thread-media",
+      `X:1=${image}`,
+      "--dry-run",
+    ]);
 
-    expect(client.createUploadUrls).toHaveBeenCalledWith({ files: [{ fileName: "reply.png", mimeType: "image/png" }] });
+    expect(client.createUploadUrls).toHaveBeenCalledWith({
+      files: [{ fileName: "reply.png", mimeType: "image/png" }],
+    });
     expect(client.validatePost).toHaveBeenCalledWith(
       expect.objectContaining({
-        threadReplies: [{ platform: "TWITTER", texts: [""], mediaUrls: [["https://cdn/reply.png"]] }],
+        threadReplies: [
+          {
+            platform: "TWITTER",
+            texts: [""],
+            mediaUrls: [["https://cdn/reply.png"]],
+          },
+        ],
       }),
     );
   });
 
   it("sends the threads on update, and --clear-threads as an empty array", async () => {
-    await run(["post", "update", "post_1", "--thread-reply", "BLUESKY=New reply", "--print-body"]);
-    expect(stdoutJson().data).toEqual({ threadReplies: [{ platform: "BLUESKY", texts: ["New reply"] }] });
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "--thread-reply",
+      "BLUESKY=New reply",
+      "--print-body",
+    ]);
+    expect(stdoutJson().data).toEqual({
+      threadReplies: [{ platform: "BLUESKY", texts: ["New reply"] }],
+    });
 
     written = [];
     await run(["post", "update", "post_1", "--clear-threads", "--print-body"]);
     expect(stdoutJson().data).toEqual({ threadReplies: [] });
 
     await expect(
-      run(["post", "update", "post_1", "--clear-threads", "--thread-reply", "X=Hi", "--print-body"]),
+      run([
+        "post",
+        "update",
+        "post_1",
+        "--clear-threads",
+        "--thread-reply",
+        "X=Hi",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
   });
 
@@ -2858,27 +4077,67 @@ describe("thread replies", () => {
       ].join("\n"),
     );
 
-    await run(["post", "bulk", "--csv", path, "-a", "tw_4d1b", "-a", "bs_1", "--print-body"]);
+    await run([
+      "post",
+      "bulk",
+      "--csv",
+      path,
+      "-a",
+      "tw_4d1b",
+      "-a",
+      "bs_1",
+      "--print-body",
+    ]);
 
     const [batch] = stdoutJson().data as { posts: Record<string, unknown>[] }[];
     expect(batch?.posts[0]).toMatchObject({
       threadReplies: [
-        { platform: "TWITTER", texts: ["Second, with a comma", ""], mediaUrls: [[], ["https://cdn/a.png", "https://cdn/b.png"]] },
+        {
+          platform: "TWITTER",
+          texts: ["Second, with a comma", ""],
+          mediaUrls: [[], ["https://cdn/a.png", "https://cdn/b.png"]],
+        },
         { platform: "BLUESKY", texts: ["On Bluesky"] },
       ],
     });
-    expect(batch?.posts[1]).toMatchObject({ threadReplies: [{ platform: "TWITTER", texts: ["Only one"] }] });
+    expect(batch?.posts[1]).toMatchObject({
+      threadReplies: [{ platform: "TWITTER", texts: ["Only one"] }],
+    });
   });
 
   it("refuses a gap in a row's thread and an unnumbered thread column", async () => {
-    const gap = csvPath(["text,scheduledAt,thread1_TWITTER,thread2_TWITTER", "Hi,2026-10-19T09:00:00Z,,Two", ""].join("\n"));
-    await expect(run(["post", "bulk", "--csv", gap, "-a", "tw_4d1b", "--print-body"])).rejects.toMatchObject({
+    const gap = csvPath(
+      [
+        "text,scheduledAt,thread1_TWITTER,thread2_TWITTER",
+        "Hi,2026-10-19T09:00:00Z,,Two",
+        "",
+      ].join("\n"),
+    );
+    await expect(
+      run(["post", "bulk", "--csv", gap, "-a", "tw_4d1b", "--print-body"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: expect.stringContaining("Row 2"),
     });
 
-    const unnumbered = csvPath(["text,scheduledAt,thread_TWITTER", "Hi,2026-10-19T09:00:00Z,Two", ""].join("\n"));
-    await expect(run(["post", "bulk", "--csv", unnumbered, "-a", "tw_4d1b", "--print-body"])).rejects.toMatchObject({
+    const unnumbered = csvPath(
+      [
+        "text,scheduledAt,thread_TWITTER",
+        "Hi,2026-10-19T09:00:00Z,Two",
+        "",
+      ].join("\n"),
+    );
+    await expect(
+      run([
+        "post",
+        "bulk",
+        "--csv",
+        unnumbered,
+        "-a",
+        "tw_4d1b",
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
       exitCode: 5,
     });
   });
@@ -2887,14 +4146,26 @@ describe("thread replies", () => {
     const dir = mkdtempSync(join(workspace, "threads-"));
     writeFileSync(
       join(dir, "01.md"),
-      ["---", "at: 2026-10-19T09:00:00Z", "bluesky:", "  thread:", "    - Part two", "    - Part three", "---", "Part one", ""].join("\n"),
+      [
+        "---",
+        "at: 2026-10-19T09:00:00Z",
+        "bluesky:",
+        "  thread:",
+        "    - Part two",
+        "    - Part three",
+        "---",
+        "Part one",
+        "",
+      ].join("\n"),
     );
 
     await run(["post", "bulk", "--dir", dir, "-a", "bs_1", "--print-body"]);
 
     const [batch] = stdoutJson().data as { posts: Record<string, unknown>[] }[];
     expect(batch?.posts[0]).toMatchObject({
-      threadReplies: [{ platform: "BLUESKY", texts: ["Part two", "Part three"] }],
+      threadReplies: [
+        { platform: "BLUESKY", texts: ["Part two", "Part three"] },
+      ],
     });
   });
 
@@ -2921,7 +4192,10 @@ describe("thread replies", () => {
           ...target,
           id: "pp_1",
           threadReplies: ["Two", "Three"],
-          threadReplyMediaUrls: [[], ["https://cdn/a.png", "https://cdn/b.png"]],
+          threadReplyMediaUrls: [
+            [],
+            ["https://cdn/a.png", "https://cdn/b.png"],
+          ],
           threadStatus: "PUBLISHED",
           threadReplyIds: ["1", "2"],
         },
@@ -2958,10 +4232,21 @@ describe("Pinterest boards by name", () => {
     avatarUrl: "",
     status: "active",
   };
-  const create = ["post", "create", "-t", "Pin", "-a", "pin_3c1d", "-m", "https://cdn/a.png"];
+  const create = [
+    "post",
+    "create",
+    "-t",
+    "Pin",
+    "-a",
+    "pin_3c1d",
+    "-m",
+    "https://cdn/a.png",
+  ];
 
   beforeEach(() => {
-    vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts: [...accounts, pinterest] });
+    vi.mocked(client.listSocialAccounts).mockResolvedValue({
+      accounts: [...accounts, pinterest],
+    });
     vi.mocked(client.listPinterestBoards).mockResolvedValue({
       boards: [
         { id: "549755885175", name: "Small Living Room Ideas" },
@@ -2974,11 +4259,20 @@ describe("Pinterest boards by name", () => {
   });
 
   it("sends the name and shows the board it resolves to with --print-body", async () => {
-    await run([...create, "--pinterest-board-name", "small living room ideas", "--print-body"]);
+    await run([
+      ...create,
+      "--pinterest-board-name",
+      "small living room ideas",
+      "--print-body",
+    ]);
 
     expect(client.listPinterestBoards).toHaveBeenCalledWith("pin_3c1d");
     expect(stdoutJson()).toMatchObject({
-      data: { pinterestConfigs: [{ connectionId: "pin_3c1d", boardName: "small living room ideas" }] },
+      data: {
+        pinterestConfigs: [
+          { connectionId: "pin_3c1d", boardName: "small living room ideas" },
+        ],
+      },
       meta: {
         dryRun: true,
         pinterestBoards: [
@@ -2995,39 +4289,68 @@ describe("Pinterest boards by name", () => {
   });
 
   it("leaves the name to the API on a real run", async () => {
-    vi.mocked(client.createPost).mockResolvedValue({ postId: "post_9", queuedPlatforms: ["PINTEREST"] } as never);
+    vi.mocked(client.createPost).mockResolvedValue({
+      postId: "post_9",
+      queuedPlatforms: ["PINTEREST"],
+    } as never);
 
     await run([...create, "--pinterest-board-name", "Small Living Room Ideas"]);
 
     expect(client.listPinterestBoards).not.toHaveBeenCalled();
     expect(client.createPost).toHaveBeenCalledWith(
       expect.objectContaining({
-        pinterestConfigs: [{ connectionId: "pin_3c1d", boardName: "Small Living Room Ideas" }],
+        pinterestConfigs: [
+          { connectionId: "pin_3c1d", boardName: "Small Living Room Ideas" },
+        ],
       }),
     );
   });
 
   it("refuses a missing or shared name with --print-body without falling back to another board", async () => {
-    await expect(run([...create, "--pinterest-board-name", "Bathroom", "--print-body"])).rejects.toMatchObject({
+    await expect(
+      run([...create, "--pinterest-board-name", "Bathroom", "--print-body"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: 'No board named "Bathroom" on this Pinterest account.',
     });
-    await expect(run([...create, "--pinterest-board-name", " kitchen ", "--print-body"])).rejects.toMatchObject({
+    await expect(
+      run([...create, "--pinterest-board-name", " kitchen ", "--print-body"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: expect.stringContaining("549755885178, 549755885179"),
     });
     await run([...create, "--pinterest-board-name", "Patio", "--print-body"]);
-    expect(stdoutJson()).toMatchObject({ meta: { pinterestBoards: [{ boardId: "549755885176" }] } });
+    expect(stdoutJson()).toMatchObject({
+      meta: { pinterestBoards: [{ boardId: "549755885176" }] },
+    });
   });
 
   it("refuses a board id and a board name together, from flags or from a config", async () => {
     await expect(
-      run([...create, "--pinterest-board", "549755885175", "--pinterest-board-name", "Patio", "--print-body"]),
-    ).rejects.toMatchObject({ exitCode: 5, message: "Pass --pinterest-board or --pinterest-board-name, not both." });
+      run([
+        ...create,
+        "--pinterest-board",
+        "549755885175",
+        "--pinterest-board-name",
+        "Patio",
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
+      exitCode: 5,
+      message: "Pass --pinterest-board or --pinterest-board-name, not both.",
+    });
 
     await expect(
-      run([...create, "--config", 'PINTEREST={"boardId":"549755885175","boardName":"Patio"}', "--print-body"]),
-    ).rejects.toMatchObject({ exitCode: 5, message: "Pass boardId or boardName for a Pinterest account, not both." });
+      run([
+        ...create,
+        "--config",
+        'PINTEREST={"boardId":"549755885175","boardName":"Patio"}',
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
+      exitCode: 5,
+      message: "Pass boardId or boardName for a Pinterest account, not both.",
+    });
     expect(client.listPinterestBoards).not.toHaveBeenCalled();
   });
 
@@ -3035,25 +4358,59 @@ describe("Pinterest boards by name", () => {
     const file = join(workspace, "pin.md");
     writeFileSync(
       file,
-      ["---", "accounts: [pin_3c1d]", "media: [https://cdn/a.png]", "pinterest:", "  boardId: \"549755885176\"", "---", "Pin", ""].join(
-        "\n",
-      ),
+      [
+        "---",
+        "accounts: [pin_3c1d]",
+        "media: [https://cdn/a.png]",
+        "pinterest:",
+        '  boardId: "549755885176"',
+        "---",
+        "Pin",
+        "",
+      ].join("\n"),
     );
 
-    await run(["post", "create", "--file", file, "--pinterest-board-name", "Small Living Room Ideas", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "--file",
+      file,
+      "--pinterest-board-name",
+      "Small Living Room Ideas",
+      "--print-body",
+    ]);
 
     expect(stdoutJson()).toMatchObject({
-      data: { pinterestConfigs: [{ connectionId: "pin_3c1d", boardName: "Small Living Room Ideas" }] },
+      data: {
+        pinterestConfigs: [
+          { connectionId: "pin_3c1d", boardName: "Small Living Room Ideas" },
+        ],
+      },
     });
-    expect((stdoutJson().data as { pinterestConfigs: object[] }).pinterestConfigs[0]).not.toHaveProperty("boardId");
+    expect(
+      (stdoutJson().data as { pinterestConfigs: object[] }).pinterestConfigs[0],
+    ).not.toHaveProperty("boardId");
   });
 
   it("resolves the name on post update with the account", async () => {
-    await run(["post", "update", "post_1", "-a", "pin_3c1d", "--pinterest-board-name", "Patio", "--print-body"]);
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "-a",
+      "pin_3c1d",
+      "--pinterest-board-name",
+      "Patio",
+      "--print-body",
+    ]);
 
     expect(stdoutJson()).toMatchObject({
-      data: { pinterestConfigs: [{ connectionId: "pin_3c1d", boardName: "Patio" }] },
-      meta: { pinterestBoards: [{ boardId: "549755885176", resolvedName: "Patio" }] },
+      data: {
+        pinterestConfigs: [{ connectionId: "pin_3c1d", boardName: "Patio" }],
+      },
+      meta: {
+        pinterestBoards: [{ boardId: "549755885176", resolvedName: "Patio" }],
+      },
     });
     expect(client.updatePost).not.toHaveBeenCalled();
   });
@@ -3070,12 +4427,32 @@ describe("Pinterest boards by name", () => {
       ].join("\n"),
     );
 
-    await run(["post", "bulk", "--csv", path, "-a", "pin_3c1d", "--print-body"]);
+    await run([
+      "post",
+      "bulk",
+      "--csv",
+      path,
+      "-a",
+      "pin_3c1d",
+      "--print-body",
+    ]);
 
     expect(client.listPinterestBoards).toHaveBeenCalledTimes(1);
     expect(stdoutJson()).toMatchObject({
-      data: [{ pinterestConfigs: [{ connectionId: "pin_3c1d", boardName: "Patio" }] }],
-      meta: { pinterestBoards: [{ connectionId: "pin_3c1d", boardName: "Patio", boardId: "549755885176" }] },
+      data: [
+        {
+          pinterestConfigs: [{ connectionId: "pin_3c1d", boardName: "Patio" }],
+        },
+      ],
+      meta: {
+        pinterestBoards: [
+          {
+            connectionId: "pin_3c1d",
+            boardName: "Patio",
+            boardId: "549755885176",
+          },
+        ],
+      },
     });
   });
 
@@ -3091,13 +4468,17 @@ describe("Pinterest boards by name", () => {
             contentType: "IMAGE",
             scheduledAt: "2026-10-19T09:00:00Z",
             mediaUrls: ["https://cdn/a.png"],
-            pinterestConfigs: [{ connectionId: "pin_3c1d", boardName: "Bathroom" }],
+            pinterestConfigs: [
+              { connectionId: "pin_3c1d", boardName: "Bathroom" },
+            ],
           },
         ],
       }),
     );
 
-    await expect(run(["post", "bulk", "--json-file", path, "--print-body"])).rejects.toMatchObject({
+    await expect(
+      run(["post", "bulk", "--json-file", path, "--print-body"]),
+    ).rejects.toMatchObject({
       exitCode: 5,
       message: 'No board named "Bathroom" on this Pinterest account.',
     });
@@ -3105,20 +4486,37 @@ describe("Pinterest boards by name", () => {
 });
 
 describe("post create --dry-run", () => {
-  const report = (overrides: Partial<PostValidationReport> = {}): PostValidationReport => ({
+  const report = (
+    overrides: Partial<PostValidationReport> = {},
+  ): PostValidationReport => ({
     valid: true,
     outcome: "PUBLISH_NOW",
     requiredPermissions: ["posts.publish"],
     issues: [],
-    accounts: [{ platform: "TWITTER", connectionId: "tw_4d1b", accountName: "@acme", status: "READY", issues: [] }],
-    notChecked: [{ code: "DUPLICATE_CONTENT", message: "Duplicates are only checked at publish time" }],
+    accounts: [
+      {
+        platform: "TWITTER",
+        connectionId: "tw_4d1b",
+        accountName: "@acme",
+        status: "READY",
+        issues: [],
+      },
+    ],
+    notChecked: [
+      {
+        code: "DUPLICATE_CONTENT",
+        message: "Duplicates are only checked at publish time",
+      },
+    ],
     ...overrides,
   });
 
   beforeEach(() => {
     vi.mocked(client.validatePost).mockReset();
     vi.mocked(client.createPost).mockReset();
-    vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts } as never);
+    vi.mocked(client.listSocialAccounts).mockResolvedValue({
+      accounts,
+    } as never);
     process.exitCode = undefined;
   });
 
@@ -3132,10 +4530,19 @@ describe("post create --dry-run", () => {
     await run(["post", "create", "-t", "Hello", "-a", "tw_4d1b", "--dry-run"]);
 
     expect(client.validatePost).toHaveBeenCalledWith(
-      expect.objectContaining({ text: "Hello", platforms: ["TWITTER"], twitterConnectionIds: ["tw_4d1b"] }),
+      expect.objectContaining({
+        text: "Hello",
+        platforms: ["TWITTER"],
+        twitterConnectionIds: ["tw_4d1b"],
+      }),
     );
     expect(client.createPost).not.toHaveBeenCalled();
-    expect(stdoutJson()).toMatchObject({ ok: true, command: "post.create", data: report(), meta: { dryRun: true } });
+    expect(stdoutJson()).toMatchObject({
+      ok: true,
+      command: "post.create",
+      data: report(),
+      meta: { dryRun: true },
+    });
     expect(process.exitCode).toBeUndefined();
   });
 
@@ -3148,15 +4555,32 @@ describe("post create --dry-run", () => {
             platform: "TWITTER",
             connectionId: "tw_4d1b",
             status: "BLOCKED",
-            issues: [{ code: "TEXT_TOO_LONG", severity: "ERROR", message: "Too long for X", platform: "TWITTER" }],
+            issues: [
+              {
+                code: "TEXT_TOO_LONG",
+                severity: "ERROR",
+                message: "Too long for X",
+                platform: "TWITTER",
+              },
+            ],
           },
         ],
       }),
     );
 
-    await run(["post", "create", "-t", "x".repeat(400), "-a", "tw_4d1b", "--dry-run"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "x".repeat(400),
+      "-a",
+      "tw_4d1b",
+      "--dry-run",
+    ]);
 
-    expect((stdoutJson().data as PostValidationReport).accounts[0].issues[0].code).toBe("TEXT_TOO_LONG");
+    expect(
+      (stdoutJson().data as PostValidationReport).accounts[0].issues[0].code,
+    ).toBe("TEXT_TOO_LONG");
     expect(process.exitCode).toBe(5);
   });
 
@@ -3165,14 +4589,26 @@ describe("post create --dry-run", () => {
     vi.mocked(client.validatePost).mockResolvedValue(
       report({
         valid: false,
-        issues: [{ code: "MEDIA_NOT_UPLOADED", severity: "ERROR", message: "Media was never uploaded" }],
+        issues: [
+          {
+            code: "MEDIA_NOT_UPLOADED",
+            severity: "ERROR",
+            message: "Media was never uploaded",
+          },
+        ],
         accounts: [
           {
             platform: "TWITTER",
             connectionId: "tw_4d1b",
             accountName: "@acme",
             status: "WARNING",
-            issues: [{ code: "X_CREDITS_INSUFFICIENT", severity: "WARNING", message: "Credits are low" }],
+            issues: [
+              {
+                code: "X_CREDITS_INSUFFICIENT",
+                severity: "WARNING",
+                message: "Credits are low",
+              },
+            ],
           },
         ],
       }),
@@ -3189,7 +4625,15 @@ describe("post create --dry-run", () => {
   });
 
   it("still prints the body offline with --print-body", async () => {
-    await run(["post", "create", "-t", "Hello", "-a", "tw_4d1b", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Hello",
+      "-a",
+      "tw_4d1b",
+      "--print-body",
+    ]);
 
     expect(client.validatePost).not.toHaveBeenCalled();
     expect(stdoutJson().data).toMatchObject({ text: "Hello" });
@@ -3215,8 +4659,16 @@ describe("post bulk --dry-run", () => {
         platforms: ["TWITTER"],
         twitterConnectionIds: ["tw_4d1b"],
         posts: [
-          { contentType: "TEXT", text: "one", scheduledAt: "2030-01-01T09:00:00Z" },
-          { contentType: "TEXT", text: "", scheduledAt: "2030-01-02T09:00:00Z" },
+          {
+            contentType: "TEXT",
+            text: "one",
+            scheduledAt: "2030-01-01T09:00:00Z",
+          },
+          {
+            contentType: "TEXT",
+            text: "",
+            scheduledAt: "2030-01-02T09:00:00Z",
+          },
         ],
       }),
     );
@@ -3239,18 +4691,39 @@ describe("post bulk --dry-run", () => {
           report: {
             ...valid,
             valid: false,
-            issues: [{ code: "TEXT_REQUIRED", severity: "ERROR", message: "Text is required" }],
+            issues: [
+              {
+                code: "TEXT_REQUIRED",
+                severity: "ERROR",
+                message: "Text is required",
+              },
+            ],
           },
         },
       ],
     });
 
-    await run(["post", "bulk", "--json-file", file, "--timezone", "UTC", "--dry-run"]);
+    await run([
+      "post",
+      "bulk",
+      "--json-file",
+      file,
+      "--timezone",
+      "UTC",
+      "--dry-run",
+    ]);
 
     expect(client.bulkSchedulePosts).not.toHaveBeenCalled();
     const result = stdoutJson();
-    expect(result.meta).toMatchObject({ dryRun: true, total: 2, valid: 1, invalid: 1 });
-    expect((result.data as { line: number }[]).map((row) => row.line)).toEqual([1, 2]);
+    expect(result.meta).toMatchObject({
+      dryRun: true,
+      total: 2,
+      valid: 1,
+      invalid: 1,
+    });
+    expect((result.data as { line: number }[]).map((row) => row.line)).toEqual([
+      1, 2,
+    ]);
     expect(process.exitCode).toBe(5);
   });
 });
@@ -3283,26 +4756,73 @@ describe("labels on posts", () => {
   it("sends one labelIds entry per --label on create, and refuses a comma-separated value", async () => {
     vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts });
 
-    await run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--label", "lbl_brand_a", "--label", "lbl_launch", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Hi",
+      "-a",
+      "tw_4d1b",
+      "--label",
+      "lbl_brand_a",
+      "--label",
+      "lbl_launch",
+      "--print-body",
+    ]);
 
-    expect(stdoutJson().data).toMatchObject({ labelIds: ["lbl_brand_a", "lbl_launch"] });
+    expect(stdoutJson().data).toMatchObject({
+      labelIds: ["lbl_brand_a", "lbl_launch"],
+    });
 
     await expect(
-      run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", "--label", "lbl_brand_a,lbl_launch", "--print-body"]),
-    ).rejects.toMatchObject({ exitCode: 2, message: expect.stringContaining("one label id") });
+      run([
+        "post",
+        "create",
+        "-t",
+        "Hi",
+        "-a",
+        "tw_4d1b",
+        "--label",
+        "lbl_brand_a,lbl_launch",
+        "--print-body",
+      ]),
+    ).rejects.toMatchObject({
+      exitCode: 2,
+      message: expect.stringContaining("one label id"),
+    });
   });
 
   it("lets --label override the labels of the file", async () => {
     vi.mocked(client.listSocialAccounts).mockResolvedValue({ accounts });
-    const file = writeTemp("post.md", ["---", "accounts: [tw_4d1b]", "labels: [lbl_old]", "---", "Hi", ""].join("\n"));
+    const file = writeTemp(
+      "post.md",
+      ["---", "accounts: [tw_4d1b]", "labels: [lbl_old]", "---", "Hi", ""].join(
+        "\n",
+      ),
+    );
 
-    await run(["post", "create", "--file", file, "--label", "lbl_launch", "--print-body"]);
+    await run([
+      "post",
+      "create",
+      "--file",
+      file,
+      "--label",
+      "lbl_launch",
+      "--print-body",
+    ]);
 
     expect(stdoutJson().data).toMatchObject({ labelIds: ["lbl_launch"] });
   });
 
   it("sends labels on update on their own, and --clear-labels as an empty list", async () => {
-    await run(["post", "update", "post_1", "--label", "lbl_brand_a", "--print-body"]);
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "--label",
+      "lbl_brand_a",
+      "--print-body",
+    ]);
     expect(stdoutJson().data).toEqual({ labelIds: ["lbl_brand_a"] });
 
     written = [];
@@ -3310,7 +4830,15 @@ describe("labels on posts", () => {
     expect(stdoutJson().data).toEqual({ labelIds: [] });
 
     await expect(
-      run(["post", "update", "post_1", "--clear-labels", "--label", "lbl_brand_a", "--print-body"]),
+      run([
+        "post",
+        "update",
+        "post_1",
+        "--clear-labels",
+        "--label",
+        "lbl_brand_a",
+        "--print-body",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
   });
 
@@ -3322,11 +4850,28 @@ describe("labels on posts", () => {
   });
 
   it("replaces the labels of a post of any status with post labels, and --clear-labels sends an empty list", async () => {
-    vi.mocked(client.setPostLabels).mockResolvedValue({ ...labelled, status: "COMPLETED" });
+    vi.mocked(client.setPostLabels).mockResolvedValue({
+      ...labelled,
+      status: "COMPLETED",
+    });
 
-    await run(["post", "labels", "post_1", "--label", "lbl_brand_a", "--label", "lbl_launch"]);
-    expect(client.setPostLabels).toHaveBeenCalledWith("post_1", ["lbl_brand_a", "lbl_launch"]);
-    expect(stdoutJson().data).toMatchObject({ id: "post_1", status: "COMPLETED" });
+    await run([
+      "post",
+      "labels",
+      "post_1",
+      "--label",
+      "lbl_brand_a",
+      "--label",
+      "lbl_launch",
+    ]);
+    expect(client.setPostLabels).toHaveBeenCalledWith("post_1", [
+      "lbl_brand_a",
+      "lbl_launch",
+    ]);
+    expect(stdoutJson().data).toMatchObject({
+      id: "post_1",
+      status: "COMPLETED",
+    });
 
     await run(["post", "labels", "post_1", "--clear-labels"]);
     expect(client.setPostLabels).toHaveBeenLastCalledWith("post_1", []);
@@ -3338,26 +4883,52 @@ describe("labels on posts", () => {
   });
 
   it("refuses post labels with neither or both of --label and --clear-labels", async () => {
-    await expect(run(["post", "labels", "post_1"])).rejects.toMatchObject({ exitCode: 2 });
+    await expect(run(["post", "labels", "post_1"])).rejects.toMatchObject({
+      exitCode: 2,
+    });
     await expect(
-      run(["post", "labels", "post_1", "--label", "lbl_brand_a", "--clear-labels"]),
+      run([
+        "post",
+        "labels",
+        "post_1",
+        "--label",
+        "lbl_brand_a",
+        "--clear-labels",
+      ]),
     ).rejects.toMatchObject({ exitCode: 2 });
     expect(client.setPostLabels).not.toHaveBeenCalled();
   });
 
   it("filters post list by label and shows a LABELS column only when a post has labels", async () => {
-    vi.mocked(client.listPosts).mockResolvedValue({ posts: [labelled], total: 1, hasMore: false });
+    vi.mocked(client.listPosts).mockResolvedValue({
+      posts: [labelled],
+      total: 1,
+      hasMore: false,
+    });
 
-    await run(["post", "list", "--label", "lbl_brand_a", "--label", "lbl_launch"]);
+    await run([
+      "post",
+      "list",
+      "--label",
+      "lbl_brand_a",
+      "--label",
+      "lbl_launch",
+    ]);
 
-    expect(client.listPosts).toHaveBeenCalledWith(expect.objectContaining({ labelIds: ["lbl_brand_a", "lbl_launch"] }));
+    expect(client.listPosts).toHaveBeenCalledWith(
+      expect.objectContaining({ labelIds: ["lbl_brand_a", "lbl_launch"] }),
+    );
 
     setOutputMode("human");
     written = [];
     await run(["post", "list"]);
     expect(written.join("")).toMatch(/LABELS[\s\S]*Brand A, Launch/);
 
-    vi.mocked(client.listPosts).mockResolvedValue({ posts: [{ ...labelled, labels: [] }], total: 1, hasMore: false });
+    vi.mocked(client.listPosts).mockResolvedValue({
+      posts: [{ ...labelled, labels: [] }],
+      total: 1,
+      hasMore: false,
+    });
     written = [];
     await run(["post", "list"]);
     expect(written.join("")).not.toContain("LABELS");
@@ -3373,21 +4944,53 @@ describe("labels on posts", () => {
   });
 
   it("refuses labels in every bulk source before sending anything", async () => {
-    const dirFile = writeTemp("01.md", ["---", "at: 2026-10-20T09:00:00Z", "labels: [lbl_launch]", "---", "Hi", ""].join("\n"));
-    const csv = writeTemp("bulk.csv", ["text,scheduledAt,labels", "Hi,2026-10-20T09:00:00Z,lbl_launch", ""].join("\n"));
+    const dirFile = writeTemp(
+      "01.md",
+      [
+        "---",
+        "at: 2026-10-20T09:00:00Z",
+        "labels: [lbl_launch]",
+        "---",
+        "Hi",
+        "",
+      ].join("\n"),
+    );
+    const csv = writeTemp(
+      "bulk.csv",
+      [
+        "text,scheduledAt,labels",
+        "Hi,2026-10-20T09:00:00Z,lbl_launch",
+        "",
+      ].join("\n"),
+    );
     const json = writeTemp(
       "bulk.json",
       JSON.stringify({
         platforms: ["TWITTER"],
         twitterConnectionIds: ["tw_4d1b"],
-        posts: [{ contentType: "TEXT", text: "Hi", scheduledAt: "2026-10-20T09:00:00Z", labelIds: ["lbl_launch"] }],
+        posts: [
+          {
+            contentType: "TEXT",
+            text: "Hi",
+            scheduledAt: "2026-10-20T09:00:00Z",
+            labelIds: ["lbl_launch"],
+          },
+        ],
       }),
     );
 
-    for (const source of [["--dir", join(dirFile, "..")], ["--csv", csv], ["--json-file", json]]) {
-      await expect(run(["post", "bulk", ...source, "-P", "TWITTER", "--print-body"])).rejects.toMatchObject({
+    for (const source of [
+      ["--dir", join(dirFile, "..")],
+      ["--csv", csv],
+      ["--json-file", json],
+    ]) {
+      await expect(
+        run(["post", "bulk", ...source, "-P", "TWITTER", "--print-body"]),
+      ).rejects.toMatchObject({
         exitCode: 5,
-        message: expect.stringContaining("labels are not available for bulk scheduling"),
+        message: expect.stringContaining(
+          "labels are not available for bulk scheduling",
+        ),
       });
     }
     expect(client.bulkSchedulePosts).not.toHaveBeenCalled();

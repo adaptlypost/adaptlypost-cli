@@ -1363,6 +1363,7 @@ export function targetsFromPost(post: SocialPost): {
     if (!primary) continue;
     const id = (primary.platform === "FACEBOOK" ? primary.pageId : primary.connectionId) as string;
     const connectionField = CONNECTION_FIELD[primary.platform];
+    if (!connectionField) continue;
 
     push(connectionField, id);
 
@@ -1377,7 +1378,10 @@ export function targetsFromPost(post: SocialPost): {
   }
 
   const platforms = [...new Set((post.platforms ?? []).map((target) => target.platform))].filter(
-    (platform) => (targets[CONNECTION_FIELD[platform]] ?? []).length > 0,
+    (platform) => {
+      const field = CONNECTION_FIELD[platform];
+      return field !== undefined && (targets[field] ?? []).length > 0;
+    },
   );
 
   return {
