@@ -1,0 +1,29 @@
+README.md
+  s_cf2c1d3645130e::t_5af27f18be0176 716
+package-lock.json
+  s_cf2c1d3645130e::t_3a3f4c790461db 3,9
+package.json
+  s_cf2c1d3645130e::t_1a0b223c80e911 3
+src/commands/post-input.ts
+  s_cf2c1d3645130e::t_7f8d775b17fcc7 2377-2386,2405-2412
+test/commands/post-input.test.ts
+  s_cf2c1d3645130e::t_beef560ec2759e 617-630
+test/commands/post.test.ts
+  s_cf2c1d3645130e::t_eed7a124069e72 2334,2672,2767
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "39364c0b21f49db487d51e9412fcd695988d5adc",
+  "prompts": {},
+  "sessions": {
+    "s_cf2c1d3645130e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9255a40b-f8e8-4ecb-987f-aa0a62d948f7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
