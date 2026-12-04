@@ -16,6 +16,7 @@ import type {
   CaptionResponse,
   ConnectLink,
   CreateConnectLinkRequest,
+  CreateLabelRequest,
   CreatePostRequest,
   CreatePostResponse,
   CreateUploadUrlsRequest,
@@ -54,6 +55,7 @@ import type {
   InstagramAudioResponse,
   Invitation,
   InvitationsResponse,
+  Label,
   LabelsResponse,
   LinkedInOrganizationLookupResponse,
   ListPostAnalyticsResponse,
@@ -132,6 +134,9 @@ export const createUploadUrls = (createUploadUrlsRequest: CreateUploadUrlsReques
   callApi((api, options) => api.media.getUploadUrls(createUploadUrlsRequest, options));
 
 export const listLabels = (): Promise<LabelsResponse> => callApi((api, options) => api.labels.list(options));
+
+export const createLabel = (createLabelRequest: CreateLabelRequest): Promise<Label> =>
+  callApi((api, options) => api.labels.create(createLabelRequest, options));
 
 export const listPosts = (listPostsQuery: ListPostsQuery = {}): Promise<ListPostsResponse> =>
   callApi((api, options) => api.posts.list(listPostsQuery, options));

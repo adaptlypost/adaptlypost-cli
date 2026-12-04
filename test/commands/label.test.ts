@@ -5,6 +5,7 @@ import type { Label } from "../../src/api/types.js";
 
 vi.mock("../../src/api/client.js", () => ({
   listLabels: vi.fn(),
+  createLabel: vi.fn(),
 }));
 
 const client = await import("../../src/api/client.js");
@@ -47,12 +48,12 @@ beforeEach(() => {
 });
 
 describe("the labels command tree", () => {
-  it("registers list under labels, with the singular and ls aliases", () => {
+  it("registers list and create under labels, with the singular and ls aliases", () => {
     const noun = build().commands.find(
       (command) => command.name() === "labels",
     );
     expect(noun?.aliases()).toContain("label");
-    expect(noun?.commands.map((command) => command.name())).toEqual(["list"]);
+    expect(noun?.commands.map((command) => command.name())).toEqual(["list", "create"]);
     expect(noun?.commands[0]?.aliases()).toContain("ls");
   });
 });
@@ -86,13 +87,41 @@ describe("labels list", () => {
     expect(stderr.join("")).toContain("--label <labelId>");
   });
 
-  it("says where labels come from when the workspace has none", async () => {
+  it("points to labels create when the workspace has none", async () => {
     vi.mocked(client.listLabels).mockResolvedValue({ labels: [] });
     setOutputMode("human");
 
     await run(["labels", "list"]);
 
     expect(stdout.join("")).toContain("No labels in this workspace.");
-    expect(stderr.join("")).toContain("AdaptlyPost app");
+    expect(stderr.join("")).toContain("labels create --name");
+  });
+});
+
+describe("labels create", () => {
+  it("sends the trimmed name and color and prints the created label", async () => {
+    const created: Label = { id: "lbl_launch", name: "Launch", color: "#EF4444" };
+    vi.mocked(client.createLabel).mockResolvedValue(created);
+
+    await run(["labels", "create", "--name", "  Launch ", "--color", " #ef4444 "]);
+
+    expect(client.createLabel).toHaveBeenCalledWith({ name: "Launch", color: "#ef4444" });
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      ok: true,
+      command: "labels.create",
+      data: created,
+    });
+  });
+
+  it.each([
+    [[], "missing both flags"],
+    [["--name", "Launch"], "missing --color"],
+    [["--name", "   ", "--color", "#EF4444"], "a blank name"],
+    [["--name", "x".repeat(41), "--color", "#EF4444"], "a name over 40 characters"],
+    [["--name", "Launch", "--color", "red"], "a color name"],
+    [["--name", "Launch", "--color", "#EF444"], "a five-digit hex color"],
+  ])("refuses %j (%s) without calling the API", async (flags) => {
+    await expect(run(["labels", "create", ...flags])).rejects.toMatchObject({ exitCode: 2 });
+    expect(client.createLabel).not.toHaveBeenCalled();
   });
 });

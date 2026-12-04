@@ -26,6 +26,8 @@ import {
   THREAD_PLATFORMS,
   THREAD_REPLY_MAX_IMAGES,
   THREAD_REPLY_MAX_LENGTH,
+  THREADS_TOPIC_TAG_FORBIDDEN,
+  THREADS_TOPIC_TAG_MAX_LENGTH,
   THUMBNAIL_KIND_BY_PLATFORM,
   TUMBLR_SOURCE_URL_MAX_LENGTH,
   TUMBLR_TAGS_MAX,
@@ -225,7 +227,7 @@ export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
   ],
   LINKEDIN: ["documentTitle", "reshareOf"],
   TWITTER: ["quoteOf", "aiGenerated"],
-  THREADS: ["aiGenerated"],
+  THREADS: ["aiGenerated", "topicTag"],
   TUMBLR: ["tags", "title", "sourceUrl"],
   WORDPRESS: ["title", "excerpt", "categoryIds", "tags", "status"],
   GOOGLE_BUSINESS: [
@@ -1761,6 +1763,18 @@ function tumblrText(value: FrontmatterValue | undefined, key: string, limit: num
   return text;
 }
 
+function normalizeThreadsTopicTag(value: FrontmatterValue | undefined): string | undefined {
+  const topic = configString(value, "THREADS topicTag")?.trim();
+  if (!topic) return undefined;
+  if (topic.length > THREADS_TOPIC_TAG_MAX_LENGTH) {
+    throw configError(`The Threads topic is ${topic.length} characters; the limit is ${THREADS_TOPIC_TAG_MAX_LENGTH}.`);
+  }
+  if (THREADS_TOPIC_TAG_FORBIDDEN.test(topic)) {
+    throw configError(`The Threads topic "${topic}" cannot contain a period (.) or an ampersand (&).`);
+  }
+  return topic;
+}
+
 function normalizeTumblrConfig(config: FrontmatterMap): FrontmatterMap {
   return definedEntries({
     tags: normalizeTumblrTags(config.tags),
@@ -1976,8 +1990,16 @@ export function normalizeConfig(platform: PlatformType, config: FrontmatterMap):
     });
   }
 
-  if (platform === "TWITTER" || platform === "THREADS") {
-    return definedEntries({ ...config, aiGenerated: configBoolean(config.aiGenerated, `${platform} aiGenerated`) });
+  if (platform === "THREADS") {
+    return definedEntries({
+      ...config,
+      aiGenerated: configBoolean(config.aiGenerated, "THREADS aiGenerated"),
+      topicTag: normalizeThreadsTopicTag(config.topicTag),
+    });
+  }
+
+  if (platform === "TWITTER") {
+    return definedEntries({ ...config, aiGenerated: configBoolean(config.aiGenerated, "TWITTER aiGenerated") });
   }
 
   return config;

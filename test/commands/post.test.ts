@@ -38,6 +38,7 @@ const PLATFORM_ROW_DEFAULTS = {
   threadReplies: [],
   threadReplyMediaUrls: [],
   threadReplyIds: [],
+  firstCommentMediaUrls: [],
   twitterKeepLinks: false,
   tumblrTags: [],
   wordpressCategoryIds: [],
@@ -1994,6 +1995,7 @@ describe("per-platform options on create, update and bulk", () => {
           status: "PENDING",
           connectionId: "th_1",
           threadsAiGenerated: true,
+          threadsTopicTag: "Coffee",
           mediaUrls: [],
           mediaAltTexts: [],
           previewUrls: [],
@@ -2012,9 +2014,26 @@ describe("per-platform options on create, update and bulk", () => {
 
     expect(stdoutJson().data).toMatchObject({
       twitterConfigs: [{ connectionId: "tw_4d1b", aiGenerated: true }],
-      threadsConfigs: [{ connectionId: "th_1", aiGenerated: true }],
+      threadsConfigs: [{ connectionId: "th_1", aiGenerated: true, topicTag: "Coffee" }],
     });
   });
+
+  it("sends --threads-topic as the trimmed Threads topicTag", async () => {
+    await run(["post", "create", "-t", "Morning brew", "-a", "th_1", "--threads-topic", " Coffee ", "--print-body"]);
+
+    expect(stdoutJson().data).toMatchObject({
+      threadsConfigs: [{ connectionId: "th_1", topicTag: "Coffee" }],
+    });
+  });
+
+  it.each(["Coffee.Tea", "Coffee & Tea", "x".repeat(51)])(
+    "refuses the Threads topic %s before calling the API",
+    async (topic) => {
+      await expect(
+        run(["post", "create", "-t", "Morning brew", "-a", "th_1", "--threads-topic", topic, "--print-body"]),
+      ).rejects.toMatchObject({ exitCode: 5 });
+    },
+  );
 
   it("builds a Facebook link carousel from --fb-card, implying the carousel layout", async () => {
     await run([

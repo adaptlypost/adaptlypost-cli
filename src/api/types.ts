@@ -144,6 +144,8 @@ export const INSTAGRAM_AUDIO_VOLUME_MIN = 1;
 export const INSTAGRAM_AUDIO_VOLUME_MAX = 100;
 export const INSTAGRAM_AUDIO_SEARCH_MAX_LENGTH = 100;
 export const PINTEREST_BOARD_NAME_MAX_LENGTH = 180;
+export const THREADS_TOPIC_TAG_MAX_LENGTH = 50;
+export const THREADS_TOPIC_TAG_FORBIDDEN = /[.&]/;
 export const TUMBLR_TAGS_MAX = 30;
 export const TUMBLR_TAG_MAX_LENGTH = 140;
 export const TUMBLR_TITLE_MAX_LENGTH = 4096;
@@ -411,6 +413,9 @@ export type PostTargets = Pick<
 
 export type Label = Schemas['Label'];
 export type LabelsResponse = ResponseBody<'listLabels'>;
+export type CreateLabelRequest = RequestBody<'createLabel'>;
+export const LABEL_NAME_MAX_LENGTH = 40;
+export const LABEL_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
 export type SocialPostPlatform = Schemas['PostPlatform'];
 export type SocialPost = ResponseBody<'getPost'>;

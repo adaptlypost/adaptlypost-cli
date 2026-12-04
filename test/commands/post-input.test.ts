@@ -1211,6 +1211,16 @@ describe("normalizeConfig", () => {
     }
   });
 
+  it("trims the Threads topicTag and drops a blank one", () => {
+    expect(normalizeConfig("THREADS", { topicTag: "  Coffee  " })).toEqual({ topicTag: "Coffee" });
+    expect(normalizeConfig("THREADS", { topicTag: "   " })).toEqual({});
+    expect(normalizeConfig("THREADS", { topicTag: "x".repeat(50) })).toEqual({ topicTag: "x".repeat(50) });
+  });
+
+  it.each(["Coffee.Tea", "Coffee & Tea", "x".repeat(51)])("refuses the Threads topicTag %s", (topicTag) => {
+    expect(exitCodeOf(() => normalizeConfig("THREADS", { topicTag }))).toBe(ExitCode.VALIDATION);
+  });
+
   it("reads the YouTube altered or synthetic content label as a boolean", () => {
     expect(normalizeConfig("YOUTUBE", { aiGenerated: true })).toEqual({ aiGenerated: true });
     expect(exitCodeOf(() => normalizeConfig("YOUTUBE", { aiGenerated: "maybe" }))).toBe(ExitCode.VALIDATION);

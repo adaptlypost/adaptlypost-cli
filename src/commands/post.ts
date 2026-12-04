@@ -36,6 +36,7 @@ import {
   THREAD_PLATFORMS,
   THREAD_REPLY_MAX_IMAGES,
   THREAD_REPLY_USUAL_LENGTH,
+  THREADS_TOPIC_TAG_MAX_LENGTH,
   TIKTOK_PRIVACY_LEVELS,
   TUMBLR_SOURCE_URL_MAX_LENGTH,
   TUMBLR_TAGS_MAX,
@@ -260,6 +261,7 @@ interface ContentOptions {
   xQuote?: string;
   xAiGenerated?: boolean;
   threadsAiGenerated?: boolean;
+  threadsTopic?: string;
   tumblrTag: string[];
   tumblrTitle?: string;
   tumblrSourceUrl?: string;
@@ -578,6 +580,7 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
   if (options.threadsAiGenerated !== undefined) {
     mergeConfig("THREADS", { aiGenerated: options.threadsAiGenerated });
   }
+  if (options.threadsTopic !== undefined) mergeConfig("THREADS", { topicTag: options.threadsTopic });
   if (options.tumblrTag.length > 0) mergeConfig("TUMBLR", { tags: options.tumblrTag });
   if (options.tumblrTitle !== undefined) mergeConfig("TUMBLR", { title: options.tumblrTitle });
   if (options.tumblrSourceUrl !== undefined) mergeConfig("TUMBLR", { sourceUrl: options.tumblrSourceUrl });
@@ -1305,7 +1308,7 @@ function storedConfig(target: SocialPostPlatform): ConfigEntry | undefined {
     case "TWITTER":
       return definedOnly({ quoteOf: target.twitterQuoteOf, aiGenerated: target.twitterAiGenerated });
     case "THREADS":
-      return definedOnly({ aiGenerated: target.threadsAiGenerated });
+      return definedOnly({ aiGenerated: target.threadsAiGenerated, topicTag: target.threadsTopicTag });
     case "TUMBLR":
       return definedOnly({ tags: target.tumblrTags, title: target.tumblrTitle, sourceUrl: target.tumblrSourceUrl });
     case "WORDPRESS":
@@ -2621,6 +2624,10 @@ const withContentOptions = (command: Command): Command =>
     .option(
       "--threads-ai-generated",
       "Disclose that the Threads post contains AI-generated content, so Threads shows its AI info label. Not on thread replies",
+    )
+    .option(
+      "--threads-topic <topic>",
+      `Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-${THREADS_TOPIC_TAG_MAX_LENGTH} characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it`,
     )
     .option(
       "--tumblr-tag <tag>",

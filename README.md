@@ -243,9 +243,10 @@ The API reads the document type from the file extension of the stored URL, so th
 adaptlypost ai caption --prompt "announce the launch" --platform TWITTER | adaptlypost post create -t - -a tw_4d1b --at "+2h"
 ```
 
-**Labels.** Labels organise posts inside AdaptlyPost, for example one label per brand, and never reach a social platform. Create them in the AdaptlyPost app and find their ids with `labels list`. `--label <labelId>` on `post create` puts a label on the post: one id per flag, repeat the flag for more, up to 10. In a file, write `labels:` as a YAML list. On `post update`, `--label` replaces every label of the post, `--clear-labels` removes them all, and leaving both out keeps the stored ones; neither needs `--platform`. `post update` only edits draft and scheduled posts, so use `post labels <id> --label <labelId>` to change the labels of a post in any status, a published one included. `post list --label <labelId>` shows only posts carrying any of the labels you pass. An id that is not a label of the workspace returns 400.
+**Labels.** Labels organise posts inside AdaptlyPost, for example one label per brand, and never reach a social platform. Create them with `labels create --name <name> --color <hex>` or in the AdaptlyPost app, and find their ids with `labels list`. `--label <labelId>` on `post create` puts a label on the post: one id per flag, repeat the flag for more, up to 10. In a file, write `labels:` as a YAML list. On `post update`, `--label` replaces every label of the post, `--clear-labels` removes them all, and leaving both out keeps the stored ones; neither needs `--platform`. `post update` only edits draft and scheduled posts, so use `post labels <id> --label <labelId>` to change the labels of a post in any status, a published one included. `post list --label <labelId>` shows only posts carrying any of the labels you pass. An id that is not a label of the workspace returns 400.
 
 ```bash
+adaptlypost labels create --name "Brand A" --color "#3B82F6"
 adaptlypost labels list
 adaptlypost post create -t "Autumn menu is live" -a ig_7c3e -m ./menu.png --label <labelId>
 adaptlypost post list --label <labelId>
@@ -357,6 +358,7 @@ Per-platform flags on `post create` and `post update`:
 | `--x-quote <url\|id>` | `twitterConfigs[].quoteOf`, quote one of the X account's own posts with the text as the commentary. Takes a post link such as `https://x.com/<handle>/status/<id>` or the numeric id. X only lets an account quote its own posts or posts that mention it, so a link naming another handle is refused. The text is required and media on the post is not attached on X |
 | `--x-ai-generated` | `twitterConfigs[].aiGenerated`: disclose that the post contains AI-generated media. X shows its "Made with AI" label on the post |
 | `--threads-ai-generated` | `threadsConfigs[].aiGenerated`: disclose that the post contains AI-generated content. Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post, and thread replies do not carry it |
+| `--threads-topic <topic>` | `threadsConfigs[].topicTag`: topic of the Threads post, sent to Threads as `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (`.`) or ampersands (`&`). One topic per post; thread replies don't carry it |
 | `--tumblr-tag <tag>` | `tumblrConfigs[].tags`, repeatable, up to 30 tags of up to 140 characters each. One tag per flag: a tag with a comma exits 5, because Tumblr would split it. A leading `#` is dropped and a repeated tag keeps its first spelling |
 | `--tumblr-title <title>` | `tumblrConfigs[].title`, a heading shown above the media and the text. Max 4096 characters |
 | `--tumblr-source-url <url>` | `tumblrConfigs[].sourceUrl`, the source link of the post. Max 2048 characters |
@@ -413,7 +415,7 @@ adaptlypost post create -t "Slides from today's talk" -a li_22aa -a tw_4d1b \
   --first-comment-delay LINKEDIN=60
 ```
 
-Like the other config flags, the Instagram, Facebook, Google Business Profile, Tumblr and WordPress flags, the AI label flags, `--x-quote` and `--li-reshare` reach the API on `post update` only together with `--platform` or `--account`. `post bulk` refuses LinkedIn document posts and LinkedIn reshares, because the bulk endpoint takes no `linkedinConfigs`. X quotes and the AI labels for X, Threads and Pinterest work in bulk through `config_TWITTER`, `config_THREADS` and `config_PINTEREST`. `--first-comment`, `--first-comment-delay`, the thumbnail, media and aspect ratio flags and `--x-keep-links` work on their own.
+Like the other config flags, the Instagram, Facebook, Google Business Profile, Tumblr and WordPress flags, the AI label flags, `--threads-topic`, `--x-quote` and `--li-reshare` reach the API on `post update` only together with `--platform` or `--account`. `post bulk` refuses LinkedIn document posts and LinkedIn reshares, because the bulk endpoint takes no `linkedinConfigs`. X quotes, the Threads topic and the AI labels for X, Threads and Pinterest work in bulk through `config_TWITTER`, `config_THREADS` and `config_PINTEREST`. `--first-comment`, `--first-comment-delay`, the thumbnail, media and aspect ratio flags and `--x-keep-links` work on their own.
 
 Repeat flags, `post create` only:
 
@@ -429,7 +431,8 @@ Repeat flags, `post create` only:
 
 | Command | Key flags | Notes |
 |---|---|---|
-| `labels list` | | List the labels of the workspace, sorted by name, with each one's id and color. Labels are created in the AdaptlyPost app. Pass the `LABEL ID` to `post create --label`, `post update --label`, `post labels` or `post list --label`. Needs `posts.read`. Alias `label` |
+| `labels list` | | List the labels of the workspace, sorted by name, with each one's id and color. Pass the `LABEL ID` to `post create --label`, `post update --label`, `post labels` or `post list --label`. Needs `posts.read`. Alias `label` |
+| `labels create` | `--name <name>`, `--color <hex>` | Creates a label and prints it. `--name` is 1-40 characters and unique in the workspace; a taken name returns 409, so reuse that label from `labels list`. `--color` is a hex color such as `#EF4444`, stored upper-case. A workspace holds up to 100 labels. Renaming and deleting labels stay in the AdaptlyPost app. Needs `posts.draft`, so Contributor keys can create labels |
 
 ### recurring
 
@@ -461,6 +464,7 @@ Per-platform config keys, for `--config`, frontmatter platform blocks and `confi
 | `YOUTUBE` | `postType`, `videoTitle`, `tags`, `privacyStatus`, `license`, `notifySubscribers`, `allowEmbedding`, `madeForKids`, `aiGenerated`, `categoryId`, `playlistId`, `defaultAudioLanguage`, `scheduleOnYouTube`. `playlistId` adds the video to a playlist of the channel; find ids with `accounts youtube-playlists` |
 | `LINKEDIN` | `documentTitle`, `reshareOf` |
 | `TWITTER` | `quoteOf` |
+| `THREADS` | `aiGenerated`, `topicTag` (one topic, 1-50 characters, no `.` or `&`; the same as `--threads-topic`) |
 | `TUMBLR` | `tags` (a list, one tag per item, no commas), `title`, `sourceUrl` |
 | `WORDPRESS` | `title`, `excerpt`, `categoryIds` (a list of category ids), `tags` (a list, one tag per item), `status` (`PUBLISH`, `DRAFT` or `PENDING`) |
 | `GOOGLE_BUSINESS` | `topicType`, `callToActionType`, `callToActionUrl`, `eventTitle`, `eventStart`, `eventEnd`, `offerCouponCode`, `offerRedeemUrl`, `offerTerms`. `topicType` defaults to `STANDARD` |
