@@ -10,6 +10,7 @@ vi.mock('../../src/api/client.js', () => ({
   refineCaption: vi.fn(),
   generateImage: vi.fn(),
   getImageJob: vi.fn(),
+  listImageSessions: vi.fn(),
   createUploadUrls: vi.fn(),
 }));
 
@@ -182,5 +183,55 @@ describe('enum helpers', () => {
   it('accepts the forms people type', () => {
     expect(normalizeCaptionPlatform('linkedin')).toBe('LINKEDIN');
     expect(normalizeAspectRatio('4x5')).toBe('4:5');
+  });
+});
+
+describe('ai image list', () => {
+  const session = {
+    id: 'sess_1',
+    name: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-02T10:00:00.000Z',
+    images: [
+      { id: 'img_1', imageUrl: 'https://cdn.adaptlypost.com/1.png', prompt: 'a red bike', createdAt: '2026-12-02T10:00:00.000Z' },
+    ],
+  };
+
+  it('sends the page and prints the sessions with paging metadata', async () => {
+    vi.mocked(client.listImageSessions).mockResolvedValue({ sessions: [session], total: 3, hasMore: true });
+
+    await run(['--json', 'ai', 'image', 'list', '--limit', '1', '--offset', '1']);
+
+    expect(client.listImageSessions).toHaveBeenCalledWith({ limit: 1, offset: 1 });
+    expect(stdoutJson()).toMatchObject({
+      command: 'ai.image.list',
+      data: [session],
+      meta: { total: 3, limit: 1, offset: 1, hasMore: true },
+    });
+  });
+
+  it('pages through every session with --all', async () => {
+    vi.mocked(client.listImageSessions)
+      .mockResolvedValueOnce({ sessions: [session], total: 2, hasMore: true })
+      .mockResolvedValueOnce({ sessions: [{ ...session, id: 'sess_2' }], total: 2, hasMore: false });
+
+    await run(['--json', 'ai', 'image', 'list', '--all']);
+
+    expect(client.listImageSessions).toHaveBeenNthCalledWith(1, { limit: 50, offset: 0 });
+    expect(client.listImageSessions).toHaveBeenNthCalledWith(2, { limit: 50, offset: 1 });
+    expect((stdoutJson().data as { id: string }[]).map((item) => item.id)).toEqual(['sess_1', 'sess_2']);
+  });
+
+  it('prints one row per image URL', async () => {
+    vi.mocked(client.listImageSessions).mockResolvedValue({ sessions: [session], total: 1, hasMore: false });
+
+    await run(['ai', 'image', 'list']);
+
+    expect(stdout()).toContain('https://cdn.adaptlypost.com/1.png');
+  });
+
+  it('refuses a limit above 50', async () => {
+    await expect(run(['ai', 'image', 'list', '--limit', '51'])).rejects.toThrow();
+    expect(client.listImageSessions).not.toHaveBeenCalled();
   });
 });

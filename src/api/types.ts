@@ -552,6 +552,10 @@ export type CaptionResponse = ResponseBody<'generateCaption'>;
 export type GenerateImageRequest = RequestBody<'generateImage'>;
 export type GenerateImageResponse = ResponseBody<'generateImage'>;
 export type ImageJob = ResponseBody<'getImageJob'>;
+export type ImageSessionsResponse = ResponseBody<'listImageSessions'>;
+export type ImageSession = ImageSessionsResponse['sessions'][number];
+export type ListImageSessionsQuery = QueryParams<'listImageSessions'>;
+export const IMAGE_SESSIONS_MAX_LIMIT = 50;
 
 export type InboxStatus = Schemas['InboxStatus'];
 export const INBOX_STATUSES = ['UNREAD', 'READ', 'DONE'] as const satisfies readonly InboxStatus[];

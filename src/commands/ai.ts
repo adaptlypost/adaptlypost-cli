@@ -3,36 +3,44 @@ import { extname, join, resolve as resolvePath } from 'node:path';
 
 import type { Command } from 'commander';
 
-import { generateCaption, generateImage, getImageJob, refineCaption } from '../api/client.js';
+import { generateCaption, generateImage, getImageJob, listImageSessions, refineCaption } from '../api/client.js';
 import {
   CAPTION_PLATFORMS,
   IMAGE_ASPECT_RATIOS,
   IMAGE_MODELS,
   IMAGE_QUALITIES,
+  IMAGE_SESSIONS_MAX_LIMIT,
   type CaptionPlatform,
   type GenerateImageRequest,
   type ImageAspectRatio,
   type ImageJob,
   type ImageModel,
   type ImageQuality,
+  type ImageSession,
 } from '../api/types.js';
 import {
   CliError,
   ExitCode,
   PRODUCT,
   envVar,
+  formatAbsolute,
   formatDuration,
   formatId,
   hint,
   isMachine,
   isQuiet,
   networkError,
+  paginateAll,
   parseDuration,
+  print,
   printKeyValues,
   printResult,
+  printTable,
   spinner,
   success,
   usageError,
+  validateLimit,
+  validateOffset,
 } from '../core/index.js';
 import { inspectLocalMedia, isRemoteMedia, readStdin, uploadLocalMedia } from './post-input.js';
 
@@ -342,6 +350,81 @@ async function runImageGet(jobId: string, options: ImageWaitOptions): Promise<vo
   hint(`Still ${job.status}. Wait for it with: ${PRODUCT.binName} ai image get ${job.jobId} --wait`);
 }
 
+interface ImageListOptions {
+  limit?: string;
+  offset?: string;
+  all?: boolean;
+  quiet?: boolean;
+}
+
+interface ImageListRow {
+  session: ImageSession;
+  imageUrl?: string;
+  createdAt: string;
+}
+
+const rowsOf = (sessions: ImageSession[]): ImageListRow[] =>
+  sessions.flatMap((session) =>
+    session.images.length === 0
+      ? [{ session, createdAt: session.updatedAt }]
+      : session.images.map((image) => ({ session, imageUrl: image.imageUrl, createdAt: image.createdAt })),
+  );
+
+async function runImageList(options: ImageListOptions): Promise<void> {
+  const limit = options.limit === undefined ? 20 : validateLimit(options.limit, 1, IMAGE_SESSIONS_MAX_LIMIT);
+  const offset = validateOffset(options.offset);
+
+  let sessions: ImageSession[];
+  let total: number | undefined;
+  let hasMore = false;
+
+  if (options.all) {
+    const paged = await paginateAll<ImageSession>({
+      pageSize: IMAGE_SESSIONS_MAX_LIMIT,
+      offset,
+      quiet: Boolean(options.quiet) || isQuiet(),
+      fetchPage: async (page) => {
+        const response = await listImageSessions({ limit: page.limit, offset: page.offset });
+        return { items: response.sessions, total: response.total, hasMore: response.hasMore };
+      },
+    });
+    sessions = paged.items;
+    total = paged.total;
+  } else {
+    const response = await listImageSessions({ limit, offset });
+    sessions = response.sessions;
+    total = response.total;
+    hasMore = response.hasMore;
+  }
+
+  if (isMachine()) {
+    printResult('ai.image.list', sessions, {
+      total,
+      limit: options.all ? undefined : limit,
+      offset: options.all ? undefined : offset,
+      hasMore,
+    });
+    return;
+  }
+
+  if (sessions.length === 0) {
+    print('No images in the AI image studio yet.');
+    return;
+  }
+
+  printTable(rowsOf(sessions), [
+    { header: 'SESSION', value: (row) => formatId(row.session.id) },
+    { header: 'NAME', value: (row) => row.session.name ?? '—' },
+    { header: 'CREATED', value: (row) => formatAbsolute(new Date(row.createdAt), { withZone: false }) },
+    { header: 'URL', value: (row) => row.imageUrl ?? '—' },
+  ]);
+
+  print();
+  print(`${sessions.length} of ${total ?? sessions.length} sessions`);
+  if (hasMore) print(`next: --offset ${offset + sessions.length}`);
+  hint(`Post one with: ${PRODUCT.binName} post create --media <url> …; several --media urls make a carousel`);
+}
+
 const withWaitOptions = (command: Command): Command =>
   command
     .option('--wait', 'Poll until the image is ready')
@@ -379,6 +462,17 @@ export function registerAiCommands(program: Command): void {
   ).action(async (_options: ImageOptions, command: Command) => {
     await runImage(command.optsWithGlobals() as ImageOptions);
   });
+
+  image
+    .command('list')
+    .alias('ls')
+    .description('List your AI image studio sessions with their image URLs, most recently used first')
+    .option('--limit <n>', `Sessions per page, 1 to ${IMAGE_SESSIONS_MAX_LIMIT}`)
+    .option('--offset <n>', 'Sessions to skip')
+    .option('--all', 'Page until the server runs out')
+    .action(async (_options: ImageListOptions, command: Command) => {
+      await runImageList({ ...command.optsWithGlobals(), ...command.opts() } as ImageListOptions);
+    });
 
   withWaitOptions(image.command('get <jobId>').description('Read an image job, optionally waiting for it')).action(
     async (jobId: string, _options: ImageWaitOptions, command: Command) => {

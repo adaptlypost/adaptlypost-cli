@@ -635,6 +635,7 @@ Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, Linked
 | `ai caption` | `--prompt`, `--platform`, `--refine`, `--partial` | Caption text goes to stdout alone, even when piped, so it feeds `post create -t -`. Pass `--json` for the JSON document. `--refine <text>` rewrites that caption following `--prompt`, and `--partial` continues a partly written one. `-` on `--prompt` or `--refine` reads stdin |
 | `ai image` | `--prompt`, `--aspect`, `--model`, `--quality`, `--reference` (repeatable, up to 5), `--session`, `--wait`, `--timeout`, `-o/--output` | Prints the job id and returns. `--wait` polls until the image is ready; `-o` also downloads it to a file or directory and implies `--wait`. Local `--reference` images are uploaded first |
 | `ai image get <jobId>` | `--wait`, `--timeout`, `-o/--output` | Reads a job, and with `--wait` or `-o` waits for it |
+| `ai image list` | `--limit` (1 to 50), `--offset`, `--all` | Lists your AI image studio sessions, most recently used first, one row per image URL. Pass a URL to `post create --media`; several make a carousel |
 
 Insufficient credits come back as exit 9, not a generic failure. A failed image exits 1 with the reason, and its credits are refunded. `--wait` gives up with exit 8 after `--timeout`, which defaults to 3 minutes.
 

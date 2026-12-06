@@ -31,6 +31,7 @@ import type {
   GenerateImageRequest,
   GenerateImageResponse,
   ImageJob,
+  ImageSessionsResponse,
   InboxComment,
   InboxCommentThread,
   InboxCommentsQuery,
@@ -64,6 +65,7 @@ import type {
   ListPostsResponse,
   ListRecurringPostsQuery,
   ListRecurringPostsResponse,
+  ListImageSessionsQuery,
   ListInvitationsQuery,
   LookupLinkedInOrganizationQuery,
   MarkPostedRequest,
@@ -315,6 +317,9 @@ export const generateImage = (generateImageRequest: GenerateImageRequest): Promi
 
 export const getImageJob = (jobId: string): Promise<ImageJob> =>
   callApi((api, options) => api.ai.getImageJob(jobId, options));
+
+export const listImageSessions = (listImageSessionsQuery: ListImageSessionsQuery = {}): Promise<ImageSessionsResponse> =>
+  callApi((api, options) => api.ai.listImageSessions(listImageSessionsQuery, options));
 
 export const getInboxSummary = (): Promise<InboxSummary> => callApi((api, options) => api.inbox.summary(options));
 
