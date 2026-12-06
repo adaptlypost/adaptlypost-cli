@@ -59,15 +59,19 @@ import type {
   LabelsResponse,
   LinkedInOrganizationLookupResponse,
   ListPostAnalyticsResponse,
+  ListPostingQueuesQuery,
   ListPostsQuery,
   ListPostsResponse,
   ListRecurringPostsQuery,
   ListRecurringPostsResponse,
   ListInvitationsQuery,
   LookupLinkedInOrganizationQuery,
+  MarkPostedRequest,
   Me,
   MembersResponse,
   PinterestBoardsResponse,
+  PostingQueuesResponse,
+  RedditSubredditsResponse,
   WordPressCategoriesResponse,
   PlatformBreakdownResponse,
   PostResultsResponse,
@@ -84,6 +88,8 @@ import type {
   SearchInstagramAudioQuery,
   SendInvitationRequest,
   SocialAccountCheck,
+  SocialAccountMovePreview,
+  SocialAccountMoveResult,
   SocialAccountRemoval,
   SocialAccountsResponse,
   SocialPost,
@@ -121,6 +127,18 @@ export const listPinterestBoards = (accountId: string): Promise<PinterestBoardsR
 
 export const listYouTubePlaylists = (accountId: string): Promise<YouTubePlaylistsResponse> =>
   callApi((api, options) => api.accounts.youtubePlaylists(accountId, options));
+
+export const listRedditSubreddits = (accountId: string): Promise<RedditSubredditsResponse> =>
+  callApi((api, options) => api.accounts.redditSubreddits(accountId, options));
+
+export const previewSocialAccountMove = (accountId: string, workspaceId: string): Promise<SocialAccountMovePreview> =>
+  callApi((api, options) => api.accounts.movePreview(accountId, { workspaceId }, options));
+
+export const moveSocialAccount = (accountId: string, workspaceId: string): Promise<SocialAccountMoveResult> =>
+  callApi((api, options) => api.accounts.move(accountId, { workspaceId }, options));
+
+export const listPostingQueues = (listPostingQueuesQuery: ListPostingQueuesQuery = {}): Promise<PostingQueuesResponse> =>
+  callApi((api, options) => api.postingQueues.list(listPostingQueuesQuery, options));
 
 export const listWordPressCategories = (accountId: string): Promise<WordPressCategoriesResponse> =>
   callApi((api, options) => api.accounts.wordpressCategories(accountId, options));
@@ -164,6 +182,13 @@ export const setPostLabels = (postId: string, labelIds: string[]): Promise<Socia
 
 export const publishDraft = (postId: string, publishDraftRequest: PublishDraftRequest): Promise<PublishResponse> =>
   callApi((api, options) => api.posts.publish(postId, publishDraftRequest, options));
+
+export const markPostPosted = (
+  postId: string,
+  platformId: string,
+  markPostedRequest: MarkPostedRequest,
+): Promise<SocialPost> =>
+  callApi((api, options) => api.posts.markPosted(postId, platformId, markPostedRequest, options));
 
 export const listPostResults = (postId: string): Promise<PostResultsResponse> =>
   callApi((api, options) => api.posts.results(postId, options));

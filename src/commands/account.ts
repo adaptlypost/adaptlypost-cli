@@ -3,10 +3,13 @@ import type { Command } from 'commander';
 import {
   checkSocialAccount,
   listPinterestBoards,
+  listRedditSubreddits,
   listSocialAccounts,
   listWordPressCategories,
   listYouTubePlaylists,
   lookupLinkedInOrganization,
+  moveSocialAccount,
+  previewSocialAccountMove,
   removeSocialAccount,
   searchInstagramAudio,
 } from '../api/client.js';
@@ -21,8 +24,11 @@ import {
   type LinkedInOrganization,
   type PinterestBoard,
   type PlatformType,
+  type RedditSubreddit,
   type SocialAccount,
   type SocialAccountCheck,
+  type SocialAccountMovePreview,
+  type SocialAccountMoveResult,
   type SocialAccountRemoval,
   type SocialAccountStatus,
   type WordPressCategory,
@@ -436,6 +442,140 @@ const runPinterestBoards = async (id: string): Promise<void> => {
   hint('pin to one: adaptlypost post create --pinterest-board <boardId> or --pinterest-board-name "<name>" …');
 };
 
+const allowedCell = (allowed: boolean | null): string => {
+  if (allowed === null) return '—';
+  return allowed ? 'yes' : 'no';
+};
+
+const SUBREDDIT_COLUMNS: Column<RedditSubreddit>[] = [
+  { header: 'SUBREDDIT', value: (subreddit) => subreddit.name, align: 'left' },
+  { header: 'IMAGES', value: (subreddit) => allowedCell(subreddit.allowImages) },
+  { header: 'VIDEOS', value: (subreddit) => allowedCell(subreddit.allowVideos) },
+  { header: 'GALLERIES', value: (subreddit) => allowedCell(subreddit.allowGalleries) },
+  { header: 'FLAIR', value: (subreddit) => (subreddit.isFlairRequired ? 'required' : 'optional') },
+  {
+    header: 'FLAIRS',
+    value: (subreddit) => subreddit.flairs.map((flair) => `${flair.text} (${flair.id})`).join(', ') || '—',
+  },
+];
+
+const runRedditSubreddits = async (id: string): Promise<void> => {
+  const account = findAccount(await fetchAccounts('Loading account…'), id);
+
+  if (!account) {
+    throw notFoundError(
+      `No account with id "${id}" in this workspace`,
+      'list them with: adaptlypost accounts list --platform REDDIT',
+    );
+  }
+
+  if (account.platform !== 'REDDIT') {
+    throw usageError(`${account.platform} accounts have no subreddits`, 'pass a REDDIT account id');
+  }
+
+  const progress = isQuiet() || isMachine() ? null : spinner('Asking Reddit…');
+  let subreddits: RedditSubreddit[];
+  try {
+    ({ subreddits } = await listRedditSubreddits(account.id));
+  } finally {
+    progress?.stop();
+  }
+
+  if (isMachine()) {
+    printResult('accounts.reddit-subreddits', subreddits, { total: subreddits.length, hasMore: false });
+    return;
+  }
+
+  if (subreddits.length === 0) {
+    print('This Reddit account has no subreddits to post to.');
+    hint('join or moderate a subreddit on Reddit, then list again');
+    return;
+  }
+
+  printTable(subreddits, SUBREDDIT_COLUMNS);
+  print();
+  print(`${subreddits.length} ${subreddits.length === 1 ? 'subreddit' : 'subreddits'}`);
+  hint('post to one: adaptlypost post create --reddit-subreddit <name> --reddit-title "<title>" [--reddit-flair <flairId>] …');
+};
+
+const moveCounts = (preview: SocialAccountMovePreview): Array<[string, string]> => [
+  ['posts moving', String(preview.movingPostCount)],
+  ['posts split', String(preview.splittingPostCount)],
+];
+
+const requireWorkspace = (workspace: string | undefined): string => {
+  const workspaceId = workspace?.trim();
+  if (!workspaceId) {
+    throw usageError('--workspace <id> is required', 'list the workspaces with: adaptlypost workspace list');
+  }
+  return workspaceId;
+};
+
+const fetchMovePreview = async (id: string, workspaceId: string): Promise<SocialAccountMovePreview> => {
+  const progress = isQuiet() || isMachine() ? null : spinner('Checking the move…');
+  try {
+    return await previewSocialAccountMove(id, workspaceId);
+  } finally {
+    progress?.stop();
+  }
+};
+
+interface MoveOptions extends GlobalOptions {
+  workspace?: string;
+}
+
+const runMovePreview = async (id: string, options: MoveOptions): Promise<void> => {
+  const preview = await fetchMovePreview(id, requireWorkspace(options.workspace));
+
+  if (isMachine()) {
+    printResult('accounts.move-preview', preview);
+    return;
+  }
+
+  print(`${preview.platform} ${preview.displayName || formatId(preview.id)} → workspace ${formatId(preview.workspaceId)}`);
+  print();
+  printKeyValues(moveCounts(preview));
+  print();
+  hint('the account takes its analytics, inbox, drafts and scheduled posts; posts shared with accounts that stay are split');
+  hint(`move it: adaptlypost accounts move ${id} --workspace ${preview.workspaceId}`);
+};
+
+const runMove = async (id: string, options: MoveOptions): Promise<void> => {
+  const workspaceId = requireWorkspace(options.workspace);
+
+  if (!options.yes) {
+    const preview = await fetchMovePreview(id, workspaceId);
+    const proceed = await promptConfirm(
+      `Move ${preview.platform} account ${preview.displayName || formatId(preview.id)} to workspace ${formatId(workspaceId)}? ` +
+        `${preview.movingPostCount} posts move with it and ${preview.splittingPostCount} shared posts are split.`,
+      { assumeYes: false },
+    );
+    if (!proceed) {
+      throw new CliError('Cancelled.', { exitCode: ExitCode.CANCELLED });
+    }
+  }
+
+  const progress = isQuiet() || isMachine() ? null : spinner('Moving account…');
+  let moved: SocialAccountMoveResult;
+  try {
+    moved = await moveSocialAccount(id, workspaceId);
+  } finally {
+    progress?.stop();
+  }
+
+  if (isMachine()) {
+    printResult('accounts.move', moved);
+    return;
+  }
+
+  success(`Moved  ${moved.displayName || formatId(moved.id)}`);
+  printKeyValues([
+    ['platform', moved.platform],
+    ['workspace', moved.workspaceId],
+  ]);
+  hint('recurring posts and RSS feeds of this workspace keep running without it');
+};
+
 const PLAYLIST_COLUMNS: Column<YouTubePlaylist>[] = [
   { header: 'PLAYLIST ID', value: (playlist) => playlist.id, align: 'left' },
   { header: 'TITLE', value: (playlist) => playlist.title || '—' },
@@ -665,6 +805,31 @@ export const registerAccountCommands = (program: Command): void => {
     .description('list the boards a Pinterest account can pin to, secret boards included')
     .action(async (id: string) => {
       await runPinterestBoards(id);
+    });
+
+  accounts
+    .command('reddit-subreddits <id>')
+    .description('list the subreddits a Reddit account can post to, with what each allows and its flairs')
+    .action(async (id: string) => {
+      await runRedditSubreddits(id);
+    });
+
+  accounts
+    .command('move-preview <id>')
+    .description('show what moving an account to another workspace of the organization would take along')
+    .option('--workspace <id>', 'workspace to move the account to, from: workspace list')
+    .action(async (id: string, _options: MoveOptions, command: Command) => {
+      await runMovePreview(id, command.optsWithGlobals() as MoveOptions);
+    });
+
+  accounts
+    .command('move <id>')
+    .description(
+      'move an account, with its analytics, inbox, drafts and scheduled posts, to another workspace of the organization. Needs an organization owner or admin key',
+    )
+    .option('--workspace <id>', 'workspace to move the account to, from: workspace list')
+    .action(async (id: string, _options: MoveOptions, command: Command) => {
+      await runMove(id, command.optsWithGlobals() as MoveOptions);
     });
 
   accounts

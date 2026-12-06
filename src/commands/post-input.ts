@@ -9,6 +9,7 @@ import {
   FACEBOOK_CAROUSEL_CARDS_MAX,
   FACEBOOK_IMAGE_LAYOUTS,
   FIRST_COMMENT_MAX_DELAY_MINUTES,
+  FIRST_COMMENT_MAX_IMAGES,
   FIRST_COMMENT_MAX_LENGTH,
   GOOGLE_BUSINESS_CALL_TO_ACTION_TYPES,
   GOOGLE_BUSINESS_TOPIC_TYPES,
@@ -21,7 +22,11 @@ import {
   MEDIA_ASPECT_RATIO_FITS,
   PINTEREST_BOARD_NAME_MAX_LENGTH,
   PLATFORM_TYPES,
+  POSTING_QUEUE_POSITIONS,
   RECURRENCE_FREQUENCIES,
+  REDDIT_LINK_MAX_LENGTH,
+  REDDIT_SUBREDDIT_PATTERN,
+  REDDIT_TITLE_MAX_LENGTH,
   THREAD_MAX_REPLIES,
   THREAD_PLATFORMS,
   THREAD_REPLY_MAX_IMAGES,
@@ -48,10 +53,12 @@ import {
   type MediaAspectRatioFit,
   type PinterestBoard,
   type PlatformExtras,
+  type PlatformFirstComment,
   type PlatformMedia,
   type PlatformText,
   type PlatformThreadReplies,
   type PlatformType,
+  type PostingQueuePosition,
   type PostTargets,
   type Recurrence,
   type RecurrenceFrequency,
@@ -116,12 +123,16 @@ export interface PostInput {
   platformConfigs?: Partial<Record<PlatformType, Record<string, FrontmatterValue>>>;
   firstComments?: Partial<Record<PlatformType, string>>;
   firstCommentDelays?: Partial<Record<PlatformType, number>>;
+  firstCommentMedia?: Partial<Record<PlatformType, string[]>>;
   threadReplies?: Partial<Record<PlatformType, ThreadReplyInput[]>>;
   platformThumbnails?: Partial<Record<PlatformType, ThumbnailInput>>;
   platformAspectRatios?: Partial<Record<PlatformType, AspectRatioInput>>;
   platformMedia?: Partial<Record<PlatformType, PlatformMediaInput>>;
   twitterKeepLinks?: boolean;
   labels?: string[];
+  queueId?: string;
+  queuePosition?: PostingQueuePosition;
+  publishManually?: string[];
   recurrence?: RecurrenceInput;
 }
 
@@ -145,7 +156,7 @@ export interface PlatformMediaInput {
   alt?: string[];
 }
 
-export const CONNECTION_FIELD: Partial<Record<PlatformType, keyof PostTargets>> = {
+export const CONNECTION_FIELD: Record<PlatformType, keyof PostTargets> = {
   FACEBOOK: "pageIds",
   INSTAGRAM: "instagramConnectionIds",
   THREADS: "threadsConnectionIds",
@@ -160,6 +171,8 @@ export const CONNECTION_FIELD: Partial<Record<PlatformType, keyof PostTargets>> 
   TUMBLR: "tumblrConnectionIds",
   WORDPRESS: "wordpressConnectionIds",
   GOOGLE_BUSINESS: "googleBusinessConnectionIds",
+  REDDIT: "redditConnectionIds",
+  MANUAL: "manualChannelIds",
 };
 
 export const CONFIG_FIELD: Partial<Record<PlatformType, keyof PostTargets>> = {
@@ -174,6 +187,7 @@ export const CONFIG_FIELD: Partial<Record<PlatformType, keyof PostTargets>> = {
   TUMBLR: "tumblrConfigs",
   WORDPRESS: "wordpressConfigs",
   GOOGLE_BUSINESS: "googleBusinessConfigs",
+  REDDIT: "redditConfigs",
 };
 
 export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
@@ -230,6 +244,7 @@ export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
   THREADS: ["aiGenerated", "topicTag"],
   TUMBLR: ["tags", "title", "sourceUrl"],
   WORDPRESS: ["title", "excerpt", "categoryIds", "tags", "status"],
+  REDDIT: ["subreddit", "title", "flairId", "link", "nsfw"],
   GOOGLE_BUSINESS: [
     "topicType",
     "callToActionType",
@@ -330,6 +345,11 @@ const SCALAR_KEYS = new Map<string, keyof PostInput | keyof RecurrenceInput | "d
   ["labels", "labels"],
   ["label", "labels"],
   ["labelids", "labels"],
+  ["queue", "queueId"],
+  ["queueid", "queueId"],
+  ["queueposition", "queuePosition"],
+  ["publishmanually", "publishManually"],
+  ["publishmanuallyaccountids", "publishManually"],
   ["text", "text"],
   ["platforms", "platforms"],
   ["platform", "platforms"],
@@ -458,6 +478,9 @@ export const normalizeAspectRatio = (value: string, exitCode: ExitCodeValue = Ex
 
 export const normalizeWordPressStatus = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): WordPressPostStatus =>
   pickEnum(value, WORDPRESS_POST_STATUSES, "WordPress status", exitCode);
+
+export const normalizeQueuePosition = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): PostingQueuePosition =>
+  pickEnum(value, POSTING_QUEUE_POSITIONS, "queue position", exitCode);
 
 export const normalizeAspectRatioFit = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): MediaAspectRatioFit =>
   pickEnum(value, MEDIA_ASPECT_RATIO_FITS, "fit", exitCode);
@@ -800,13 +823,26 @@ function platformKey(key: string): PlatformType | undefined {
 
 const BLOCK_EXTRA_KEYS: Record<
   string,
-  "firstComment" | "firstCommentDelay" | "thread" | "thumbnailUrl" | "thumbnailTimestampMs" | "aspectRatio" | "fit" | "keepLinks" | "media" | "alt"
+  | "firstComment"
+  | "firstCommentDelay"
+  | "firstCommentMedia"
+  | "thread"
+  | "thumbnailUrl"
+  | "thumbnailTimestampMs"
+  | "aspectRatio"
+  | "fit"
+  | "keepLinks"
+  | "media"
+  | "alt"
 > = {
   firstcomment: "firstComment",
   comment: "firstComment",
   firstcommentdelay: "firstCommentDelay",
   firstcommentdelayminutes: "firstCommentDelay",
   commentdelay: "firstCommentDelay",
+  firstcommentmedia: "firstCommentMedia",
+  firstcommentimages: "firstCommentMedia",
+  commentmedia: "firstCommentMedia",
   thread: "thread",
   threadreplies: "thread",
   replies: "thread",
@@ -834,6 +870,10 @@ export function setFirstComment(input: PostInput, platform: PlatformType, text: 
 
 export function setFirstCommentDelay(input: PostInput, platform: PlatformType, minutes: number): void {
   input.firstCommentDelays = { ...input.firstCommentDelays, [platform]: minutes };
+}
+
+export function setFirstCommentMedia(input: PostInput, platform: PlatformType, media: string[]): void {
+  input.firstCommentMedia = { ...input.firstCommentMedia, [platform]: media };
 }
 
 export function setThreadReplies(input: PostInput, platform: PlatformType, replies: ThreadReplyInput[]): void {
@@ -922,6 +962,13 @@ function takePlatformExtras(
     }
     if (extra === "firstComment") setFirstComment(input, platform, asString(value, label));
     if (extra === "firstCommentDelay") setFirstCommentDelay(input, platform, asNumber(value, label));
+    if (extra === "firstCommentMedia") {
+      setFirstCommentMedia(
+        input,
+        platform,
+        Array.isArray(value) ? value.map((item) => asString(item, label)) : [asString(value, label)],
+      );
+    }
     if (extra === "thread") setThreadReplies(input, platform, asThreadReplies(value, label));
     if (extra === "thumbnailUrl") setPlatformThumbnail(input, platform, { thumbnailUrl: asString(value, label) });
     if (extra === "thumbnailTimestampMs") {
@@ -1067,6 +1114,18 @@ export function parsePostInput(source: string): PostInput {
       input.labels = asStringList(value, rawKey);
       continue;
     }
+    if (target === "queueId") {
+      input.queueId = asString(value, rawKey).trim();
+      continue;
+    }
+    if (target === "queuePosition") {
+      input.queuePosition = normalizeQueuePosition(asString(value, rawKey), ExitCode.VALIDATION);
+      continue;
+    }
+    if (target === "publishManually") {
+      input.publishManually = asStringList(value, rawKey);
+      continue;
+    }
     if (target === "documentTitle") {
       input.platformConfigs = {
         ...input.platformConfigs,
@@ -1140,6 +1199,10 @@ export function mergePostInput(base: PostInput, override: PostInput): PostInput 
 
   if (base.firstCommentDelays || override.firstCommentDelays) {
     merged.firstCommentDelays = { ...base.firstCommentDelays, ...override.firstCommentDelays };
+  }
+
+  if (base.firstCommentMedia || override.firstCommentMedia) {
+    merged.firstCommentMedia = { ...base.firstCommentMedia, ...override.firstCommentMedia };
   }
 
   if (base.threadReplies || override.threadReplies) {
@@ -1413,12 +1476,6 @@ function routeAccounts(
     if (!resolved.includes(account.platform)) resolved.push(account.platform);
 
     const field = CONNECTION_FIELD[account.platform];
-    if (!field) {
-      throw new CliError(`"${id}" is a channel you publish by hand, and the API can't post to it.`, {
-        exitCode: ExitCode.VALIDATION,
-        hint: "Publish to it from the AdaptlyPost app.",
-      });
-    }
     const existing = (targets[field] as string[] | undefined) ?? [];
     if (!existing.includes(account.id)) existing.push(account.id);
     Object.assign(targets, { [field]: existing });
@@ -1429,6 +1486,26 @@ function routeAccounts(
   }
 
   return { targets, platforms: resolved, connectionsByPlatform };
+}
+
+function publishManuallyTargets(
+  ids: readonly string[] | undefined,
+  routing: TargetRouting,
+  accounts: readonly SocialAccount[],
+): PostTargets {
+  if (!ids?.length) return {};
+  const routed = [...routing.connectionsByPlatform.values()].flat();
+  const resolved = ids.map((id) => {
+    const account = accounts.find((candidate) => candidate.id === id || candidate.pageId === id);
+    if (!account || !routed.includes(account.id)) {
+      throw new CliError(`"${id}" is not an account of this post, so it cannot be posted by hand.`, {
+        exitCode: ExitCode.VALIDATION,
+        hint: "Pass the same id to --account as well",
+      });
+    }
+    return account.id;
+  });
+  return { publishManuallyAccountIds: [...new Set(resolved)] };
 }
 
 function buildConfigs(
@@ -1775,6 +1852,40 @@ function normalizeThreadsTopicTag(value: FrontmatterValue | undefined): string |
   return topic;
 }
 
+function normalizeRedditSubreddit(value: FrontmatterValue | undefined): string | undefined {
+  const raw = configString(value, "REDDIT subreddit")?.trim();
+  if (!raw) return undefined;
+  const name = raw.replace(/^\/?r\//i, "");
+  if (!REDDIT_SUBREDDIT_PATTERN.test(name)) {
+    throw configError(
+      `"${raw}" is not a subreddit name.`,
+      "Give the name without r/: 2 to 21 letters, digits or underscores, as in SaaS",
+    );
+  }
+  return name;
+}
+
+function normalizeRedditConfig(config: FrontmatterMap): FrontmatterMap {
+  const title = configString(config.title, "REDDIT title")?.trim() || undefined;
+  if (title !== undefined && title.length > REDDIT_TITLE_MAX_LENGTH) {
+    throw configError(`The Reddit title is ${title.length} characters; the limit is ${REDDIT_TITLE_MAX_LENGTH}.`);
+  }
+  const link = configString(config.link, "REDDIT link")?.trim() || undefined;
+  if (link !== undefined && link.length > REDDIT_LINK_MAX_LENGTH) {
+    throw configError(`The Reddit link is ${link.length} characters; the limit is ${REDDIT_LINK_MAX_LENGTH}.`);
+  }
+  if (link !== undefined && !/^https?:\/\/[^\s]+$/i.test(link)) {
+    throw configError(`The Reddit link must be a public http or https URL, got "${link}".`);
+  }
+  return definedEntries({
+    subreddit: normalizeRedditSubreddit(config.subreddit),
+    title,
+    flairId: configString(config.flairId, "REDDIT flairId")?.trim() || undefined,
+    link,
+    nsfw: configBoolean(config.nsfw, "REDDIT nsfw"),
+  });
+}
+
 function normalizeTumblrConfig(config: FrontmatterMap): FrontmatterMap {
   return definedEntries({
     tags: normalizeTumblrTags(config.tags),
@@ -1908,6 +2019,7 @@ export function pickPinterestBoard(boards: readonly PinterestBoard[], name: stri
 export function normalizeConfig(platform: PlatformType, config: FrontmatterMap): FrontmatterMap {
   if (platform === "GOOGLE_BUSINESS") return normalizeGoogleBusinessConfig(config);
   if (platform === "TUMBLR") return normalizeTumblrConfig(config);
+  if (platform === "REDDIT") return normalizeRedditConfig(config);
   if (platform === "WORDPRESS") return normalizeWordPressConfig(config);
 
   if (platform === "INSTAGRAM") {
@@ -2054,6 +2166,38 @@ function buildThreadReplies(
   return { platform, texts, ...(withImages ? { mediaUrls: replies.map(({ media }) => [...media]) } : {}) };
 }
 
+function firstCommentImages(platform: PlatformType, media: readonly string[], context: string): string[] {
+  const references = media.map((reference) => reference.trim()).filter((reference) => reference !== "");
+  if (references.length === 0) return [];
+  const limit = FIRST_COMMENT_MAX_IMAGES[platform];
+  if (limit === undefined) {
+    throw extraError(
+      context,
+      `${platform} first comments take no images.`,
+      `Images work on ${Object.entries(FIRST_COMMENT_MAX_IMAGES).map(([name, max]) => `${name} (${max})`).join(", ")}`,
+    );
+  }
+  if (references.length > limit) {
+    throw extraError(context, `The ${platform} first comment has ${references.length} images; the limit is ${limit}.`);
+  }
+  const notImage = references.find((reference) => !guessMimeType(reference).startsWith("image/"));
+  if (notImage !== undefined) {
+    throw extraError(context, `A first comment can only carry images, not ${notImage}.`, "Use JPEG, PNG, GIF or WebP images");
+  }
+  return references;
+}
+
+export const firstCommentMediaReferences = (entries: readonly PlatformFirstComment[] = []): string[] =>
+  entries.flatMap((entry) => entry.mediaUrls ?? []);
+
+export const withFirstCommentMediaUrls = (
+  entries: readonly PlatformFirstComment[],
+  urls: ReadonlyMap<string, string>,
+): PlatformFirstComment[] =>
+  entries.map((entry) =>
+    entry.mediaUrls ? { ...entry, mediaUrls: entry.mediaUrls.map((reference) => urls.get(reference) ?? reference) } : entry,
+  );
+
 export const threadReplyMediaReferences = (entries: readonly PlatformThreadReplies[] = []): string[] =>
   entries.flatMap((entry) => entry.mediaUrls?.flat() ?? []);
 
@@ -2126,10 +2270,26 @@ export function buildPlatformExtras(input: PostInput, context = ""): PlatformExt
       throw extraError(context, `The ${platform} first comment is ${text.length} characters; the limit is ${limit}.`);
     }
     const delayMinutes = input.firstCommentDelays?.[platform];
+    const media = firstCommentImages(platform, input.firstCommentMedia?.[platform] ?? [], context);
     extras.firstComments = [
       ...(extras.firstComments ?? []),
-      delayMinutes === undefined ? { platform, text } : { platform, text, delayMinutes },
+      {
+        platform,
+        text,
+        ...(delayMinutes === undefined ? {} : { delayMinutes }),
+        ...(media.length > 0 ? { mediaUrls: media } : {}),
+      },
     ];
+  }
+
+  for (const platform of Object.keys(input.firstCommentMedia ?? {})) {
+    if (input.firstComments?.[platform as PlatformType] === undefined) {
+      throw extraError(
+        context,
+        `${platform} has first comment images but no first comment.`,
+        `A first comment needs text too: add --first-comment "${platform}=…"`,
+      );
+    }
   }
 
   for (const [rawPlatform, delayMinutes] of Object.entries(input.firstCommentDelays ?? {})) {
@@ -2289,6 +2449,22 @@ export function assertExtrasFitPost(
 function validateRequiredConfigs(body: CreatePostRequest | UpdatePostRequest): void {
   const platforms = body.platforms ?? [];
 
+  if (platforms.includes("REDDIT")) {
+    const configs = body.redditConfigs ?? [];
+    if (configs.length === 0 || configs.some((config) => !config.subreddit)) {
+      throw new CliError("Reddit needs a subreddit.", {
+        exitCode: ExitCode.VALIDATION,
+        hint: "Add --reddit-subreddit <name>. List an account's subreddits with: adaptlypost accounts reddit-subreddits <id>",
+      });
+    }
+    if (configs.some((config) => !config.title)) {
+      throw new CliError("Reddit needs a title.", {
+        exitCode: ExitCode.VALIDATION,
+        hint: `Add --reddit-title <title>, up to ${REDDIT_TITLE_MAX_LENGTH} characters`,
+      });
+    }
+  }
+
   if (platforms.includes("TIKTOK")) {
     const missing = (body.tiktokConfigs ?? []).some((config) => !config.privacyLevel);
     if ((body.tiktokConfigs ?? []).length === 0 || missing) {
@@ -2396,6 +2572,37 @@ function buildRecurrence(input: PostInput, body: RoutedPostRequest): Recurrence 
   return built;
 }
 
+function queueFields(input: PostInput): Pick<CreatePostRequest, "queueId" | "queuePosition"> {
+  if (input.queueId === undefined) {
+    if (input.queuePosition === undefined) return {};
+    throw new CliError("A queue position needs a queue.", {
+      exitCode: ExitCode.USAGE,
+      hint: "Pass --queue <id> too. List the queues with: adaptlypost queues list",
+    });
+  }
+  if (input.at !== undefined) {
+    throw new CliError("Pass --at or --queue, not both.", {
+      exitCode: ExitCode.USAGE,
+      hint: "A queued post takes the queue's next free time",
+    });
+  }
+  if (input.draft) {
+    throw new CliError("A draft does not join a queue.", {
+      exitCode: ExitCode.USAGE,
+      hint: "Drop --draft, or queue the draft later with: adaptlypost post publish <id> --queue <queueId>",
+    });
+  }
+  if (input.recurrence) {
+    throw new CliError("A recurring post does not join a queue.", {
+      exitCode: ExitCode.USAGE,
+      hint: "Drop --queue, or drop the repeat flags",
+    });
+  }
+  return input.queuePosition === undefined
+    ? { queueId: input.queueId }
+    : { queueId: input.queueId, queuePosition: input.queuePosition };
+}
+
 function assertEveryPlatformHasAccount(routing: TargetRouting): void {
   const missing = routing.platforms.filter((platform) => !routing.connectionsByPlatform.has(platform));
   if (missing.length === 0) return;
@@ -2414,7 +2621,11 @@ export function buildTargets(
 
   return {
     platforms: routing.platforms,
-    targets: { ...routing.targets, ...buildConfigs(input, routing) },
+    targets: {
+      ...routing.targets,
+      ...buildConfigs(input, routing),
+      ...publishManuallyTargets(input.publishManually, routing, accounts),
+    },
   };
 }
 
@@ -2447,6 +2658,7 @@ export function buildPostBody(
     timezone: input.timezone ?? "UTC",
     ...routing.targets,
     ...buildConfigs(input, routing),
+    ...publishManuallyTargets(input.publishManually, routing, options.accounts),
   };
 
   if (input.text !== undefined) body.text = input.text;
@@ -2459,6 +2671,7 @@ export function buildPostBody(
   if (platformTexts.length > 0) body.platformTexts = platformTexts;
   if (input.twitterKeepLinks !== undefined) body.twitterKeepLinks = input.twitterKeepLinks;
   if (input.labels?.length) body.labelIds = input.labels;
+  Object.assign(body, queueFields(input));
 
   const extras = buildPlatformExtras(input);
   Object.assign(body, extras);

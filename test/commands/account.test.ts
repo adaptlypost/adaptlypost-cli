@@ -4,15 +4,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const {
   checkSocialAccount,
   listPinterestBoards,
+  listRedditSubreddits,
   listSocialAccounts,
   listWordPressCategories,
   listYouTubePlaylists,
   lookupLinkedInOrganization,
+  moveSocialAccount,
+  previewSocialAccountMove,
   removeSocialAccount,
   searchInstagramAudio,
 } = vi.hoisted(() => ({
   checkSocialAccount: vi.fn(),
   listPinterestBoards: vi.fn(),
+  listRedditSubreddits: vi.fn(),
+  moveSocialAccount: vi.fn(),
+  previewSocialAccountMove: vi.fn(),
   listSocialAccounts: vi.fn(),
   listWordPressCategories: vi.fn(),
   listYouTubePlaylists: vi.fn(),
@@ -24,6 +30,9 @@ const {
 vi.mock('../../src/api/client.js', () => ({
   checkSocialAccount,
   listPinterestBoards,
+  listRedditSubreddits,
+  moveSocialAccount,
+  previewSocialAccountMove,
   listSocialAccounts,
   listWordPressCategories,
   listYouTubePlaylists,
@@ -83,6 +92,9 @@ let stderr: string[];
 beforeEach(() => {
   checkSocialAccount.mockReset();
   listPinterestBoards.mockReset();
+  listRedditSubreddits.mockReset();
+  moveSocialAccount.mockReset();
+  previewSocialAccountMove.mockReset();
   listSocialAccounts.mockReset();
   listWordPressCategories.mockReset();
   listYouTubePlaylists.mockReset();
@@ -104,7 +116,7 @@ beforeEach(() => {
 });
 
 describe('registerAccountCommands', () => {
-  it('registers list, view, check, remove, instagram-audio, pinterest-boards, youtube-playlists, wordpress-categories and linkedin-organization', () => {
+  it('registers every accounts verb in order', () => {
     expect(accountsCommand(buildProgram()).commands.map((command) => command.name())).toEqual([
       'list',
       'view',
@@ -112,6 +124,9 @@ describe('registerAccountCommands', () => {
       'remove',
       'instagram-audio',
       'pinterest-boards',
+      'reddit-subreddits',
+      'move-preview',
+      'move',
       'youtube-playlists',
       'wordpress-categories',
       'linkedin-organization',
@@ -223,6 +238,88 @@ describe('accounts pinterest-boards', () => {
     await expect(run(['pinterest-boards', 'acc_1'])).rejects.toThrow(/no Pinterest boards/);
     await expect(run(['pinterest-boards', 'pin_missing'])).rejects.toThrow(/No account with id/);
     expect(listPinterestBoards).not.toHaveBeenCalled();
+  });
+});
+
+describe('accounts reddit-subreddits', () => {
+  const reddit = (overrides: Partial<SocialAccount> = {}): SocialAccount =>
+    account({ id: 'rd_1', platform: 'REDDIT', ...overrides });
+
+  const subreddits = [
+    {
+      name: 'SaaS',
+      allowImages: true,
+      allowVideos: false,
+      allowGalleries: null,
+      isFlairRequired: true,
+      flairs: [{ id: 'f_launch', text: 'Launch' }],
+    },
+  ];
+
+  it('prints a table of what each subreddit allows and its flair ids', async () => {
+    listSocialAccounts.mockResolvedValue({ accounts: [reddit()] });
+    listRedditSubreddits.mockResolvedValue({ subreddits });
+    setOutputMode('human');
+
+    await run(['reddit-subreddits', 'rd_1']);
+
+    const lines = stdout.join('').split('\n');
+    expect(listRedditSubreddits).toHaveBeenCalledWith('rd_1');
+    expect(lines[0]).toMatch(/^SUBREDDIT\s+IMAGES\s+VIDEOS\s+GALLERIES\s+FLAIR\s+FLAIRS$/);
+    expect(lines[1]).toMatch(/^SaaS\s+yes\s+no\s+—\s+required\s+Launch \(f_launch\)$/);
+    expect(stderr.join('')).toContain('--reddit-flair <flairId>');
+  });
+
+  it('refuses other platforms before calling the API', async () => {
+    listSocialAccounts.mockResolvedValue({ accounts: [account(), reddit()] });
+
+    await expect(run(['reddit-subreddits', 'acc_1'])).rejects.toThrow(/no subreddits/);
+    expect(listRedditSubreddits).not.toHaveBeenCalled();
+  });
+});
+
+describe('accounts move', () => {
+  const preview = {
+    id: 'acc_1',
+    platform: 'LINKEDIN',
+    displayName: 'Ada Lovelace',
+    workspaceId: 'ws_2',
+    movingPostCount: 4,
+    splittingPostCount: 1,
+  };
+
+  it('previews a move into the named workspace', async () => {
+    previewSocialAccountMove.mockResolvedValue(preview);
+
+    await run(['move-preview', 'acc_1', '--workspace', ' ws_2 ']);
+
+    expect(previewSocialAccountMove).toHaveBeenCalledWith('acc_1', 'ws_2');
+    expect(JSON.parse(stdout.join(''))).toMatchObject({ command: 'accounts.move-preview', data: preview });
+  });
+
+  it('moves the account under --yes without asking', async () => {
+    moveSocialAccount.mockResolvedValue({ ...preview, moved: true });
+
+    await run(['move', 'acc_1', '--workspace', 'ws_2', '--yes']);
+
+    expect(previewSocialAccountMove).not.toHaveBeenCalled();
+    expect(moveSocialAccount).toHaveBeenCalledWith('acc_1', 'ws_2');
+    expect(JSON.parse(stdout.join(''))).toMatchObject({ command: 'accounts.move', data: { moved: true } });
+  });
+
+  it('asks first with what would move, and fails with exit 2 when it cannot ask', async () => {
+    previewSocialAccountMove.mockResolvedValue(preview);
+
+    await expect(run(['move', 'acc_1', '--workspace', 'ws_2'])).rejects.toMatchObject({ exitCode: 2 });
+    expect(previewSocialAccountMove).toHaveBeenCalledWith('acc_1', 'ws_2');
+    expect(moveSocialAccount).not.toHaveBeenCalled();
+  });
+
+  it('needs --workspace before calling the API', async () => {
+    await expect(run(['move', 'acc_1', '--yes'])).rejects.toThrow(/--workspace <id> is required/);
+    await expect(run(['move-preview', 'acc_1'])).rejects.toThrow(/--workspace <id> is required/);
+    expect(moveSocialAccount).not.toHaveBeenCalled();
+    expect(previewSocialAccountMove).not.toHaveBeenCalled();
   });
 });
 

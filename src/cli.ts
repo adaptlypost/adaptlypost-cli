@@ -130,6 +130,10 @@ const MODULES: Array<{ names: string[]; load: () => Promise<Registrar> }> = [
     load: async () => (await import('./commands/label.js')).registerLabelCommands,
   },
   {
+    names: ['queues', 'queue'],
+    load: async () => (await import('./commands/queue.js')).registerQueueCommands,
+  },
+  {
     names: ['invite', 'invites', 'invitation', 'invitations'],
     load: async () => (await import('./commands/invite.js')).registerInviteCommands,
   },

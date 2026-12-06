@@ -15,6 +15,8 @@ export const PLATFORM_TYPES = [
   'TUMBLR',
   'WORDPRESS',
   'GOOGLE_BUSINESS',
+  'REDDIT',
+  'MANUAL',
 ] as const satisfies readonly PlatformType[];
 export type PlatformType = Schemas['PlatformType'];
 
@@ -32,6 +34,7 @@ export const POST_STATUSES = [
   'SCHEDULED',
   'PENDING',
   'PUBLISHING',
+  'AWAITING_MANUAL',
   'COMPLETED',
   'PARTIAL_FAILURE',
   'FAILED',
@@ -41,6 +44,7 @@ export type PostStatus = Schemas['PostStatus'];
 export const PLATFORM_POST_STATUSES = [
   'PENDING',
   'PUBLISHING',
+  'AWAITING_MANUAL',
   'PUBLISHED',
   'FAILED',
 ] as const satisfies readonly PlatformPostStatus[];
@@ -150,6 +154,9 @@ export const TUMBLR_TAGS_MAX = 30;
 export const TUMBLR_TAG_MAX_LENGTH = 140;
 export const TUMBLR_TITLE_MAX_LENGTH = 4096;
 export const TUMBLR_SOURCE_URL_MAX_LENGTH = 2048;
+export const REDDIT_SUBREDDIT_PATTERN = /^[A-Za-z0-9_]{2,21}$/;
+export const REDDIT_TITLE_MAX_LENGTH = 300;
+export const REDDIT_LINK_MAX_LENGTH = 2048;
 export const WORDPRESS_TITLE_MAX_LENGTH = 300;
 export const WORDPRESS_EXCERPT_MAX_LENGTH = 1000;
 export const WORDPRESS_CATEGORIES_MAX = 50;
@@ -197,6 +204,15 @@ export const FIRST_COMMENT_MAX_LENGTH: Partial<Record<PlatformType, number>> = {
   YOUTUBE: 10000,
   FACEBOOK: 8000,
   INSTAGRAM: 2200,
+};
+
+export const FIRST_COMMENT_MAX_IMAGES: Partial<Record<PlatformType, number>> = {
+  TWITTER: 4,
+  THREADS: 4,
+  BLUESKY: 4,
+  MASTODON: 4,
+  FACEBOOK: 1,
+  LINKEDIN: 1,
 };
 
 export const FIRST_COMMENT_MAX_DELAY_MINUTES = 10080;
@@ -334,6 +350,19 @@ export type PinterestBoardsResponse = ResponseBody<'getPinterestBoards'>;
 export type YouTubePlaylist = Schemas['YouTubePlaylist'];
 export type YouTubePlaylistsResponse = ResponseBody<'getYouTubePlaylists'>;
 
+export type RedditSubreddit = Schemas['RedditSubreddit'];
+export type RedditSubredditsResponse = ResponseBody<'getRedditSubreddits'>;
+
+export type SocialAccountMovePreview = ResponseBody<'previewSocialAccountMove'>;
+export type SocialAccountMoveResult = ResponseBody<'moveSocialAccount'>;
+
+export type PostingQueue = Schemas['PostingQueue'];
+export type PostingQueuesResponse = ResponseBody<'listPostingQueues'>;
+export type ListPostingQueuesQuery = QueryParams<'listPostingQueues'>;
+export type PostingQueuePosition = Schemas['PostingQueuePosition'];
+export const POSTING_QUEUE_POSITIONS = ['NEXT_FREE', 'FIRST'] as const satisfies readonly PostingQueuePosition[];
+export const POSTING_QUEUE_UPCOMING_SLOTS_MAX = 200;
+
 export type WordPressCategory = Schemas['WordPressCategory'];
 export type WordPressCategoriesResponse = ResponseBody<'getWordPressCategories'>;
 
@@ -370,6 +399,7 @@ export type YouTubePostConfig = Schemas['YouTubePostConfig'];
 export type LinkedInPostConfig = Schemas['LinkedInPostConfig'];
 export type TwitterPostConfig = Schemas['TwitterPostConfig'];
 export type TumblrPostConfig = Schemas['TumblrPostConfig'];
+export type RedditPostConfig = Schemas['RedditPostConfig'];
 
 export type FacebookPostConfig = Schemas['FacebookPostConfig'];
 export type WordPressPostConfig = Schemas['WordPressPostConfig'];
@@ -398,6 +428,9 @@ export type PostTargets = Pick<
   | 'linkedinConnectionIds'
   | 'pinterestConnectionIds'
   | 'youtubeConnectionIds'
+  | 'redditConnectionIds'
+  | 'manualChannelIds'
+  | 'publishManuallyAccountIds'
   | 'pinterestConfigs'
   | 'tiktokConfigs'
   | 'instagramConfigs'
@@ -409,6 +442,7 @@ export type PostTargets = Pick<
   | 'tumblrConfigs'
   | 'wordpressConfigs'
   | 'googleBusinessConfigs'
+  | 'redditConfigs'
 >;
 
 export type Label = Schemas['Label'];
@@ -442,6 +476,7 @@ export type PublishResponse = ResponseBody<'publishDraft'>;
 export type PublishDraftRequest = RequestBody<'publishDraft'>;
 export type RetryFailedPlatformsRequest = RequestBody<'retryFailedPlatforms'>;
 export type DeletedResponse = ResponseBody<'deletePost'>;
+export type MarkPostedRequest = RequestBody<'markPostPlatformPosted'>;
 
 export type PostResultsResponse = ResponseBody<'getPostResults'>;
 export type PostResult = NonNullable<PostResultsResponse['results']>[number];

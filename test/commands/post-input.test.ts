@@ -814,6 +814,34 @@ describe("assertConfigKeys", () => {
 });
 
 describe("per-platform options in frontmatter", () => {
+  it("reads first comment images, a queue and the accounts posted by hand", () => {
+    const input = parsePostInput(
+      [
+        "---",
+        "queue: q_1",
+        "queuePosition: first",
+        "publishManually: [li_22aa]",
+        "threads:",
+        "  firstComment: Screenshots below",
+        "  firstCommentMedia: [./one.png, https://cdn/two.png]",
+        "linkedin:",
+        "  firstComment: Deck below",
+        "  firstCommentImages: ./deck.png",
+        "---",
+        "Hello",
+      ].join("\n"),
+    );
+
+    expect(input.queueId).toBe("q_1");
+    expect(input.queuePosition).toBe("FIRST");
+    expect(input.publishManually).toEqual(["li_22aa"]);
+    expect(input.firstCommentMedia).toEqual({
+      THREADS: ["./one.png", "https://cdn/two.png"],
+      LINKEDIN: ["./deck.png"],
+    });
+    expect(input.platformConfigs).toBeUndefined();
+  });
+
   it("pulls first comments, thumbnails, aspect ratios and keepLinks out of platform blocks", () => {
     const input = parsePostInput(
       [

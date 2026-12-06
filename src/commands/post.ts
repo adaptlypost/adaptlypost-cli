@@ -12,6 +12,7 @@ import {
   listPostResults,
   listPosts,
   listSocialAccounts,
+  markPostPosted,
   publishDraft,
   retryFailedPlatforms,
   setPostLabels,
@@ -25,13 +26,17 @@ import {
   FACEBOOK_CAROUSEL_CARDS_MAX,
   FACEBOOK_IMAGE_LAYOUTS,
   FIRST_COMMENT_MAX_DELAY_MINUTES,
+  FIRST_COMMENT_MAX_IMAGES,
   FIRST_COMMENT_MAX_LENGTH,
   GOOGLE_BUSINESS_CALL_TO_ACTION_TYPES,
   GOOGLE_BUSINESS_TOPIC_TYPES,
   INSTAGRAM_TRIAL_GRADUATIONS,
   META_POST_TYPES,
+  POSTING_QUEUE_POSITIONS,
   POST_STATUSES,
   RECURRENCE_FREQUENCIES,
+  REDDIT_LINK_MAX_LENGTH,
+  REDDIT_TITLE_MAX_LENGTH,
   THREAD_MAX_REPLIES,
   THREAD_PLATFORMS,
   THREAD_REPLY_MAX_IMAGES,
@@ -50,8 +55,10 @@ import {
   type BulkPostInput,
   type BulkSchedulePostsRequest,
   type ContentType,
+  type MarkPostedRequest,
   type PinterestBoard,
   type PinterestPostConfig,
+  type PlatformFirstComment,
   type PlatformMedia,
   type PlatformText,
   type PlatformThreadReplies,
@@ -119,6 +126,7 @@ import {
   buildPlatformExtras,
   buildPostBody,
   buildTargets,
+  firstCommentMediaReferences,
   inferContentTypeFromReferences,
   isRemoteMedia,
   mergePostInput,
@@ -128,6 +136,7 @@ import {
   normalizeContentType,
   normalizeFrequency,
   normalizePlatformName,
+  normalizeQueuePosition,
   normalizeWeekday,
   parsePostInput,
   pickPinterestBoard,
@@ -136,12 +145,14 @@ import {
   readStdin,
   setFirstComment,
   setFirstCommentDelay,
+  setFirstCommentMedia,
   setPlatformAspectRatio,
   setPlatformMedia,
   setPlatformThumbnail,
   setThreadReplies,
   threadReplyMediaReferences,
   uploadLocalMedia,
+  withFirstCommentMediaUrls,
   withPlatformMediaUrls,
   withThreadReplyMediaUrls,
   type PostInput,
@@ -149,7 +160,7 @@ import {
 } from "./post-input.js";
 import { describeRecurrence } from "./recurring.js";
 
-const TERMINAL_PLATFORM_STATUSES = new Set(["PUBLISHED", "FAILED"]);
+const TERMINAL_PLATFORM_STATUSES = new Set(["PUBLISHED", "FAILED", "AWAITING_MANUAL"]);
 const TERMINAL_POST_STATUSES = new Set<PostStatus>(["COMPLETED", "PARTIAL_FAILURE", "FAILED"]);
 const BULK_CHUNK = 100;
 const WATCH_LEAD_MS = 10_000;
@@ -265,6 +276,11 @@ interface ContentOptions {
   tumblrTag: string[];
   tumblrTitle?: string;
   tumblrSourceUrl?: string;
+  redditSubreddit?: string;
+  redditTitle?: string;
+  redditFlair?: string;
+  redditLink?: string;
+  redditNsfw?: boolean;
   wordpressTitle?: string;
   wordpressExcerpt?: string;
   wordpressCategory: string[];
@@ -272,6 +288,7 @@ interface ContentOptions {
   wordpressStatus?: string;
   firstComment: string[];
   firstCommentDelay: string[];
+  firstCommentMedia: string[];
   threadReply: string[];
   threadMedia: string[];
   thumbnailFor: string[];
@@ -296,6 +313,9 @@ interface ContentOptions {
   fbCard: string[];
   xKeepLinks?: boolean;
   label: string[];
+  queue?: string;
+  queuePosition?: string;
+  publishManually: string[];
   gbpTopic?: string;
   gbpCta?: string;
   gbpCtaUrl?: string;
@@ -584,6 +604,11 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
   if (options.tumblrTag.length > 0) mergeConfig("TUMBLR", { tags: options.tumblrTag });
   if (options.tumblrTitle !== undefined) mergeConfig("TUMBLR", { title: options.tumblrTitle });
   if (options.tumblrSourceUrl !== undefined) mergeConfig("TUMBLR", { sourceUrl: options.tumblrSourceUrl });
+  if (options.redditSubreddit !== undefined) mergeConfig("REDDIT", { subreddit: options.redditSubreddit });
+  if (options.redditTitle !== undefined) mergeConfig("REDDIT", { title: options.redditTitle });
+  if (options.redditFlair !== undefined) mergeConfig("REDDIT", { flairId: options.redditFlair });
+  if (options.redditLink !== undefined) mergeConfig("REDDIT", { link: options.redditLink });
+  if (options.redditNsfw !== undefined) mergeConfig("REDDIT", { nsfw: options.redditNsfw });
   if (options.wordpressTitle !== undefined) mergeConfig("WORDPRESS", { title: options.wordpressTitle });
   if (options.wordpressExcerpt !== undefined) mergeConfig("WORDPRESS", { excerpt: options.wordpressExcerpt });
   if (options.wordpressCategory.length > 0) mergeConfig("WORDPRESS", { categoryIds: options.wordpressCategory });
@@ -665,6 +690,9 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
 
   if (options.xKeepLinks !== undefined) input.twitterKeepLinks = options.xKeepLinks;
   if (options.label.length > 0) input.labels = options.label;
+  if (options.queue !== undefined) input.queueId = options.queue.trim();
+  if (options.queuePosition !== undefined) input.queuePosition = normalizeQueuePosition(options.queuePosition);
+  if (options.publishManually.length > 0) input.publishManually = options.publishManually;
 
   for (const entry of options.firstComment) {
     const [platform, text] = parsePair(entry, "--first-comment");
@@ -680,6 +708,18 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
       });
     }
     setFirstCommentDelay(input, normalizePlatformName(platform), minutes);
+  }
+
+  for (const entry of options.firstCommentMedia) {
+    const [platform, reference] = parsePair(entry, "--first-comment-media");
+    if (reference.trim() === "") {
+      throw new CliError(`--first-comment-media ${platform} has no image.`, {
+        exitCode: ExitCode.USAGE,
+        hint: 'Write --first-comment-media "PLATFORM=path-or-url", one image per flag',
+      });
+    }
+    const key = normalizePlatformName(platform);
+    setFirstCommentMedia(input, key, [...(input.firstCommentMedia?.[key] ?? []), reference]);
   }
 
   for (const [platform, replies] of Object.entries(threadRepliesFromOptions(options) ?? {})) {
@@ -922,17 +962,22 @@ async function resolveMedia(input: PostInput, quiet: boolean): Promise<string[]>
 }
 
 async function uploadExtrasMedia(
-  body: { threadReplies?: PlatformThreadReplies[]; platformMedia?: PlatformMedia[] },
+  body: { firstComments?: PlatformFirstComment[]; threadReplies?: PlatformThreadReplies[]; platformMedia?: PlatformMedia[] },
   quiet: boolean,
 ): Promise<void> {
   const references = [
-    ...new Set([...threadReplyMediaReferences(body.threadReplies), ...platformMediaReferences(body.platformMedia)]),
+    ...new Set([
+      ...firstCommentMediaReferences(body.firstComments),
+      ...threadReplyMediaReferences(body.threadReplies),
+      ...platformMediaReferences(body.platformMedia),
+    ]),
   ].filter((reference) => !isRemoteMedia(reference));
   if (references.length === 0) return;
 
   const urls = await withProgress(`Uploading ${references.length} file(s)…`, quiet, () =>
     uploadLocalMedia(references),
   );
+  if (body.firstComments) body.firstComments = withFirstCommentMediaUrls(body.firstComments, urls);
   if (body.threadReplies) body.threadReplies = withThreadReplyMediaUrls(body.threadReplies, urls);
   if (body.platformMedia) body.platformMedia = withPlatformMediaUrls(body.platformMedia, urls);
 }
@@ -1147,7 +1192,12 @@ async function runCreate(options: CreateOptions): Promise<void> {
     }
     print(JSON.stringify(body, null, 2));
     printPinterestBoardChoices(boards);
-    const local = [...mediaUrls, ...platformMediaReferences(body.platformMedia)].filter(
+    const local = [
+      ...mediaUrls,
+      ...firstCommentMediaReferences(body.firstComments),
+      ...threadReplyMediaReferences(body.threadReplies),
+      ...platformMediaReferences(body.platformMedia),
+    ].filter(
       (url) => !isRemoteMedia(url),
     );
     hint(
@@ -1195,6 +1245,8 @@ async function runCreate(options: CreateOptions): Promise<void> {
       entries.push(["repeats", describeRecurrence(body.recurrence)]);
       entries.push(["recurring", formatId(created.recurringPostId)]);
     }
+
+    if (body.queueId !== undefined) entries.push(["queue", body.queueId]);
 
     if (created.queuedPlatforms.length > 0) {
       entries.push(["queued", created.queuedPlatforms.join(", ")]);
@@ -1311,6 +1363,14 @@ function storedConfig(target: SocialPostPlatform): ConfigEntry | undefined {
       return definedOnly({ aiGenerated: target.threadsAiGenerated, topicTag: target.threadsTopicTag });
     case "TUMBLR":
       return definedOnly({ tags: target.tumblrTags, title: target.tumblrTitle, sourceUrl: target.tumblrSourceUrl });
+    case "REDDIT":
+      return definedOnly({
+        subreddit: target.redditSubreddit,
+        title: target.redditTitle,
+        flairId: target.redditFlairId,
+        link: target.redditLink,
+        nsfw: target.redditNsfw,
+      });
     case "WORDPRESS":
       return definedOnly({
         title: target.wordpressTitle,
@@ -1365,10 +1425,8 @@ export function targetsFromPost(post: SocialPost): {
     const primary = entries.find((target) => !isStory(target)) ?? entries[0];
     if (!primary) continue;
     const id = (primary.platform === "FACEBOOK" ? primary.pageId : primary.connectionId) as string;
-    const connectionField = CONNECTION_FIELD[primary.platform];
-    if (!connectionField) continue;
-
-    push(connectionField, id);
+    push(CONNECTION_FIELD[primary.platform], id);
+    if (primary.publishManually && primary.platform !== "MANUAL") push("publishManuallyAccountIds", id);
 
     const field = CONFIG_FIELD[primary.platform];
     const config = storedConfig(primary);
@@ -1381,10 +1439,7 @@ export function targetsFromPost(post: SocialPost): {
   }
 
   const platforms = [...new Set((post.platforms ?? []).map((target) => target.platform))].filter(
-    (platform) => {
-      const field = CONNECTION_FIELD[platform];
-      return field !== undefined && (targets[field] ?? []).length > 0;
-    },
+    (platform) => (targets[CONNECTION_FIELD[platform]] ?? []).length > 0,
   );
 
   return {
@@ -1405,6 +1460,13 @@ async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
     });
   }
 
+  if (options.publishManually.length > 0 && options.platform.length === 0) {
+    throw new CliError("--publish-manually only takes effect together with --platform.", {
+      exitCode: ExitCode.USAGE,
+      hint: "Resend the whole target set: --platform LINKEDIN --account li_… --publish-manually li_…",
+    });
+  }
+
   if (options.platform.length > 0) {
     const proceed = await promptConfirm(
       "--platform replaces every target on this post. Accounts and configs you do not resend are dropped. Proceed?",
@@ -1421,6 +1483,13 @@ async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
     throw new CliError("A post can only be made recurring when it is created.", {
       exitCode: ExitCode.USAGE,
       hint: "Drop the repeat keys from the file. Manage a series with: adaptlypost recurring",
+    });
+  }
+
+  if (input.queueId !== undefined || input.queuePosition !== undefined) {
+    throw new CliError("A post joins a queue when it is created or published, not on update.", {
+      exitCode: ExitCode.USAGE,
+      hint: "Drop the queue keys from the file, or queue a draft with: adaptlypost post publish <id> --queue <queueId>",
     });
   }
 
@@ -1485,7 +1554,13 @@ async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
     const { platforms, ...rest } = full;
     const carried: PostTargets = {};
     for (const [key, value] of Object.entries(rest)) {
-      if (key.endsWith("ConnectionIds") || key.endsWith("Configs") || key === "pageIds") {
+      if (
+        key.endsWith("ConnectionIds") ||
+        key.endsWith("Configs") ||
+        key === "pageIds" ||
+        key === "manualChannelIds" ||
+        key === "publishManuallyAccountIds"
+      ) {
         Object.assign(carried, { [key]: value });
       }
     }
@@ -1634,6 +1709,8 @@ async function runUnschedule(id: string): Promise<void> {
 interface PublishOptions extends GlobalOptions {
   at?: string;
   now?: boolean;
+  queue?: string;
+  queuePosition?: string;
 }
 
 async function runPublish(id: string, options: PublishOptions): Promise<void> {
@@ -1644,10 +1721,28 @@ async function runPublish(id: string, options: PublishOptions): Promise<void> {
     });
   }
 
+  if (options.queue !== undefined && (options.at !== undefined || options.now)) {
+    throw new CliError("Pass --queue, --at or --now, only one of them.", {
+      exitCode: ExitCode.USAGE,
+      hint: "--queue schedules the draft for the queue's next free time",
+    });
+  }
+
+  if (options.queuePosition !== undefined && options.queue === undefined) {
+    throw new CliError("--queue-position needs --queue <id>.", {
+      exitCode: ExitCode.USAGE,
+      hint: "List the queues with: adaptlypost queues list",
+    });
+  }
+
   const timezone = resolveTimezone(options.timezone);
   const publishDraftRequest: PublishDraftRequest = { timezone };
   if (options.at !== undefined) publishDraftRequest.scheduledAt = toIso(parseWhen(options.at, { timezone }));
   if (options.now) publishDraftRequest.publishNow = true;
+  if (options.queue !== undefined) publishDraftRequest.queueId = options.queue.trim();
+  if (options.queuePosition !== undefined) {
+    publishDraftRequest.queuePosition = normalizeQueuePosition(options.queuePosition);
+  }
 
   const published = await publishDraft(id, publishDraftRequest);
 
@@ -1675,6 +1770,7 @@ async function runPublish(id: string, options: PublishOptions): Promise<void> {
 
 const resultLink = (result: PostResult): string => {
   if (result.status === "FAILED") return result.errorMessage ?? "failed";
+  if (result.status === "AWAITING_MANUAL") return "post it yourself, then mark it posted";
   if (result.tiktokDraftFallback) return "draft fallback";
   return result.platformPostId ?? "—";
 };
@@ -1718,6 +1814,46 @@ async function runResults(id: string, options: GlobalOptions): Promise<void> {
     print("");
     print(`retry: adaptlypost post retry ${response.postId} ${failed.map((result) => `--platform-id ${result.platformId}`).join(" ")}`);
   }
+
+  const awaiting = response.results.filter((result) => result.status === "AWAITING_MANUAL");
+  if (awaiting.length > 0) {
+    print("");
+    for (const result of awaiting) {
+      print(`mark posted: adaptlypost post mark-posted ${response.postId} ${result.platformId} --url <link>`);
+    }
+  }
+}
+
+interface MarkPostedOptions {
+  url?: string;
+}
+
+async function runMarkPosted(id: string, platformId: string, options: MarkPostedOptions): Promise<void> {
+  const request: MarkPostedRequest = {};
+  if (options.url !== undefined) {
+    const postUrl = options.url.trim();
+    if (!/^https?:\/\/[^\s]+$/i.test(postUrl)) {
+      throw new CliError(`--url must be the http or https link of the live post, got "${options.url}".`, {
+        exitCode: ExitCode.USAGE,
+        hint: "Leave --url out when the post has no link",
+      });
+    }
+    request.postUrl = postUrl;
+  }
+
+  const post = await markPostPosted(id, platformId, request);
+
+  if (isMachine()) {
+    printResult("post.mark-posted", post);
+    return;
+  }
+
+  success(`Marked posted  ${formatId(platformId)}`);
+  printKeyValues([
+    ["post", formatId(post.id)],
+    ["status", post.status],
+    ...(request.postUrl ? [["link", request.postUrl] as [string, string]] : []),
+  ]);
 }
 
 interface RetryOptions extends GlobalOptions {
@@ -1849,6 +1985,7 @@ async function runWatch(id: string, options: WatchOptions): Promise<void> {
   const results = latest?.results ?? [];
   const published = results.filter((entry) => entry.status === "PUBLISHED").length;
   const failed = results.filter((entry) => entry.status === "FAILED").length;
+  const awaiting = results.filter((entry) => entry.status === "AWAITING_MANUAL").length;
 
   if (isMachine()) {
     printResult("post.watch", results, {
@@ -1856,21 +1993,26 @@ async function runWatch(id: string, options: WatchOptions): Promise<void> {
       status: latest?.status ?? post.status,
       published,
       failed,
+      awaiting,
       reason: result.reason,
     });
   }
 
   if (!finished) {
     throw new CliError(
-      `Timed out after ${formatDuration(timeoutMs)} with ${results.length - published - failed} platform(s) still pending.`,
+      `Timed out after ${formatDuration(timeoutMs)} with ${results.length - published - failed - awaiting} platform(s) still pending.`,
       { exitCode: ExitCode.NETWORK, hint: `adaptlypost post results ${id}` },
     );
   }
 
   if (!isMachine()) {
-    const summary = `Finished in ${formatDuration(Date.now() - startedAt)} · ${published} published, ${failed} failed`;
+    const summary = [
+      `Finished in ${formatDuration(Date.now() - startedAt)} · ${published} published, ${failed} failed`,
+      ...(awaiting > 0 ? [`${awaiting} to post yourself`] : []),
+    ].join(", ");
     if (failed > 0) failure(summary);
     else success(summary);
+    if (awaiting > 0) hint(`mark them posted: adaptlypost post results ${id}`);
   }
 
   if (failed > 0) {
@@ -1927,6 +2069,7 @@ const PLATFORM_COLUMN_PREFIXES = [
   "config",
   "firstComment",
   "firstCommentDelay",
+  "firstCommentMedia",
   "thread",
   "threadMedia",
   "thumbnail",
@@ -1980,6 +2123,7 @@ function bulkRowFromRecord(
   record: Record<string, string>,
   line: number,
   timezone: string,
+  queued: boolean,
 ): BulkRowDraft {
   const text = (record.text ?? "").trim();
   const mediaRefs = splitList(record.media);
@@ -1999,15 +2143,16 @@ function bulkRowFromRecord(
   }
 
   const rawWhen = (record.scheduledAt ?? "").trim();
-  if (rawWhen === "") {
+  if (rawWhen === "" && !queued) {
     throw new CliError(`Row ${line}: scheduledAt is required.`, {
       exitCode: ExitCode.VALIDATION,
+      hint: "Fill it in, or pass --queue <id> to give every row the queue's next free time",
     });
   }
 
-  let scheduledAt: string;
+  let scheduledAt: string | undefined;
   try {
-    scheduledAt = toIso(parseWhen(rawWhen, { timezone }));
+    scheduledAt = rawWhen === "" ? undefined : toIso(parseWhen(rawWhen, { timezone }));
   } catch {
     throw new CliError(`Row ${line}: scheduledAt "${rawWhen}" is not a valid date.`, {
       exitCode: ExitCode.VALIDATION,
@@ -2046,6 +2191,11 @@ function bulkRowFromRecord(
 
     if (target.prefix === "firstComment") {
       setFirstComment(extrasInput, platform, value);
+      continue;
+    }
+
+    if (target.prefix === "firstCommentMedia") {
+      setFirstCommentMedia(extrasInput, platform, splitList(value));
       continue;
     }
 
@@ -2122,7 +2272,8 @@ function bulkRowFromRecord(
     }
   }
 
-  const item: BulkRowDraft["item"] = { contentType, scheduledAt };
+  const item: BulkRowDraft["item"] = { contentType };
+  if (scheduledAt !== undefined) item.scheduledAt = scheduledAt;
   if (text !== "") item.text = text;
   if (alt.length > 0) item.mediaAltTexts = alt;
   if (platformTexts.length > 0) item.platformTexts = platformTexts;
@@ -2159,7 +2310,7 @@ function bulkRowFromRecord(
   return { line, item, mediaRefs, configs: Object.keys(configs).length > 0 ? configs : undefined };
 }
 
-async function rowsFromDirectory(path: string, timezone: string): Promise<BulkRowDraft[]> {
+async function rowsFromDirectory(path: string, timezone: string, queued: boolean): Promise<BulkRowDraft[]> {
   const entries = (await readdir(path)).filter((name) => /\.(md|markdown)$/i.test(name)).sort();
 
   if (entries.length === 0) {
@@ -2178,9 +2329,17 @@ async function rowsFromDirectory(path: string, timezone: string): Promise<BulkRo
       });
     }
 
-    if (input.at === undefined) {
+    if (input.at === undefined && !queued) {
       throw new CliError(`${name} has no "at" in its frontmatter.`, {
         exitCode: ExitCode.VALIDATION,
+        hint: "Add one, or pass --queue <id> to give every file the queue's next free time",
+      });
+    }
+
+    if (input.queueId !== undefined || input.queuePosition !== undefined || input.publishManually !== undefined) {
+      throw new CliError(`${name}: a queue and accounts posted by hand apply to the whole batch, not one file.`, {
+        exitCode: ExitCode.VALIDATION,
+        hint: "Pass --queue, --queue-position or --publish-manually to post bulk instead",
       });
     }
 
@@ -2204,8 +2363,8 @@ async function rowsFromDirectory(path: string, timezone: string): Promise<BulkRo
 
     const item: BulkRowDraft["item"] = {
       contentType: input.contentType ?? inferContentTypeFromReferences(input.media ?? []),
-      scheduledAt: toIso(parseWhen(input.at, { timezone: input.timezone ?? timezone })),
     };
+    if (input.at !== undefined) item.scheduledAt = toIso(parseWhen(input.at, { timezone: input.timezone ?? timezone }));
 
     if (input.text !== undefined) item.text = input.text;
     if (input.thumbnail !== undefined) item.thumbnailUrl = input.thumbnail;
@@ -2240,6 +2399,9 @@ interface BulkOptions extends GlobalOptions {
   dir?: string;
   platform: PlatformType[];
   account: string[];
+  queue?: string;
+  queuePosition?: string;
+  publishManually: string[];
   dryRun?: boolean;
   printBody?: boolean;
 }
@@ -2253,10 +2415,27 @@ async function runBulk(options: BulkOptions): Promise<void> {
     });
   }
 
+  if (options.queuePosition !== undefined && options.queue === undefined) {
+    throw new CliError("--queue-position needs --queue <id>.", {
+      exitCode: ExitCode.USAGE,
+      hint: "List the queues with: adaptlypost queues list",
+    });
+  }
+
   const quiet = Boolean(options.quiet) || isQuiet();
   const timezone = resolveTimezone(options.timezone);
+  const queued = options.queue !== undefined;
+  const queue: Pick<BulkSchedulePostsRequest, "queueId" | "queuePosition"> = {};
+  if (options.queue !== undefined) queue.queueId = options.queue.trim();
+  if (options.queuePosition !== undefined) queue.queuePosition = normalizeQueuePosition(options.queuePosition);
 
   if (options.jsonFile !== undefined) {
+    if (queued || options.publishManually.length > 0) {
+      throw new CliError("--queue, --queue-position and --publish-manually do not apply to --json-file.", {
+        exitCode: ExitCode.USAGE,
+        hint: "Put queueId, queuePosition and publishManuallyAccountIds in the JSON body",
+      });
+    }
     await runBulkFromJson(options.jsonFile, options);
     return;
   }
@@ -2267,10 +2446,10 @@ async function runBulk(options: BulkOptions): Promise<void> {
   if (options.csv !== undefined) {
     const table = readCsv(await readSource(options.csv), { strict: false });
     readBulkColumns(table.headers);
-    drafts = table.records.map((record) => bulkRowFromRecord(record.record, record.line, timezone));
+    drafts = table.records.map((record) => bulkRowFromRecord(record.record, record.line, timezone, queued));
     sourceLabel = options.csv === "-" ? "stdin" : options.csv;
   } else {
-    drafts = await rowsFromDirectory(options.dir as string, timezone);
+    drafts = await rowsFromDirectory(options.dir as string, timezone, queued);
     sourceLabel = options.dir as string;
   }
 
@@ -2286,6 +2465,7 @@ async function runBulk(options: BulkOptions): Promise<void> {
     ...new Set(
       rows.flatMap((row) => [
         ...row.mediaRefs,
+        ...firstCommentMediaReferences(row.item.firstComments),
         ...threadReplyMediaReferences(row.item.threadReplies),
         ...platformMediaReferences(row.item.platformMedia),
       ]),
@@ -2304,6 +2484,7 @@ async function runBulk(options: BulkOptions): Promise<void> {
         })();
 
   for (const row of rows) {
+    if (row.item.firstComments) row.item.firstComments = withFirstCommentMediaUrls(row.item.firstComments, uploaded);
     if (row.item.threadReplies) row.item.threadReplies = withThreadReplyMediaUrls(row.item.threadReplies, uploaded);
     if (row.item.platformMedia) row.item.platformMedia = withPlatformMediaUrls(row.item.platformMedia, uploaded);
     if (row.mediaRefs.length === 0) continue;
@@ -2328,6 +2509,7 @@ async function runBulk(options: BulkOptions): Promise<void> {
         platforms: options.platform,
         accounts: options.account,
         platformConfigs: configs,
+        publishManually: options.publishManually.length > 0 ? options.publishManually : undefined,
       },
       accounts,
     );
@@ -2348,6 +2530,7 @@ async function runBulk(options: BulkOptions): Promise<void> {
           timezone,
           posts: chunk.map((row) => row.item),
           ...targets,
+          ...queue,
         },
       });
     }
@@ -2638,6 +2821,17 @@ const withContentOptions = (command: Command): Command =>
     .option("--tumblr-title <title>", `Heading shown above the media and the text of the Tumblr post, max ${TUMBLR_TITLE_MAX_LENGTH} characters`)
     .option("--tumblr-source-url <url>", `Source link of the Tumblr post, max ${TUMBLR_SOURCE_URL_MAX_LENGTH} characters`)
     .option(
+      "--reddit-subreddit <name>",
+      "Subreddit the Reddit post goes to, without r/. Required for Reddit. Find them with: accounts reddit-subreddits",
+    )
+    .option("--reddit-title <title>", `Title of the Reddit post, max ${REDDIT_TITLE_MAX_LENGTH} characters. Required for Reddit`)
+    .option(
+      "--reddit-flair <flairId>",
+      "Flair id of the subreddit. Needed where the subreddit requires a flair. Find ids with: accounts reddit-subreddits",
+    )
+    .option("--reddit-link <url>", `Public http or https link sent with the Reddit post, max ${REDDIT_LINK_MAX_LENGTH} characters`)
+    .option("--reddit-nsfw", "Mark the Reddit post NSFW")
+    .option(
       "--wordpress-title <title>",
       `WordPress post title, max ${WORDPRESS_TITLE_MAX_LENGTH} characters. Defaults to the first line of the text, cut to 100 characters`,
     )
@@ -2663,13 +2857,19 @@ const withContentOptions = (command: Command): Command =>
     )
     .option(
       "--first-comment <PLATFORM=text>",
-      `Comment posted from the same account within about a minute of the post (about two minutes on YouTube), one flag per platform. Works on ${Object.entries(FIRST_COMMENT_MAX_LENGTH).map(([platform, limit]) => `${platform} (${limit})`).join(", ")}`,
+      `Comment posted from the same account within about a minute of the post (about two minutes on YouTube), one flag per platform. Works on ${Object.entries(FIRST_COMMENT_MAX_LENGTH).map(([platform, limit]) => `${platform} (${limit})`).join(", ")}. A Threads account connected before 2026-11-28 needs one reconnect`,
       collect,
       [],
     )
     .option(
       "--first-comment-delay <PLATFORM=minutes>",
       `Minutes after PLATFORM publishes to post its --first-comment, from 0 to ${FIRST_COMMENT_MAX_DELAY_MINUTES} (7 days), one flag per platform. The comment goes out within about a minute of that time. Omitted or 0 means no delay. Once the post is published the delay cannot be changed`,
+      collect,
+      [],
+    )
+    .option(
+      "--first-comment-media <PLATFORM=path|url>",
+      `Image for PLATFORM's --first-comment, one per flag, repeatable: ${Object.entries(FIRST_COMMENT_MAX_IMAGES).map(([platform, limit]) => `${platform} (${limit})`).join(", ")}. Instagram and YouTube comments take none. JPEG, PNG or WebP files are uploaded first; a GIF must be an https URL`,
       collect,
       [],
     )
@@ -2743,7 +2943,7 @@ const withContentOptions = (command: Command): Command =>
     .option("--fb-share-to-story", "Also publish the Facebook media as a story next to the feed post or reel")
     .option(
       "--fb-ai-generated",
-      "Disclose that the Facebook video was made or edited with AI, so Facebook shows its AI info label. Any video post",
+      "Disclose that the Facebook post was made or edited with AI, so Facebook shows its AI info label. Video posts, and image and carousel posts that are not stories. Text posts and photo stories are refused",
     )
     .option(
       "--fb-text-background <presetId>",
@@ -2761,13 +2961,19 @@ const withContentOptions = (command: Command): Command =>
     )
     .option(
       "--x-keep-links",
-      "Keep links in the X text clickable. AppSumo lifetime deals only; a kept link costs 20 credits instead of 2",
+      "Keep links in the X text clickable, on any plan. A post or reply that keeps a link costs 20 credits; a plain X post is free (2 credits on a lifetime deal)",
     )
     .option("--no-x-keep-links", "Break links in the X text again (the default)")
     .option(
       "--label <labelId>",
       "Label to put on the post, repeatable, one id per flag, up to 10. On update they replace the stored labels. Find ids with: labels list",
       collectLabel,
+      [],
+    )
+    .option(
+      "--publish-manually <accountId>",
+      "Account of the post you post to yourself instead of AdaptlyPost, repeatable. It waits as AWAITING_MANUAL at the post's time; then run post mark-posted. On update it needs --platform",
+      collect,
       [],
     )
     .option(
@@ -2822,6 +3028,11 @@ export function registerPostCommands(program: Command): void {
     .option("--on <weekday>", "Weekday for a WEEKLY repeat, repeatable. The weekday of --at is always included", collectWeekday, [])
     .option("--until <YYYY-MM-DD>", "Last day a post of the series may go out. Cannot be combined with --count")
     .option("--count <n>", `Total posts in the series, ${RECURRENCE_MIN_OCCURRENCES} to ${RECURRENCE_MAX_OCCURRENCES}. Cannot be combined with --until`)
+    .option("--queue <queueId>", "Schedule for the next free time of this posting queue instead of --at. Find ids with: queues list")
+    .option(
+      "--queue-position <position>",
+      `${POSTING_QUEUE_POSITIONS.join(" or ")}: NEXT_FREE (default) takes the next free time, FIRST takes the top slot and moves the queued posts down`,
+    )
     .option("--watch", "Follow the post until every platform is done")
     .option("--timeout <duration>", "How long --watch waits", "30m")
     .option(
@@ -2859,6 +3070,11 @@ export function registerPostCommands(program: Command): void {
     )
     .option("-s, --at <when>", "Schedule for this time instead of the planned date")
     .option("--now", "Publish now, even when the draft has a planned date")
+    .option("--queue <queueId>", "Schedule for the next free time of this posting queue instead of --at or --now. Find ids with: queues list")
+    .option(
+      "--queue-position <position>",
+      `${POSTING_QUEUE_POSITIONS.join(" or ")}: NEXT_FREE (default) takes the next free time, FIRST takes the top slot and moves the queued posts down`,
+    )
     .option("--timezone <tz>", "IANA timezone stored with the post")
     .action(async (id: string, _options: PublishOptions, command: Command) => {
       await runPublish(id, command.optsWithGlobals() as PublishOptions);
@@ -2880,6 +3096,16 @@ export function registerPostCommands(program: Command): void {
     .option("--clear-labels", "Remove every label from the post")
     .action(async (id: string, options: SetLabelsOptions) => {
       await runSetLabels(id, options);
+    });
+
+  post
+    .command("mark-posted <postId> <platformId>")
+    .description(
+      "Mark a platform entry you post yourself (a manual channel or a --publish-manually account) as published, once it is live. Take the platform id from post results",
+    )
+    .option("--url <url>", "Link of the live post, kept as the entry's post URL")
+    .action(async (postId: string, platformId: string, options: MarkPostedOptions) => {
+      await runMarkPosted(postId, platformId, options);
     });
 
   post
@@ -2906,7 +3132,21 @@ export function registerPostCommands(program: Command): void {
     .option("--json-file <path>", "A raw bulk schedule request body")
     .option("--dir <path>", "Directory of markdown files")
     .option("-P, --platform <platform>", "Batch platform, repeatable", collectPlatform, [])
-    .option("-a, --account <id>", "Batch account id, repeatable", collect, [])
+    .option("-a, --account <id>", "Batch account id, manual channels included, repeatable", collect, [])
+    .option(
+      "--queue <queueId>",
+      "Give every post the next free times of this posting queue, so scheduledAt and at can be left out. Find ids with: queues list",
+    )
+    .option(
+      "--queue-position <position>",
+      `${POSTING_QUEUE_POSITIONS.join(" or ")}: NEXT_FREE (default) takes the next free times, FIRST puts the batch at the top and moves the queued posts down`,
+    )
+    .option(
+      "--publish-manually <accountId>",
+      "Batch account you post to yourself instead of AdaptlyPost, repeatable. Pass it to --account too",
+      collect,
+      [],
+    )
     .option("--timezone <tz>", "IANA timezone stored with every post")
     .option(
       "--dry-run",

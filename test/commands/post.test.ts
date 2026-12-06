@@ -21,6 +21,7 @@ vi.mock("../../src/api/client.js", () => ({
   unschedulePost: vi.fn(),
   setPostLabels: vi.fn(),
   listPostResults: vi.fn(),
+  markPostPosted: vi.fn(),
   retryFailedPlatforms: vi.fn(),
   bulkSchedulePosts: vi.fn(),
   listSocialAccounts: vi.fn(),
@@ -130,6 +131,7 @@ describe("the post command tree", () => {
       "publish",
       "unschedule",
       "labels",
+      "mark-posted",
       "results",
       "retry",
       "bulk",
@@ -700,27 +702,6 @@ describe("post create", () => {
     ).rejects.toMatchObject({ exitCode: 4 });
     expect(client.createPost).not.toHaveBeenCalled();
   });
-
-  it("refuses a channel published by hand before the write", async () => {
-    vi.mocked(client.listSocialAccounts).mockResolvedValue({
-      accounts: [
-        ...accounts,
-        {
-          id: "man_1",
-          platform: "MANUAL",
-          displayName: "WhatsApp",
-          username: "",
-          avatarUrl: "",
-          status: "active",
-        },
-      ],
-    });
-
-    await expect(
-      run(["post", "create", "-t", "hi", "-a", "man_1"]),
-    ).rejects.toMatchObject({ exitCode: 5 });
-    expect(client.createPost).not.toHaveBeenCalled();
-  });
 });
 
 describe("post update", () => {
@@ -1094,8 +1075,8 @@ describe("post retry", () => {
       postId: "post_1",
       status: "PARTIAL_FAILURE",
       results: [
-        { platformId: "pp_1", platform: "TWITTER", status: "PUBLISHED" },
-        { platformId: "pp_2", platform: "LINKEDIN", status: "FAILED" },
+        { platformId: "pp_1", platform: "TWITTER", status: "PUBLISHED", publishManually: false },
+        { platformId: "pp_2", platform: "LINKEDIN", status: "FAILED", publishManually: false },
       ],
     });
     vi.mocked(client.retryFailedPlatforms).mockResolvedValue({
@@ -1506,12 +1487,14 @@ describe("post watch", () => {
           platform: "TWITTER",
           status: "PUBLISHED",
           platformPostId: "1836",
+          publishManually: false,
         },
         {
           platformId: "pp_2",
           platform: "LINKEDIN",
           status: "FAILED",
           errorMessage: "token expired",
+          publishManually: false,
         },
       ],
     });
@@ -1542,7 +1525,7 @@ describe("post watch", () => {
       postId: "post_2",
       status: "COMPLETED",
       results: [
-        { platformId: "pp_1", platform: "TWITTER", status: "PUBLISHED" },
+        { platformId: "pp_1", platform: "TWITTER", status: "PUBLISHED", publishManually: false },
       ],
     });
 
@@ -5013,5 +4996,368 @@ describe("labels on posts", () => {
       });
     }
     expect(client.bulkSchedulePosts).not.toHaveBeenCalled();
+  });
+});
+
+describe("Reddit, posting queues, manual channels and first comment images", () => {
+  const platformRow = (overrides: Partial<SocialPostPlatform>): SocialPostPlatform => ({
+    ...PLATFORM_ROW_DEFAULTS,
+    id: "pp_1",
+    platform: "TWITTER",
+    status: "PENDING",
+    mediaUrls: [],
+    mediaAltTexts: [],
+    previewUrls: [],
+    createdAt: "",
+    updatedAt: "",
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    vi.mocked(client.listSocialAccounts).mockResolvedValue({
+      accounts: [
+        ...accounts,
+        {
+          id: "rd_1",
+          platform: "REDDIT",
+          displayName: "u/acme",
+          username: "acme",
+          avatarUrl: "",
+          status: "active",
+        },
+        {
+          id: "man_1",
+          platform: "MANUAL",
+          displayName: "Substack",
+          username: "",
+          avatarUrl: "",
+          status: "active",
+          postingUrl: "https://acme.substack.com/publish",
+        },
+      ],
+    });
+  });
+
+  it("sends a Reddit account with its subreddit, title, flair, link and NSFW mark", async () => {
+    await run([
+      "post",
+      "create",
+      "-t",
+      "We open-sourced the scheduler",
+      "-a",
+      "rd_1",
+      "--reddit-subreddit",
+      "r/SaaS",
+      "--reddit-title",
+      " We open-sourced our scheduler ",
+      "--reddit-flair",
+      "f_launch",
+      "--reddit-link",
+      "https://acme.example/oss",
+      "--reddit-nsfw",
+      "--print-body",
+    ]);
+
+    expect(stdoutJson().data).toMatchObject({
+      platforms: ["REDDIT"],
+      redditConnectionIds: ["rd_1"],
+      redditConfigs: [
+        {
+          connectionId: "rd_1",
+          subreddit: "SaaS",
+          title: "We open-sourced our scheduler",
+          flairId: "f_launch",
+          link: "https://acme.example/oss",
+          nsfw: true,
+        },
+      ],
+    });
+  });
+
+  it("refuses a Reddit post without a subreddit or a title, or with a name that is no subreddit", async () => {
+    for (const flags of [
+      ["--reddit-title", "Hello"],
+      ["--reddit-subreddit", "SaaS"],
+      ["--reddit-subreddit", "r/no spaces", "--reddit-title", "Hello"],
+      ["--reddit-subreddit", "SaaS", "--reddit-title", "x".repeat(301)],
+    ]) {
+      await expect(
+        run(["post", "create", "-t", "Hi", "-a", "rd_1", ...flags, "--print-body"]),
+      ).rejects.toMatchObject({ exitCode: 5 });
+    }
+
+    written = [];
+    await run(["post", "create", "-t", "Hi", "-a", "rd_1", "--draft", "--print-body"]);
+    expect(stdoutJson().data).toMatchObject({ platforms: ["REDDIT"], saveAsDraft: true });
+  });
+
+  it("reads the Reddit options from a reddit block in a file", async () => {
+    const path = join(workspace, "reddit.md");
+    writeFileSync(
+      path,
+      ["---", "accounts: [rd_1]", "reddit:", "  subreddit: SaaS", "  title: Launch day", "  nsfw: false", "---", "Hi", ""].join("\n"),
+    );
+
+    await run(["post", "create", "-f", path, "--print-body"]);
+
+    expect(stdoutJson().data).toMatchObject({
+      redditConfigs: [{ connectionId: "rd_1", subreddit: "SaaS", title: "Launch day", nsfw: false }],
+    });
+  });
+
+  it("queues a post instead of scheduling it, and refuses --queue with --at, --draft or a lone position", async () => {
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Tip of the week",
+      "-a",
+      "tw_4d1b",
+      "--queue",
+      "q_1",
+      "--queue-position",
+      "first",
+      "--print-body",
+    ]);
+
+    const body = stdoutJson().data as Record<string, unknown>;
+    expect(body).toMatchObject({ queueId: "q_1", queuePosition: "FIRST" });
+    expect(body).not.toHaveProperty("scheduledAt");
+
+    for (const flags of [
+      ["--queue", "q_1", "--at", "2026-12-10T09:00:00Z"],
+      ["--queue", "q_1", "--draft"],
+      ["--queue-position", "FIRST"],
+    ]) {
+      await expect(
+        run(["post", "create", "-t", "Hi", "-a", "tw_4d1b", ...flags, "--print-body"]),
+      ).rejects.toMatchObject({ exitCode: 2 });
+    }
+  });
+
+  it("refuses queue keys on update, where the API has no queue", async () => {
+    const path = join(workspace, "queued-update.md");
+    writeFileSync(path, ["---", "queue: q_1", "---", "Hi", ""].join("\n"));
+
+    await expect(run(["post", "update", "post_1", "-f", path, "--print-body"])).rejects.toMatchObject({
+      exitCode: 2,
+    });
+    expect(client.updatePost).not.toHaveBeenCalled();
+  });
+
+  it("publishes a draft into a queue, and refuses --queue with --at or --now", async () => {
+    vi.mocked(client.publishDraft).mockResolvedValue({
+      postId: "post_1",
+      queuedPlatforms: [],
+      isScheduled: true,
+      scheduledAt: "2026-12-08T09:00:00.000Z",
+    });
+
+    await run(["post", "publish", "post_1", "--queue", "q_1"]);
+
+    expect(vi.mocked(client.publishDraft).mock.calls.at(-1)).toStrictEqual(["post_1", { timezone: "UTC", queueId: "q_1" }]);
+
+    vi.mocked(client.publishDraft).mockClear();
+    await expect(run(["post", "publish", "post_1", "--queue", "q_1", "--now"])).rejects.toMatchObject({ exitCode: 2 });
+    await expect(run(["post", "publish", "post_1", "--queue-position", "FIRST"])).rejects.toMatchObject({ exitCode: 2 });
+    expect(client.publishDraft).not.toHaveBeenCalled();
+  });
+
+  it("lets bulk rows leave scheduledAt out only when the batch has a queue", async () => {
+    const path = join(workspace, "queued.csv");
+    writeFileSync(path, ["text,scheduledAt", "First,", "Second,2026-12-10T09:00:00Z", ""].join("\n"));
+
+    await expect(run(["post", "bulk", "--csv", path, "-P", "TWITTER", "--print-body"])).rejects.toMatchObject({
+      exitCode: 5,
+    });
+
+    written = [];
+    await run(["post", "bulk", "--csv", path, "-P", "TWITTER", "--queue", "q_1", "--print-body"]);
+
+    const [batch] = stdoutJson().data as Record<string, unknown>[];
+    expect(batch).toMatchObject({
+      queueId: "q_1",
+      posts: [
+        { text: "First", contentType: "TEXT" },
+        { text: "Second", scheduledAt: "2026-12-10T09:00:00.000Z" },
+      ],
+    });
+    expect((batch?.posts as Record<string, unknown>[])[0]).not.toHaveProperty("scheduledAt");
+  });
+
+  it("targets a manual channel and posts a connected account by hand", async () => {
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Our December issue is out",
+      "-a",
+      "li_22aa",
+      "-a",
+      "man_1",
+      "--publish-manually",
+      "li_22aa",
+      "--print-body",
+    ]);
+
+    expect(stdoutJson().data).toMatchObject({
+      platforms: ["LINKEDIN", "MANUAL"],
+      linkedinConnectionIds: ["li_22aa"],
+      manualChannelIds: ["man_1"],
+      publishManuallyAccountIds: ["li_22aa"],
+    });
+
+    await expect(
+      run(["post", "create", "-t", "Hi", "-a", "li_22aa", "--publish-manually", "tw_4d1b", "--print-body"]),
+    ).rejects.toMatchObject({ exitCode: 5 });
+  });
+
+  it("needs --platform for --publish-manually on update, and keeps the stored flags when --alt resends the targets", async () => {
+    await expect(
+      run(["post", "update", "post_1", "--publish-manually", "li_22aa", "--print-body"]),
+    ).rejects.toMatchObject({ exitCode: 2 });
+
+    vi.mocked(client.getPost).mockResolvedValue({
+      id: "post_1",
+      status: "SCHEDULED",
+      contentType: "IMAGE",
+      text: "Launch",
+      timezone: "UTC",
+      mediaUrls: ["https://cdn/hero.png"],
+      platforms: [
+        platformRow({ id: "pp_1", platform: "LINKEDIN", connectionId: "li_22aa", publishManually: true }),
+        platformRow({ id: "pp_2", platform: "MANUAL", connectionId: "man_1", publishManually: true }),
+      ],
+      createdAt: "",
+      updatedAt: "",
+      userId: "u",
+      mediaRetained: true,
+      labels: [],
+    });
+
+    written = [];
+    await run(["post", "update", "post_1", "--alt", "The issue cover", "--print-body"]);
+
+    expect(stdoutJson().data).toEqual({
+      mediaAltTexts: ["The issue cover"],
+      platforms: ["LINKEDIN", "MANUAL"],
+      linkedinConnectionIds: ["li_22aa"],
+      manualChannelIds: ["man_1"],
+      publishManuallyAccountIds: ["li_22aa"],
+    });
+  });
+
+  it("marks an entry posted with the link of the live post", async () => {
+    vi.mocked(client.markPostPosted).mockResolvedValue({ id: "post_1", status: "COMPLETED" } as never);
+
+    await run(["post", "mark-posted", "post_1", "pp_2", "--url", " https://acme.substack.com/p/december "]);
+
+    expect(client.markPostPosted).toHaveBeenCalledWith("post_1", "pp_2", {
+      postUrl: "https://acme.substack.com/p/december",
+    });
+
+    await run(["post", "mark-posted", "post_1", "pp_2"]);
+    expect(client.markPostPosted).toHaveBeenLastCalledWith("post_1", "pp_2", {});
+
+    vi.mocked(client.markPostPosted).mockClear();
+    await expect(run(["post", "mark-posted", "post_1", "pp_2", "--url", "substack"])).rejects.toMatchObject({
+      exitCode: 2,
+    });
+    expect(client.markPostPosted).not.toHaveBeenCalled();
+  });
+
+  it("stops watching once the only entries left wait to be posted by hand", async () => {
+    vi.mocked(client.getPost).mockResolvedValue({ id: "post_1", status: "AWAITING_MANUAL", platforms: [] } as never);
+    vi.mocked(client.listPostResults).mockResolvedValue({
+      postId: "post_1",
+      status: "AWAITING_MANUAL",
+      results: [
+        { platformId: "pp_1", platform: "TWITTER", status: "PUBLISHED", publishManually: false },
+        { platformId: "pp_2", platform: "MANUAL", status: "AWAITING_MANUAL", publishManually: true },
+      ],
+    });
+
+    await run(["post", "watch", "post_1"]);
+
+    expect(stdoutJson()).toMatchObject({ meta: { published: 1, failed: 0, awaiting: 1 } });
+  });
+
+  it("sends first comment images and refuses them where the platform takes none", async () => {
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Launch day",
+      "-a",
+      "tw_4d1b",
+      "--first-comment",
+      "TWITTER=Screenshots below",
+      "--first-comment-media",
+      "TWITTER=https://cdn.acme.example/one.png",
+      "--first-comment-media",
+      "X=https://cdn.acme.example/two.png",
+      "--print-body",
+    ]);
+
+    expect(stdoutJson().data).toMatchObject({
+      firstComments: [
+        {
+          platform: "TWITTER",
+          text: "Screenshots below",
+          mediaUrls: ["https://cdn.acme.example/one.png", "https://cdn.acme.example/two.png"],
+        },
+      ],
+    });
+
+    for (const flags of [
+      ["-a", "ig_7c3e", "--first-comment", "INSTAGRAM=Hi", "--first-comment-media", "INSTAGRAM=https://cdn/a.png"],
+      ["-a", "li_22aa", "--first-comment", "LINKEDIN=Hi", "--first-comment-media", "LINKEDIN=https://cdn/a.png", "--first-comment-media", "LINKEDIN=https://cdn/b.png"],
+      ["-a", "tw_4d1b", "--first-comment-media", "TWITTER=https://cdn/a.png"],
+      ["-a", "tw_4d1b", "--first-comment", "TWITTER=Hi", "--first-comment-media", "TWITTER=https://cdn/a.mp4"],
+    ]) {
+      await expect(
+        run(["post", "create", "-t", "Hi", "-m", "https://cdn/hero.png", ...flags, "--print-body"]),
+      ).rejects.toMatchObject({ exitCode: 5 });
+    }
+  });
+
+  it("uploads a local first comment image before the post is created", async () => {
+    const image = join(workspace, "shot.png");
+    writeFileSync(image, Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"));
+    vi.mocked(client.createUploadUrls).mockResolvedValue({
+      urls: [
+        {
+          fileName: "shot.png",
+          uploadUrl: "https://uploads.example/put",
+          publicUrl: "https://cdn.adaptlypost.com/shot.png",
+          key: "k",
+          expiresAt: "2026-12-06T15:00:00Z",
+        },
+      ],
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+    vi.mocked(client.createPost).mockResolvedValue({
+      postId: "post_1",
+      queuedPlatforms: [],
+      skippedPlatforms: [],
+      isScheduled: false,
+    });
+
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Launch day",
+      "-a",
+      "tw_4d1b",
+      "--first-comment",
+      "TWITTER=Screenshot",
+      "--first-comment-media",
+      `TWITTER=${image}`,
+    ]);
+
+    expect(vi.mocked(client.createPost).mock.calls.at(-1)?.[0]).toMatchObject({
+      firstComments: [{ platform: "TWITTER", text: "Screenshot", mediaUrls: ["https://cdn.adaptlypost.com/shot.png"] }],
+    });
   });
 });
