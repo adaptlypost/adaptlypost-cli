@@ -1275,6 +1275,17 @@ describe("normalizeConfig", () => {
     expect(exitCodeOf(() => normalizeConfig("FACEBOOK", { textFormatPresetId: "purple" }))).toBe(ExitCode.VALIDATION);
   });
 
+  it.each(["FACEBOOK", "LINKEDIN"] as const)("trims a %s link card URL and refuses one that is not http or https", (platform) => {
+    expect(normalizeConfig(platform, { link: " https://acme.test/pricing " })).toEqual({
+      link: "https://acme.test/pricing",
+    });
+    expect(normalizeConfig(platform, { link: " " })).toEqual({});
+    expect(exitCodeOf(() => normalizeConfig(platform, { link: "ftp://acme.test/pricing" }))).toBe(ExitCode.VALIDATION);
+    expect(exitCodeOf(() => normalizeConfig(platform, { link: `https://acme.test/${"a".repeat(2048)}` }))).toBe(
+      ExitCode.VALIDATION,
+    );
+  });
+
   it("reads a Facebook carousel layout and its cards, implying CAROUSEL from the cards", () => {
     expect(
       normalizeConfig("FACEBOOK", {

@@ -31,6 +31,7 @@ import {
   GOOGLE_BUSINESS_CALL_TO_ACTION_TYPES,
   GOOGLE_BUSINESS_TOPIC_TYPES,
   INSTAGRAM_TRIAL_GRADUATIONS,
+  LINK_CARD_MAX_LENGTH,
   META_POST_TYPES,
   POSTING_QUEUE_POSITIONS,
   POST_STATUSES,
@@ -269,6 +270,7 @@ interface ContentOptions {
   pinterestAiGeneratedPerson?: boolean;
   documentTitle?: string;
   liReshare?: string;
+  liLink?: string;
   xQuote?: string;
   xAiGenerated?: boolean;
   threadsAiGenerated?: boolean;
@@ -309,6 +311,7 @@ interface ContentOptions {
   fbShareToStory?: boolean;
   fbAiGenerated?: boolean;
   fbTextBackground?: string;
+  fbLink?: string;
   fbLayout?: string;
   fbCard: string[];
   xKeepLinks?: boolean;
@@ -589,6 +592,7 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
     mergeConfig("LINKEDIN", { documentTitle: options.documentTitle });
   }
   if (options.liReshare !== undefined) mergeConfig("LINKEDIN", { reshareOf: options.liReshare.trim() });
+  if (options.liLink !== undefined) mergeConfig("LINKEDIN", { link: options.liLink });
   if (options.pinterestAiGenerated !== undefined) {
     mergeConfig("PINTEREST", { aiGenerated: options.pinterestAiGenerated });
   }
@@ -652,6 +656,7 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
   if (options.fbTextBackground !== undefined) {
     mergeConfig("FACEBOOK", { textFormatPresetId: options.fbTextBackground });
   }
+  if (options.fbLink !== undefined) mergeConfig("FACEBOOK", { link: options.fbLink });
   if (options.fbLayout !== undefined) {
     const imageLayout = options.fbLayout.trim().toUpperCase();
     if (!(FACEBOOK_IMAGE_LAYOUTS as readonly string[]).includes(imageLayout)) {
@@ -1295,6 +1300,7 @@ function storedConfig(target: SocialPostPlatform): ConfigEntry | undefined {
             ? target.facebookCarouselCards?.map((card) => definedOnly({ ...card }))
             : undefined,
         aiGenerated: target.facebookAiGenerated,
+        link: target.facebookLink,
       });
     case "INSTAGRAM":
       return definedOnly({
@@ -1356,7 +1362,11 @@ function storedConfig(target: SocialPostPlatform): ConfigEntry | undefined {
         scheduleOnYouTube: target.youtubeScheduleOnYouTube,
       });
     case "LINKEDIN":
-      return definedOnly({ documentTitle: target.linkedinDocumentTitle, reshareOf: target.linkedinReshareOf });
+      return definedOnly({
+        documentTitle: target.linkedinDocumentTitle,
+        reshareOf: target.linkedinReshareOf,
+        link: target.linkedinLink,
+      });
     case "TWITTER":
       return definedOnly({ quoteOf: target.twitterQuoteOf, aiGenerated: target.twitterAiGenerated });
     case "THREADS":
@@ -2055,9 +2065,9 @@ function refuseDocumentRows(rows: BulkRowDraft[]): BulkRow[] {
   return rows.map((row) => {
     const { contentType } = row.item;
     if (contentType === "DOCUMENT" || row.configs?.LINKEDIN) {
-      throw new CliError(`Row ${row.line}: LinkedIn document posts and reshares cannot be bulk scheduled.`, {
+      throw new CliError(`Row ${row.line}: LinkedIn document posts, reshares and link cards cannot be bulk scheduled.`, {
         exitCode: ExitCode.VALIDATION,
-        hint: 'Create each one with "adaptlypost post create --type DOCUMENT" or "--li-reshare"',
+        hint: 'Create each one with "adaptlypost post create --type DOCUMENT", "--li-reshare" or "--li-link"',
       });
     }
     return { ...row, item: { ...row.item, contentType } };
@@ -2800,6 +2810,10 @@ const withContentOptions = (command: Command): Command =>
       "Reshare a LinkedIn post with the text as the commentary: a urn:li:share: or urn:li:ugcPost: URN, or a linkedin.com/feed/update/<urn> link. Media is not attached on LinkedIn",
     )
     .option(
+      "--li-link <url>",
+      `Destination URL for a LinkedIn link card, max ${LINK_CARD_MAX_LENGTH} characters. The text is posted as-is; the card shows the page's Open Graph title, description and image. TEXT posts with no media only; ignored with --li-reshare`,
+    )
+    .option(
       "--x-quote <url|id>",
       "Quote one of the X account's own posts with the text as the commentary: a post link or its numeric id. Media is not attached on X",
     )
@@ -2948,6 +2962,10 @@ const withContentOptions = (command: Command): Command =>
     .option(
       "--fb-text-background <presetId>",
       "Facebook colored text background id, for example 106018623298955. TEXT posts up to 130 characters, no media",
+    )
+    .option(
+      "--fb-link <url>",
+      `Destination URL for a Facebook link card, max ${LINK_CARD_MAX_LENGTH} characters. The text is posted as-is; the card shows the page's Open Graph image, title and description. TEXT posts with no media only; replaces --fb-text-background`,
     )
     .option(
       "--fb-layout <layout>",

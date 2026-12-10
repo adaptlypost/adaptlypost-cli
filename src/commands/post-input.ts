@@ -17,6 +17,7 @@ import {
   INSTAGRAM_AUDIO_VOLUME_MIN,
   INSTAGRAM_COLLABORATORS_MAX,
   INSTAGRAM_USER_TAGS_MAX,
+  LINK_CARD_MAX_LENGTH,
   MEDIA_ALT_TEXT_MAX_LENGTH,
   MEDIA_ASPECT_RATIOS,
   MEDIA_ASPECT_RATIO_FITS,
@@ -199,6 +200,7 @@ export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
     "imageLayout",
     "carouselCards",
     "aiGenerated",
+    "link",
   ],
   INSTAGRAM: ["postType", "shareToStory", "trialGraduation", "collaborators", "userTags", "aiGenerated", "audio"],
   TIKTOK: [
@@ -239,7 +241,7 @@ export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
     "defaultAudioLanguage",
     "scheduleOnYouTube",
   ],
-  LINKEDIN: ["documentTitle", "reshareOf"],
+  LINKEDIN: ["documentTitle", "reshareOf", "link"],
   TWITTER: ["quoteOf", "aiGenerated"],
   THREADS: ["aiGenerated", "topicTag"],
   TUMBLR: ["tags", "title", "sourceUrl"],
@@ -1865,23 +1867,27 @@ function normalizeRedditSubreddit(value: FrontmatterValue | undefined): string |
   return name;
 }
 
+function normalizeHttpLink(value: FrontmatterValue | undefined, name: string, maxLength: number): string | undefined {
+  const link = configString(value, `${name} link`)?.trim() || undefined;
+  if (link !== undefined && link.length > maxLength) {
+    throw configError(`The ${name} link is ${link.length} characters; the limit is ${maxLength}.`);
+  }
+  if (link !== undefined && !/^https?:\/\/[^\s]+$/i.test(link)) {
+    throw configError(`The ${name} link must be a public http or https URL, got "${link}".`);
+  }
+  return link;
+}
+
 function normalizeRedditConfig(config: FrontmatterMap): FrontmatterMap {
   const title = configString(config.title, "REDDIT title")?.trim() || undefined;
   if (title !== undefined && title.length > REDDIT_TITLE_MAX_LENGTH) {
     throw configError(`The Reddit title is ${title.length} characters; the limit is ${REDDIT_TITLE_MAX_LENGTH}.`);
   }
-  const link = configString(config.link, "REDDIT link")?.trim() || undefined;
-  if (link !== undefined && link.length > REDDIT_LINK_MAX_LENGTH) {
-    throw configError(`The Reddit link is ${link.length} characters; the limit is ${REDDIT_LINK_MAX_LENGTH}.`);
-  }
-  if (link !== undefined && !/^https?:\/\/[^\s]+$/i.test(link)) {
-    throw configError(`The Reddit link must be a public http or https URL, got "${link}".`);
-  }
   return definedEntries({
     subreddit: normalizeRedditSubreddit(config.subreddit),
     title,
     flairId: configString(config.flairId, "REDDIT flairId")?.trim() || undefined,
-    link,
+    link: normalizeHttpLink(config.link, "Reddit", REDDIT_LINK_MAX_LENGTH),
     nsfw: configBoolean(config.nsfw, "REDDIT nsfw"),
   });
 }
@@ -2071,7 +2077,12 @@ export function normalizeConfig(platform: PlatformType, config: FrontmatterMap):
       imageLayout,
       carouselCards,
       aiGenerated: configBoolean(config.aiGenerated, "FACEBOOK aiGenerated"),
+      link: normalizeHttpLink(config.link, "Facebook", LINK_CARD_MAX_LENGTH),
     });
+  }
+
+  if (platform === "LINKEDIN") {
+    return definedEntries({ ...config, link: normalizeHttpLink(config.link, "LinkedIn", LINK_CARD_MAX_LENGTH) });
   }
 
   if (platform === "PINTEREST") {

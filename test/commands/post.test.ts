@@ -45,6 +45,7 @@ const PLATFORM_ROW_DEFAULTS = {
   wordpressCategoryIds: [],
   wordpressTags: [],
   wordpressStatus: "PUBLISH",
+  redditTarget: "SUBREDDIT",
 } satisfies Partial<SocialPostPlatform>;
 const { registerPostCommands } = await import("../../src/commands/post.js");
 const { initOutput, setOutputMode } = await import("../../src/core/output.js");
@@ -2017,6 +2018,29 @@ describe("per-platform options on create, update and bulk", () => {
       ).rejects.toMatchObject({ exitCode: 5 });
     },
   );
+
+  it("sends a link card URL from --fb-link and --li-link", async () => {
+    await run([
+      "post",
+      "create",
+      "-t",
+      "Our pricing changed",
+      "-a",
+      "fb_1",
+      "-a",
+      "li_22aa",
+      "--fb-link",
+      " https://acme.test/pricing?utm_source=facebook ",
+      "--li-link",
+      "https://acme.test/pricing?utm_source=linkedin",
+      "--print-body",
+    ]);
+
+    expect(stdoutJson().data).toMatchObject({
+      facebookConfigs: [{ pageId: "fb_1", link: "https://acme.test/pricing?utm_source=facebook" }],
+      linkedinConfigs: [{ connectionId: "li_22aa", link: "https://acme.test/pricing?utm_source=linkedin" }],
+    });
+  });
 
   it("builds a Facebook link carousel from --fb-card, implying the carousel layout", async () => {
     await run([
