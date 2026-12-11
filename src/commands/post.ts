@@ -124,6 +124,7 @@ import {
   assertConfigKeys,
   assertExtrasFitPost,
   assertWholeNumberInRange,
+  buildConfigs,
   buildPlatformExtras,
   buildPostBody,
   buildTargets,
@@ -157,6 +158,7 @@ import {
   withPlatformMediaUrls,
   withThreadReplyMediaUrls,
   type PostInput,
+  type TargetRouting,
   type ThreadReplyInput,
 } from "./post-input.js";
 import { describeRecurrence } from "./recurring.js";
@@ -1459,6 +1461,28 @@ export function targetsFromPost(post: SocialPost): {
   };
 }
 
+function storedAccountRouting(post: SocialPost, platforms: readonly PlatformType[]): TargetRouting {
+  const connectionsByPlatform = new Map<PlatformType, string[]>();
+  for (const target of post.platforms ?? []) {
+    const id = target.platform === "FACEBOOK" ? target.pageId : target.connectionId;
+    if (!id) continue;
+    const known = connectionsByPlatform.get(target.platform) ?? [];
+    if (!known.includes(id)) known.push(id);
+    connectionsByPlatform.set(target.platform, known);
+  }
+
+  for (const platform of platforms) {
+    if (!connectionsByPlatform.has(platform)) {
+      throw new CliError(`This post has no ${platform} account to change the settings of.`, {
+        exitCode: ExitCode.VALIDATION,
+        hint: `Add one with --platform ${platform} --account <id>, resending the post's other targets too`,
+      });
+    }
+  }
+
+  return { targets: {}, platforms: [...connectionsByPlatform.keys()], connectionsByPlatform };
+}
+
 async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
   const quiet = Boolean(options.quiet) || isQuiet();
   const targetsChanged = options.platform.length > 0 || options.account.length > 0 || options.page.length > 0;
@@ -1536,7 +1560,10 @@ async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
   const accounts = (input.accounts ?? []).length > 0 ? await loadAccounts(quiet) : [];
   const mediaUrls = options.media.length > 0 ? await resolveMedia(input, quiet) : [];
 
-  const full = buildPostBody(input, {
+  const storedConfigPlatforms = targetsChanged
+    ? []
+    : (Object.keys(input.platformConfigs ?? {}) as PlatformType[]);
+  const full = buildPostBody(storedConfigPlatforms.length > 0 ? { ...input, platformConfigs: {} } : input, {
     accounts,
     mediaUrls,
     requireTargets: false,
@@ -1579,6 +1606,9 @@ async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
     if (mediaUrls.length > 0) body.mediaUrls = mediaUrls;
   }
 
+  let fetched: SocialPost | undefined;
+  const currentPost = async (): Promise<SocialPost> => (fetched ??= await getPost(id));
+
   if (input.alt?.length) {
     body.mediaAltTexts = input.alt;
 
@@ -1589,7 +1619,7 @@ async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
           hint: "Add --platform for every platform of the post, or drop --account to keep the current targets",
         });
       }
-      const current = await getPost(id);
+      const current = await currentPost();
       const kept = targetsFromPost(current);
       if (kept.platforms.length === 0) {
         throw new CliError("This post has no targets to attach alt text to.", {
@@ -1602,6 +1632,23 @@ async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
       if (kept.platformTexts.length > 0 && body.platformTexts === undefined) {
         body.platformTexts = kept.platformTexts;
       }
+    }
+  }
+
+  if (storedConfigPlatforms.length > 0) {
+    const patch = buildConfigs(input, storedAccountRouting(await currentPost(), storedConfigPlatforms));
+    for (const [field, entries] of Object.entries(patch) as [string, Record<string, unknown>[]][]) {
+      const stored = (body as Record<string, unknown>)[field] as Record<string, unknown>[] | undefined;
+      Object.assign(body, {
+        [field]: stored
+          ? stored.map((entry) => {
+              const sent = entries.find(
+                (candidate) => (candidate.connectionId ?? candidate.pageId) === (entry.connectionId ?? entry.pageId),
+              );
+              return sent ? { ...entry, ...sent } : entry;
+            })
+          : entries,
+      });
     }
   }
 

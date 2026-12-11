@@ -856,6 +856,84 @@ describe("post update", () => {
     });
   });
 
+  const postWithTikTok = () => ({
+    id: "post_1",
+    status: "SCHEDULED" as const,
+    contentType: "VIDEO" as const,
+    timezone: "UTC",
+    mediaUrls: ["https://cdn/clip.mp4"],
+    platforms: [
+      {
+        ...PLATFORM_ROW_DEFAULTS,
+        id: "pp_1",
+        platform: "TIKTOK" as const,
+        status: "PENDING" as const,
+        connectionId: "tt_1",
+        tiktokPrivacyLevel: "SELF_ONLY",
+        tiktokAllowDuet: false,
+        mediaUrls: [],
+        mediaAltTexts: [],
+        previewUrls: [],
+        createdAt: "",
+        updatedAt: "",
+      },
+    ],
+    createdAt: "",
+    updatedAt: "",
+    userId: "u",
+    mediaRetained: true,
+    labels: [],
+  });
+
+  it("changes one platform's settings on the post's own account without resending the targets", async () => {
+    vi.mocked(client.getPost).mockResolvedValue(postWithTikTok());
+
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "--tiktok-privacy",
+      "PUBLIC_TO_EVERYONE",
+      "--print-body",
+    ]);
+
+    expect(stdoutJson().data).toEqual({
+      tiktokConfigs: [{ connectionId: "tt_1", privacyLevel: "PUBLIC_TO_EVERYONE" }],
+    });
+  });
+
+  it("merges a per-platform flag into the stored config when --alt resends the targets", async () => {
+    vi.mocked(client.getPost).mockResolvedValue(postWithTikTok());
+
+    await run([
+      "post",
+      "update",
+      "post_1",
+      "--alt",
+      "Cover frame",
+      "--tiktok-privacy",
+      "PUBLIC_TO_EVERYONE",
+      "--print-body",
+    ]);
+
+    expect(client.getPost).toHaveBeenCalledTimes(1);
+    expect(stdoutJson().data).toMatchObject({
+      platforms: ["TIKTOK"],
+      tiktokConfigs: [
+        { connectionId: "tt_1", privacyLevel: "PUBLIC_TO_EVERYONE", allowDuet: false },
+      ],
+    });
+  });
+
+  it("refuses a per-platform flag for a platform the post does not publish to", async () => {
+    vi.mocked(client.getPost).mockResolvedValue(postWithTikTok());
+
+    await expect(
+      run(["post", "update", "post_1", "--pinterest-board", "549755885176"]),
+    ).rejects.toMatchObject({ exitCode: 5 });
+    expect(client.updatePost).not.toHaveBeenCalled();
+  });
+
   it("reads alt text from a file for an update", async () => {
     vi.mocked(client.getPost).mockResolvedValue({
       id: "post_1",

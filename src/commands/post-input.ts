@@ -1448,7 +1448,7 @@ export interface BuildPostBodyOptions {
   requireContent?: boolean;
 }
 
-interface TargetRouting {
+export interface TargetRouting {
   targets: PostTargets;
   platforms: PlatformType[];
   connectionsByPlatform: Map<PlatformType, string[]>;
@@ -1510,7 +1510,7 @@ function publishManuallyTargets(
   return { publishManuallyAccountIds: [...new Set(resolved)] };
 }
 
-function buildConfigs(
+export function buildConfigs(
   input: PostInput,
   routing: TargetRouting,
 ): PostTargets {
