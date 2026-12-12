@@ -22,6 +22,7 @@
   "license": "MIT",
   "author": "AdaptlyPost <support@adaptlypost.com> (https://adaptlypost.com)",
   "type": "module",
+  "packageManager": "pnpm@12.26.0",
   "bin": {
     "adaptlypost": "./dist/cli.js",
     "apost": "./dist/cli.js"
@@ -53,7 +54,7 @@
     "test": "vitest run",
     "compile": "bun build src/cli.ts --compile --minify --sourcemap --define __CLI_VERSION__=\"\\\"$npm_package_version\\\"\" --outfile dist/adaptlypost",
     "sync-core": "sh scripts/sync-core.sh",
-    "prepack": "npm run build"
+    "prepack": "pnpm build"
   },
   "devDependencies": {
     "@adaptlypost/sdk": "^0.14.0",
