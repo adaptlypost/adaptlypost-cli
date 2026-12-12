@@ -6,3 +6,6 @@ dangerouslyAllowAllBuilds: false
 allowBuilds:
   bun: true
   esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@adaptlypost/*'
