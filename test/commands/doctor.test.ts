@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ResolvedProfile } from '../../src/core/index.js';
+import type * as Core from '../../src/core/index.js';
 
 const state = vi.hoisted(() => ({
   dir: '',
@@ -16,7 +17,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/core/index.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/core/index.js')>();
+  const actual = await importOriginal<typeof Core>();
   return {
     ...actual,
     configDir: () => state.dir,
@@ -90,13 +91,11 @@ function stubFetch(answers: Answers = {}): void {
     vi.fn(async (input: string | URL) => {
       const url = String(input);
       if (url.endsWith('/openapi.json')) {
-        return answers.openapi
-          ? answers.openapi()
-          : new Response(JSON.stringify({ info: { version: '1.0.0' } }), { status: 200 });
+        return answers.openapi ? answers.openapi() : new Response(JSON.stringify({ info: { version: '1.0.0' } }), { status: 200 });
       }
       if (url.endsWith('/me')) return answers.me ? answers.me() : jsonResponse(ME);
       return answers.ping ? answers.ping() : okPing();
-    }),
+    })
   );
 }
 
@@ -121,7 +120,12 @@ function checks(): Check[] {
 
 function checkFor(id: string): Check {
   const found = checks().find((entry) => entry.id === id);
-  if (!found) throw new Error(`no check called "${id}" in ${checks().map((entry) => entry.id).join(', ')}`);
+  if (!found)
+    throw new Error(
+      `no check called "${id}" in ${checks()
+        .map((entry) => entry.id)
+        .join(', ')}`
+    );
   return found;
 }
 
@@ -225,8 +229,7 @@ describe('doctor', () => {
 
   it('fails when the creator of the key lost access to the workspace', async () => {
     stubFetch({
-      ping: () =>
-        jsonResponse({ statusCode: 401, code: 'token_issuer_lost_access', message: 'Key creator left' }, 401),
+      ping: () => jsonResponse({ statusCode: 401, code: 'token_issuer_lost_access', message: 'Key creator left' }, 401),
     });
 
     await run();
@@ -262,7 +265,7 @@ describe('doctor', () => {
             tokenType: 'api_token',
             message: 'no',
           },
-          403,
+          403
         ),
     });
 

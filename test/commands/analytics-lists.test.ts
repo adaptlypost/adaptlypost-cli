@@ -43,10 +43,7 @@ describe('analytics top', () => {
   it('asks for the top posts by the chosen metric', async () => {
     vi.mocked(client.listTopPosts).mockResolvedValue({ posts: [] });
 
-    await run([
-      'analytics', 'top', '--from', '2026-08-01', '--to', '2026-09-01',
-      '--sort-by', 'likes', '--limit', '5', '--platform', 'INSTAGRAM',
-    ]);
+    await run(['analytics', 'top', '--from', '2026-08-01', '--to', '2026-09-01', '--sort-by', 'likes', '--limit', '5', '--platform', 'INSTAGRAM']);
 
     expect(client.listTopPosts).toHaveBeenCalledWith({
       from: '2026-08-01T00:00:00.000Z',
@@ -63,9 +60,7 @@ describe('analytics top', () => {
 
     await run(['analytics', 'top', '--account', 'ig_1', '--account', 'li_2']);
 
-    expect(client.listTopPosts).toHaveBeenCalledWith(
-      expect.objectContaining({ connectionIds: ['ig_1', 'li_2'] }),
-    );
+    expect(client.listTopPosts).toHaveBeenCalledWith(expect.objectContaining({ connectionIds: ['ig_1', 'li_2'] }));
   });
 
   it('refuses a limit above the endpoint maximum of 50', async () => {

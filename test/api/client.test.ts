@@ -21,11 +21,15 @@ interface SentRequest {
   body?: unknown;
 }
 
+function requestUrl(input: Parameters<typeof fetch>[0]): string {
+  return input instanceof Request ? input.url : input.toString();
+}
+
 function sent(index = -1): SentRequest {
   const call = fetchMock.mock.calls.at(index);
   if (!call) throw new Error('fetch was not called');
   const [input, init] = call;
-  const url = new URL(String(input));
+  const url = new URL(requestUrl(input));
   const query: Record<string, string | string[]> = {};
   for (const key of new Set(url.searchParams.keys())) {
     const values = url.searchParams.getAll(key);
@@ -57,8 +61,8 @@ function expectedRequest(expected: Record<string, unknown>): SentRequest {
 
 beforeEach(() => {
   fetchMock.mockReset();
-  fetchMock.mockImplementation(async () =>
-    new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } }),
+  fetchMock.mockImplementation(
+    async () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } })
   );
   vi.stubGlobal('fetch', fetchMock);
   configureHttp({ profile, sleep: async () => undefined });
@@ -72,11 +76,7 @@ afterEach(() => {
 describe('endpoint mapping', () => {
   const cases: [string, () => Promise<unknown>, Record<string, unknown>][] = [
     ['getMe', () => client.getMe(), { method: 'GET', path: '/me' }],
-    [
-      'listSocialAccounts',
-      () => client.listSocialAccounts(),
-      { method: 'GET', path: '/social-accounts' },
-    ],
+    ['listSocialAccounts', () => client.listSocialAccounts(), { method: 'GET', path: '/social-accounts' }],
     [
       'checkSocialAccount',
       () => client.checkSocialAccount('fb_page_91c'),
@@ -85,21 +85,9 @@ describe('endpoint mapping', () => {
         path: '/social-accounts/fb_page_91c/check',
       },
     ],
-    [
-      'removeSocialAccount',
-      () => client.removeSocialAccount('fb_page_91c'),
-      { method: 'DELETE', path: '/social-accounts/fb_page_91c' },
-    ],
-    [
-      'listPinterestBoards',
-      () => client.listPinterestBoards('pin_3c1d'),
-      { method: 'GET', path: '/social-accounts/pin_3c1d/pinterest-boards' },
-    ],
-    [
-      'listYouTubePlaylists',
-      () => client.listYouTubePlaylists('yt_8f4b'),
-      { method: 'GET', path: '/social-accounts/yt_8f4b/youtube-playlists' },
-    ],
+    ['removeSocialAccount', () => client.removeSocialAccount('fb_page_91c'), { method: 'DELETE', path: '/social-accounts/fb_page_91c' }],
+    ['listPinterestBoards', () => client.listPinterestBoards('pin_3c1d'), { method: 'GET', path: '/social-accounts/pin_3c1d/pinterest-boards' }],
+    ['listYouTubePlaylists', () => client.listYouTubePlaylists('yt_8f4b'), { method: 'GET', path: '/social-accounts/yt_8f4b/youtube-playlists' }],
     [
       'listWordPressCategories',
       () => client.listWordPressCategories('wp_7e2a'),
@@ -144,16 +132,8 @@ describe('endpoint mapping', () => {
         query: { labelIds: ['lbl_brand_a', 'lbl_brand_b'] },
       },
     ],
-    [
-      'listPosts without arguments',
-      () => client.listPosts(),
-      { method: 'GET', path: '/social-posts', query: {} },
-    ],
-    [
-      'getPost',
-      () => client.getPost('post_9c3e1f'),
-      { method: 'GET', path: '/social-posts/post_9c3e1f' },
-    ],
+    ['listPosts without arguments', () => client.listPosts(), { method: 'GET', path: '/social-posts', query: {} }],
+    ['getPost', () => client.getPost('post_9c3e1f'), { method: 'GET', path: '/social-posts/post_9c3e1f' }],
     [
       'createPost',
       () =>
@@ -185,11 +165,7 @@ describe('endpoint mapping', () => {
         body: { text: 'edited' },
       },
     ],
-    [
-      'deletePost',
-      () => client.deletePost('post_11fe03'),
-      { method: 'DELETE', path: '/social-posts/post_11fe03' },
-    ],
+    ['deletePost', () => client.deletePost('post_11fe03'), { method: 'DELETE', path: '/social-posts/post_11fe03' }],
     [
       'publishDraft',
       () => client.publishDraft('post_9c3e1f', { timezone: 'UTC' }),
@@ -208,11 +184,7 @@ describe('endpoint mapping', () => {
         body: { timezone: 'UTC', publishNow: true },
       },
     ],
-    [
-      'unschedulePost',
-      () => client.unschedulePost('post_9c3e1f'),
-      { method: 'POST', path: '/social-posts/post_9c3e1f/unschedule' },
-    ],
+    ['unschedulePost', () => client.unschedulePost('post_9c3e1f'), { method: 'POST', path: '/social-posts/post_9c3e1f/unschedule' }],
     [
       'setPostLabels',
       () => client.setPostLabels('post_9c3e1f', ['lbl_brand_a']),
@@ -227,35 +199,14 @@ describe('endpoint mapping', () => {
         query: { limit: 5, statuses: ['ACTIVE', 'PAUSED'] },
       },
     ],
-    [
-      'getRecurringPost',
-      () => client.getRecurringPost('rp_4a2c'),
-      { method: 'GET', path: '/recurring-posts/rp_4a2c' },
-    ],
-    [
-      'pauseRecurringPost',
-      () => client.pauseRecurringPost('rp_4a2c'),
-      { method: 'POST', path: '/recurring-posts/rp_4a2c/pause' },
-    ],
-    [
-      'resumeRecurringPost',
-      () => client.resumeRecurringPost('rp_4a2c'),
-      { method: 'POST', path: '/recurring-posts/rp_4a2c/resume' },
-    ],
-    [
-      'deleteRecurringPost',
-      () => client.deleteRecurringPost('rp_4a2c'),
-      { method: 'DELETE', path: '/recurring-posts/rp_4a2c' },
-    ],
-    [
-      'listPostResults',
-      () => client.listPostResults('post_9c3e1f'),
-      { method: 'GET', path: '/social-posts/post_9c3e1f/results' },
-    ],
+    ['getRecurringPost', () => client.getRecurringPost('rp_4a2c'), { method: 'GET', path: '/recurring-posts/rp_4a2c' }],
+    ['pauseRecurringPost', () => client.pauseRecurringPost('rp_4a2c'), { method: 'POST', path: '/recurring-posts/rp_4a2c/pause' }],
+    ['resumeRecurringPost', () => client.resumeRecurringPost('rp_4a2c'), { method: 'POST', path: '/recurring-posts/rp_4a2c/resume' }],
+    ['deleteRecurringPost', () => client.deleteRecurringPost('rp_4a2c'), { method: 'DELETE', path: '/recurring-posts/rp_4a2c' }],
+    ['listPostResults', () => client.listPostResults('post_9c3e1f'), { method: 'GET', path: '/social-posts/post_9c3e1f/results' }],
     [
       'retryFailedPlatforms',
-      () =>
-        client.retryFailedPlatforms('post_9c3e1f', { platformIds: ['pp_9b2'] }),
+      () => client.retryFailedPlatforms('post_9c3e1f', { platformIds: ['pp_9b2'] }),
       {
         method: 'POST',
         path: '/social-posts/post_9c3e1f/retry',
@@ -289,11 +240,7 @@ describe('endpoint mapping', () => {
         body: { name: 'Acme', neverExpires: true, returnUrl: 'https://app.example.com/connected' },
       },
     ],
-    [
-      'revokeConnectLink',
-      () => client.revokeConnectLink('7f2a9c'),
-      { method: 'DELETE', path: '/connect-links/7f2a9c' },
-    ],
+    ['revokeConnectLink', () => client.revokeConnectLink('7f2a9c'), { method: 'DELETE', path: '/connect-links/7f2a9c' }],
     [
       'createWebhook',
       () => client.createWebhook({ url: 'https://example.com/hook' }),
@@ -303,16 +250,8 @@ describe('endpoint mapping', () => {
         body: { url: 'https://example.com/hook' },
       },
     ],
-    [
-      'listWebhooks',
-      () => client.listWebhooks(),
-      { method: 'GET', path: '/webhooks' },
-    ],
-    [
-      'getWebhook',
-      () => client.getWebhook('wh_3f9a'),
-      { method: 'GET', path: '/webhooks/wh_3f9a' },
-    ],
+    ['listWebhooks', () => client.listWebhooks(), { method: 'GET', path: '/webhooks' }],
+    ['getWebhook', () => client.getWebhook('wh_3f9a'), { method: 'GET', path: '/webhooks/wh_3f9a' }],
     [
       'updateWebhook',
       () => client.updateWebhook('wh_3f9a', { active: false }),
@@ -322,39 +261,19 @@ describe('endpoint mapping', () => {
         body: { active: false },
       },
     ],
-    [
-      'deleteWebhook',
-      () => client.deleteWebhook('wh_3f9a'),
-      { method: 'DELETE', path: '/webhooks/wh_3f9a' },
-    ],
-    [
-      'testWebhook',
-      () => client.testWebhook('wh_3f9a'),
-      { method: 'POST', path: '/webhooks/wh_3f9a/test' },
-    ],
+    ['deleteWebhook', () => client.deleteWebhook('wh_3f9a'), { method: 'DELETE', path: '/webhooks/wh_3f9a' }],
+    ['testWebhook', () => client.testWebhook('wh_3f9a'), { method: 'POST', path: '/webhooks/wh_3f9a/test' }],
     ['listWorkspaces', () => client.listWorkspaces(), { method: 'GET', path: '/workspaces' }],
     [
       'createWorkspace',
       () => client.createWorkspace({ name: 'Client B', connectionLimit: 5 }),
       { method: 'POST', path: '/workspaces', body: { name: 'Client B', connectionLimit: 5 } },
     ],
-    [
-      'deleteWorkspace',
-      () => client.deleteWorkspace('ws_2b7d'),
-      { method: 'DELETE', path: '/workspaces/ws_2b7d' },
-    ],
+    ['deleteWorkspace', () => client.deleteWorkspace('ws_2b7d'), { method: 'DELETE', path: '/workspaces/ws_2b7d' }],
     ['listMembers', () => client.listMembers(), { method: 'GET', path: '/members' }],
     ['listLabels', () => client.listLabels(), { method: 'GET', path: '/labels' }],
-    [
-      'removeMember',
-      () => client.removeMember('user_4c1e'),
-      { method: 'DELETE', path: '/members/user_4c1e' },
-    ],
-    [
-      'removeOrganizationMember',
-      () => client.removeOrganizationMember('user_4c1e'),
-      { method: 'DELETE', path: '/organization/members/user_4c1e' },
-    ],
+    ['removeMember', () => client.removeMember('user_4c1e'), { method: 'DELETE', path: '/members/user_4c1e' }],
+    ['removeOrganizationMember', () => client.removeOrganizationMember('user_4c1e'), { method: 'DELETE', path: '/organization/members/user_4c1e' }],
     [
       'listInvitations',
       () => client.listInvitations({ limit: 10, offset: 20 }),
@@ -373,11 +292,7 @@ describe('endpoint mapping', () => {
         body: { email: 'ana@example.com', workspaces: [{ workspaceId: 'ws_2b7d', role: 'editor' }] },
       },
     ],
-    [
-      'revokeInvitation',
-      () => client.revokeInvitation('inv_8e3a'),
-      { method: 'DELETE', path: '/invitations/inv_8e3a' },
-    ],
+    ['revokeInvitation', () => client.revokeInvitation('inv_8e3a'), { method: 'DELETE', path: '/invitations/inv_8e3a' }],
     [
       'getAnalyticsOverview',
       () =>
@@ -416,8 +331,7 @@ describe('endpoint mapping', () => {
     ],
     [
       'getPlatformBreakdown',
-      () =>
-        client.getPlatformBreakdown({ from: '2026-08-19', to: '2026-09-18' }),
+      () => client.getPlatformBreakdown({ from: '2026-08-19', to: '2026-09-18' }),
       {
         method: 'GET',
         path: '/analytics/platform-breakdown',
@@ -474,16 +388,8 @@ describe('endpoint mapping', () => {
         query: { from: '2026-08-19', to: '2026-09-18', limit: 200 },
       },
     ],
-    [
-      'getAnalyticsSyncStatus',
-      () => client.getAnalyticsSyncStatus(),
-      { method: 'GET', path: '/analytics/sync-status' },
-    ],
-    [
-      'triggerAnalyticsSync',
-      () => client.triggerAnalyticsSync(),
-      { method: 'POST', path: '/analytics/sync' },
-    ],
+    ['getAnalyticsSyncStatus', () => client.getAnalyticsSyncStatus(), { method: 'GET', path: '/analytics/sync-status' }],
+    ['triggerAnalyticsSync', () => client.triggerAnalyticsSync(), { method: 'POST', path: '/analytics/sync' }],
     [
       'generateCaption',
       () => client.generateCaption({ prompt: 'launch', platform: 'TWITTER' }),
@@ -515,11 +421,7 @@ describe('endpoint mapping', () => {
         body: { prompt: 'a terminal', aspectRatio: '16:9' },
       },
     ],
-    [
-      'getImageJob',
-      () => client.getImageJob('job_5a1c'),
-      { method: 'GET', path: '/ai/images/job_5a1c' },
-    ],
+    ['getImageJob', () => client.getImageJob('job_5a1c'), { method: 'GET', path: '/ai/images/job_5a1c' }],
   ];
 
   it.each(cases)('%s', async (_name, call, expected) => {
@@ -534,9 +436,7 @@ describe('path building', () => {
   it('encodes ids into a single path segment', async () => {
     await client.getPost('post 9c3e/1f');
 
-    expect(String(fetchMock.mock.calls[0][0])).toBe(
-      'https://post.example.test/post/api/v1/social-posts/post%209c3e%2F1f',
-    );
+    expect(requestUrl(fetchMock.mock.calls[0][0])).toBe('https://post.example.test/post/api/v1/social-posts/post%209c3e%2F1f');
   });
 });
 
@@ -601,9 +501,7 @@ describe('post bodies', () => {
 describe('return value', () => {
   it('passes the parsed response through', async () => {
     const accounts = { accounts: [{ id: 'ig_7f2a' }] };
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify(accounts), { status: 200, headers: { 'content-type': 'application/json' } }),
-    );
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(accounts), { status: 200, headers: { 'content-type': 'application/json' } }));
 
     await expect(client.listSocialAccounts()).resolves.toEqual(accounts);
   });

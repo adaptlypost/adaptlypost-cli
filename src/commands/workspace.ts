@@ -110,10 +110,9 @@ async function runDelete(id: string, options: GlobalOptions): Promise<void> {
     const { workspaces } = await listWorkspaces();
     const workspace = workspaces.find((candidate) => candidate.id === id);
     const label = workspace ? `${workspace.name} (${formatId(workspace.id)})` : formatId(id);
-    const proceed = await promptConfirm(
-      `Delete workspace ${label}? Its posts, feeds, inbox, API keys and connect links are deleted with it.`,
-      { assumeYes: false },
-    );
+    const proceed = await promptConfirm(`Delete workspace ${label}? Its posts, feeds, inbox, API keys and connect links are deleted with it.`, {
+      assumeYes: false,
+    });
     if (!proceed) {
       throw new CliError('Cancelled.', { exitCode: ExitCode.CANCELLED });
     }
@@ -130,10 +129,7 @@ async function runDelete(id: string, options: GlobalOptions): Promise<void> {
 }
 
 export function registerWorkspaceCommands(program: Command): void {
-  const workspace = program
-    .command('workspace')
-    .alias('workspaces')
-    .description('Workspaces in your organization');
+  const workspace = program.command('workspace').alias('workspaces').description('Workspaces in your organization');
 
   workspace
     .command('list')

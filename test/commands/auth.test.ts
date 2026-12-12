@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Me, SocialAccount } from '../../src/api/types.js';
 import type { ResolvedProfile, StoredProfile } from '../../src/core/index.js';
+import type * as Core from '../../src/core/index.js';
 
 const EDITOR_ME: Me = {
   tokenType: 'api_token',
@@ -50,7 +51,7 @@ vi.mock('../../src/api/transport.js', () => ({
 }));
 
 vi.mock('../../src/core/index.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/core/index.js')>();
+  const actual = await importOriginal<typeof Core>();
   return {
     ...actual,
     configureHttp: (options: unknown) => {
@@ -59,15 +60,13 @@ vi.mock('../../src/core/index.js', async (importOriginal) => {
     getGlobalOptions: () => state.globals,
     getProfile: (name: string) => state.stored[name],
     isDebugEnabled: () => false,
-    listProfiles: () =>
-      Object.keys(state.stored).map((name) => ({ name, current: name === 'default' })),
+    listProfiles: () => Object.keys(state.stored).map((name) => ({ name, current: name === 'default' })),
     openUrl: (url: string) => {
       state.opened.push(url);
       return true;
     },
     profileDefaults: () => ({}),
-    promptConfirm: async (_message: string, options: { assumeYes?: boolean } = {}) =>
-      options.assumeYes === true ? true : state.confirmed,
+    promptConfirm: async (_message: string, options: { assumeYes?: boolean } = {}) => (options.assumeYes === true ? true : state.confirmed),
     promptHidden: async () => state.typed,
     resolveApiUrl: () => ({ url: 'https://post.adaptlypost.com/post/api/v1', source: 'default' }),
     resolveLanguage: () => undefined,
@@ -187,11 +186,7 @@ describe('login', () => {
 
   it('stores the profile and reports what the token can see', async () => {
     state.globals = { token: 'adaptly_ab12cd34ef' };
-    state.accounts = [
-      account('ig_1', 'INSTAGRAM'),
-      account('tw_2', 'TWITTER'),
-      account('tw_3', 'TWITTER'),
-    ];
+    state.accounts = [account('ig_1', 'INSTAGRAM'), account('tw_2', 'TWITTER'), account('tw_3', 'TWITTER')];
 
     await run(['login', '--name', 'personal']);
 

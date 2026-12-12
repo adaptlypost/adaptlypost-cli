@@ -93,11 +93,7 @@ export function parseInviteWorkspaces(values: readonly string[], role: string | 
   return workspaces;
 }
 
-export function buildInvitation(
-  email: string,
-  options: InviteSendOptions,
-  currentWorkspaceId?: string,
-): SendInvitationRequest {
+export function buildInvitation(email: string, options: InviteSendOptions, currentWorkspaceId?: string): SendInvitationRequest {
   const address = email.trim();
   if (!EMAIL.test(address)) throw usageError(`"${email}" is not an email address.`);
 
@@ -130,9 +126,7 @@ export function buildInvitation(
 }
 
 const workspacesOf = (invitation: Invitation): string =>
-  invitation.workspaces
-    .map((workspace) => `${workspace.workspaceName ?? formatId(workspace.workspaceId)}: ${workspace.role}`)
-    .join(', ') || '—';
+  invitation.workspaces.map((workspace) => `${workspace.workspaceName ?? formatId(workspace.workspaceId)}: ${workspace.role}`).join(', ') || '—';
 
 const detailsOf = (invitation: Invitation): [string, string][] => [
   ['id', invitation.id],
@@ -246,7 +240,7 @@ export function registerInviteCommands(program: Command): void {
       '--workspace <id[:role]>',
       'workspace to invite them to, repeatable, with its role after a colon. Without it they join this workspace',
       collect,
-      [] as string[],
+      [] as string[]
     )
     .option('--role <role>', `role for every workspace without one: ${WORKSPACE_ROLES.join(', ')}`)
     .option('--org-admin', 'make them an organization admin. Only the organization owner can')

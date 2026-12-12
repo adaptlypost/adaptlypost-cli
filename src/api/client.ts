@@ -109,8 +109,7 @@ import type {
 
 export const getMe = (): Promise<Me> => callApi((api, options) => api.me(options));
 
-export const listSocialAccounts = (): Promise<SocialAccountsResponse> =>
-  callApi((api, options) => api.accounts.list(options));
+export const listSocialAccounts = (): Promise<SocialAccountsResponse> => callApi((api, options) => api.accounts.list(options));
 
 export const checkSocialAccount = (accountId: string): Promise<SocialAccountCheck> =>
   callApi((api, options) => api.accounts.check(accountId, options));
@@ -118,10 +117,7 @@ export const checkSocialAccount = (accountId: string): Promise<SocialAccountChec
 export const removeSocialAccount = (accountId: string): Promise<SocialAccountRemoval> =>
   callApi((api, options) => api.accounts.remove(accountId, options));
 
-export const searchInstagramAudio = (
-  accountId: string,
-  searchInstagramAudioQuery: SearchInstagramAudioQuery,
-): Promise<InstagramAudioResponse> =>
+export const searchInstagramAudio = (accountId: string, searchInstagramAudioQuery: SearchInstagramAudioQuery): Promise<InstagramAudioResponse> =>
   callApi((api, options) => api.accounts.instagramAudio(accountId, searchInstagramAudioQuery, options));
 
 export const listPinterestBoards = (accountId: string): Promise<PinterestBoardsResponse> =>
@@ -146,7 +142,7 @@ export const listWordPressCategories = (accountId: string): Promise<WordPressCat
   callApi((api, options) => api.accounts.wordpressCategories(accountId, options));
 
 export const lookupLinkedInOrganization = (
-  lookupLinkedInOrganizationQuery: LookupLinkedInOrganizationQuery,
+  lookupLinkedInOrganizationQuery: LookupLinkedInOrganizationQuery
 ): Promise<LinkedInOrganizationLookupResponse> =>
   callApi((api, options) => api.accounts.lookupLinkedInOrganization(lookupLinkedInOrganizationQuery, options));
 
@@ -161,8 +157,7 @@ export const createLabel = (createLabelRequest: CreateLabelRequest): Promise<Lab
 export const listPosts = (listPostsQuery: ListPostsQuery = {}): Promise<ListPostsResponse> =>
   callApi((api, options) => api.posts.list(listPostsQuery, options));
 
-export const getPost = (postId: string): Promise<SocialPost> =>
-  callApi((api, options) => api.posts.get(postId, options));
+export const getPost = (postId: string): Promise<SocialPost> => callApi((api, options) => api.posts.get(postId, options));
 
 export const createPost = (createPostRequest: CreatePostRequest): Promise<CreatePostResponse> =>
   callApi((api, options) => api.posts.create(createPostRequest, options));
@@ -173,11 +168,9 @@ export const validatePost = (createPostRequest: CreatePostRequest): Promise<Post
 export const updatePost = (postId: string, updatePostRequest: UpdatePostRequest): Promise<SocialPost> =>
   callApi((api, options) => api.posts.update(postId, updatePostRequest, options));
 
-export const deletePost = (postId: string): Promise<DeletedResponse> =>
-  callApi((api, options) => api.posts.delete(postId, options));
+export const deletePost = (postId: string): Promise<DeletedResponse> => callApi((api, options) => api.posts.delete(postId, options));
 
-export const unschedulePost = (postId: string): Promise<SocialPost> =>
-  callApi((api, options) => api.posts.unschedule(postId, options));
+export const unschedulePost = (postId: string): Promise<SocialPost> => callApi((api, options) => api.posts.unschedule(postId, options));
 
 export const setPostLabels = (postId: string, labelIds: string[]): Promise<SocialPost> =>
   callApi((api, options) => api.posts.setLabels(postId, { labelIds }, options));
@@ -185,35 +178,21 @@ export const setPostLabels = (postId: string, labelIds: string[]): Promise<Socia
 export const publishDraft = (postId: string, publishDraftRequest: PublishDraftRequest): Promise<PublishResponse> =>
   callApi((api, options) => api.posts.publish(postId, publishDraftRequest, options));
 
-export const markPostPosted = (
-  postId: string,
-  platformId: string,
-  markPostedRequest: MarkPostedRequest,
-): Promise<SocialPost> =>
+export const markPostPosted = (postId: string, platformId: string, markPostedRequest: MarkPostedRequest): Promise<SocialPost> =>
   callApi((api, options) => api.posts.markPosted(postId, platformId, markPostedRequest, options));
 
-export const listPostResults = (postId: string): Promise<PostResultsResponse> =>
-  callApi((api, options) => api.posts.results(postId, options));
+export const listPostResults = (postId: string): Promise<PostResultsResponse> => callApi((api, options) => api.posts.results(postId, options));
 
-export const retryFailedPlatforms = (
-  postId: string,
-  retryFailedPlatformsRequest: RetryFailedPlatformsRequest,
-): Promise<PublishResponse> =>
+export const retryFailedPlatforms = (postId: string, retryFailedPlatformsRequest: RetryFailedPlatformsRequest): Promise<PublishResponse> =>
   callApi((api, options) => api.posts.retry(postId, retryFailedPlatformsRequest, options));
 
-export const bulkSchedulePosts = (
-  bulkSchedulePostsRequest: BulkSchedulePostsRequest,
-): Promise<BulkSchedulePostsResponse> =>
+export const bulkSchedulePosts = (bulkSchedulePostsRequest: BulkSchedulePostsRequest): Promise<BulkSchedulePostsResponse> =>
   callApi((api, options) => api.posts.bulkSchedule(bulkSchedulePostsRequest, options));
 
-export const validateBulkPosts = (
-  bulkSchedulePostsRequest: BulkSchedulePostsRequest,
-): Promise<BulkPostValidationReport> =>
+export const validateBulkPosts = (bulkSchedulePostsRequest: BulkSchedulePostsRequest): Promise<BulkPostValidationReport> =>
   callApi((api, options) => api.posts.validateBulk(bulkSchedulePostsRequest, options));
 
-export const listRecurringPosts = (
-  listRecurringPostsQuery: ListRecurringPostsQuery = {},
-): Promise<ListRecurringPostsResponse> =>
+export const listRecurringPosts = (listRecurringPostsQuery: ListRecurringPostsQuery = {}): Promise<ListRecurringPostsResponse> =>
   callApi((api, options) => api.recurringPosts.list(listRecurringPostsQuery, options));
 
 export const getRecurringPost = (recurringPostId: string): Promise<RecurringPost> =>
@@ -239,17 +218,14 @@ export const createWebhook = (createWebhookRequest: CreateWebhookRequest): Promi
 
 export const listWebhooks = (): Promise<WebhooksResponse> => callApi((api, options) => api.webhooks.list(options));
 
-export const getWebhook = (webhookId: string): Promise<Webhook> =>
-  callApi((api, options) => api.webhooks.get(webhookId, options));
+export const getWebhook = (webhookId: string): Promise<Webhook> => callApi((api, options) => api.webhooks.get(webhookId, options));
 
 export const updateWebhook = (webhookId: string, updateWebhookRequest: UpdateWebhookRequest): Promise<Webhook> =>
   callApi((api, options) => api.webhooks.update(webhookId, updateWebhookRequest, options));
 
-export const deleteWebhook = (webhookId: string): Promise<DeletedResponse> =>
-  callApi((api, options) => api.webhooks.delete(webhookId, options));
+export const deleteWebhook = (webhookId: string): Promise<DeletedResponse> => callApi((api, options) => api.webhooks.delete(webhookId, options));
 
-export const testWebhook = (webhookId: string): Promise<WebhookTestResult> =>
-  callApi((api, options) => api.webhooks.test(webhookId, options));
+export const testWebhook = (webhookId: string): Promise<WebhookTestResult> => callApi((api, options) => api.webhooks.test(webhookId, options));
 
 export const listWorkspaces = (): Promise<WorkspacesResponse> => callApi((api, options) => api.workspaces.list(options));
 
@@ -261,8 +237,7 @@ export const deleteWorkspace = (workspaceId: string): Promise<DeleteWorkspaceRes
 
 export const listMembers = (): Promise<MembersResponse> => callApi((api, options) => api.members.list(options));
 
-export const removeMember = (userId: string): Promise<RemoveMemberResponse> =>
-  callApi((api, options) => api.members.remove(userId, options));
+export const removeMember = (userId: string): Promise<RemoveMemberResponse> => callApi((api, options) => api.members.remove(userId, options));
 
 export const removeOrganizationMember = (userId: string): Promise<RemoveOrganizationMemberResponse> =>
   callApi((api, options) => api.members.removeFromOrganization(userId, options));
@@ -279,14 +254,10 @@ export const revokeInvitation = (invitationId: string): Promise<RevokedInvitatio
 export const getAnalyticsOverview = (analyticsRangeQuery: AnalyticsRangeQuery): Promise<AnalyticsOverview> =>
   callApi((api, options) => api.analytics.overview(analyticsRangeQuery, options));
 
-export const getAnalyticsTimeseries = (
-  analyticsTimeseriesQuery: AnalyticsTimeseriesQuery,
-): Promise<AnalyticsTimeseriesResponse> =>
+export const getAnalyticsTimeseries = (analyticsTimeseriesQuery: AnalyticsTimeseriesQuery): Promise<AnalyticsTimeseriesResponse> =>
   callApi((api, options) => api.analytics.timeseries(analyticsTimeseriesQuery, options));
 
-export const getPlatformBreakdown = (
-  analyticsBreakdownQuery: AnalyticsBreakdownQuery,
-): Promise<PlatformBreakdownResponse> =>
+export const getPlatformBreakdown = (analyticsBreakdownQuery: AnalyticsBreakdownQuery): Promise<PlatformBreakdownResponse> =>
   callApi((api, options) => api.analytics.platformBreakdown(analyticsBreakdownQuery, options));
 
 export const listPostAnalytics = (analyticsPostsQuery: AnalyticsPostsQuery): Promise<ListPostAnalyticsResponse> =>
@@ -295,16 +266,12 @@ export const listPostAnalytics = (analyticsPostsQuery: AnalyticsPostsQuery): Pro
 export const listTopPosts = (analyticsTopPostsQuery: AnalyticsTopPostsQuery): Promise<TopPostsResponse> =>
   callApi((api, options) => api.analytics.topPosts(analyticsTopPostsQuery, options));
 
-export const listDiscoveredPosts = (
-  analyticsDiscoveredPostsQuery: AnalyticsDiscoveredPostsQuery,
-): Promise<DiscoveredPostsResponse> =>
+export const listDiscoveredPosts = (analyticsDiscoveredPostsQuery: AnalyticsDiscoveredPostsQuery): Promise<DiscoveredPostsResponse> =>
   callApi((api, options) => api.analytics.discoveredPosts(analyticsDiscoveredPostsQuery, options));
 
-export const getAnalyticsSyncStatus = (): Promise<AnalyticsSyncStatus> =>
-  callApi((api, options) => api.analytics.syncStatus(options));
+export const getAnalyticsSyncStatus = (): Promise<AnalyticsSyncStatus> => callApi((api, options) => api.analytics.syncStatus(options));
 
-export const triggerAnalyticsSync = (): Promise<TriggerAnalyticsSyncResponse> =>
-  callApi((api, options) => api.analytics.sync(options));
+export const triggerAnalyticsSync = (): Promise<TriggerAnalyticsSyncResponse> => callApi((api, options) => api.analytics.sync(options));
 
 export const generateCaption = (generateCaptionRequest: GenerateCaptionRequest): Promise<CaptionResponse> =>
   callApi((api, options) => api.ai.generateCaption(generateCaptionRequest, options), LONG_TIMEOUT_MS);
@@ -315,8 +282,7 @@ export const refineCaption = (refineCaptionRequest: RefineCaptionRequest): Promi
 export const generateImage = (generateImageRequest: GenerateImageRequest): Promise<GenerateImageResponse> =>
   callApi((api, options) => api.ai.generateImage(generateImageRequest, options), LONG_TIMEOUT_MS);
 
-export const getImageJob = (jobId: string): Promise<ImageJob> =>
-  callApi((api, options) => api.ai.getImageJob(jobId, options));
+export const getImageJob = (jobId: string): Promise<ImageJob> => callApi((api, options) => api.ai.getImageJob(jobId, options));
 
 export const listImageSessions = (listImageSessionsQuery: ListImageSessionsQuery = {}): Promise<ImageSessionsResponse> =>
   callApi((api, options) => api.ai.listImageSessions(listImageSessionsQuery, options));
@@ -334,14 +300,12 @@ export const getInboxComment = (commentId: string): Promise<InboxCommentThread> 
 export const replyToInboxComment = (commentId: string, inboxTextRequest: InboxTextRequest): Promise<InboxComment> =>
   callApi((api, options) => api.inbox.comments.reply(commentId, inboxTextRequest, options));
 
-export const hideInboxComment = (commentId: string): Promise<InboxComment> =>
-  callApi((api, options) => api.inbox.comments.hide(commentId, options));
+export const hideInboxComment = (commentId: string): Promise<InboxComment> => callApi((api, options) => api.inbox.comments.hide(commentId, options));
 
 export const unhideInboxComment = (commentId: string): Promise<InboxComment> =>
   callApi((api, options) => api.inbox.comments.unhide(commentId, options));
 
-export const likeInboxComment = (commentId: string): Promise<InboxComment> =>
-  callApi((api, options) => api.inbox.comments.like(commentId, options));
+export const likeInboxComment = (commentId: string): Promise<InboxComment> => callApi((api, options) => api.inbox.comments.like(commentId, options));
 
 export const unlikeInboxComment = (commentId: string): Promise<InboxComment> =>
   callApi((api, options) => api.inbox.comments.unlike(commentId, options));
@@ -367,15 +331,10 @@ export const listInboxConversations = (inboxListQuery: InboxListQuery = {}): Pro
 export const getInboxConversation = (conversationId: string): Promise<InboxConversationThread> =>
   callApi((api, options) => api.inbox.conversations.get(conversationId, options));
 
-export const sendInboxMessage = (
-  conversationId: string,
-  inboxTextRequest: InboxTextRequest,
-): Promise<SentInboxMessage> =>
+export const sendInboxMessage = (conversationId: string, inboxTextRequest: InboxTextRequest): Promise<SentInboxMessage> =>
   callApi((api, options) => api.inbox.conversations.sendMessage(conversationId, inboxTextRequest, options));
 
-export const setInboxConversationsStatus = (
-  inboxStatusRequest: InboxStatusRequest,
-): Promise<InboxConversationsStatusResponse> =>
+export const setInboxConversationsStatus = (inboxStatusRequest: InboxStatusRequest): Promise<InboxConversationsStatusResponse> =>
   callApi((api, options) => api.inbox.conversations.updateStatus(inboxStatusRequest, options));
 
 export const listInboxReviews = (inboxReviewsQuery: InboxReviewsQuery = {}): Promise<InboxReviewsResponse> =>

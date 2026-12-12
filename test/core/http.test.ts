@@ -1,14 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResolvedProfile } from '../../src/core/config.js';
-import {
-  buildUrl,
-  configureHttp,
-  getLastRateLimit,
-  parseRetryAfter,
-  request,
-  resetHttp,
-  timeoutForRequest,
-} from '../../src/core/http.js';
+import { buildUrl, configureHttp, getLastRateLimit, parseRetryAfter, request, resetHttp, timeoutForRequest } from '../../src/core/http.js';
 
 const profile: ResolvedProfile = {
   name: 'default',
@@ -55,9 +47,7 @@ describe('buildUrl', () => {
       cursor: undefined,
       after: null,
     });
-    expect(url).toBe(
-      'https://post.example.test/post/api/v1/social-posts?statuses=NEW&statuses=APPROVED&limit=20&draft=false',
-    );
+    expect(url).toBe('https://post.example.test/post/api/v1/social-posts?statuses=NEW&statuses=APPROVED&limit=20&draft=false');
   });
 });
 
@@ -113,10 +103,7 @@ describe('request', () => {
 
   it('fails loudly when the workspace header names another workspace', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(
-        { statusCode: 403, code: 'workspace_access_denied', message: 'This API key belongs to a single workspace.' },
-        { status: 403 },
-      ),
+      jsonResponse({ statusCode: 403, code: 'workspace_access_denied', message: 'This API key belongs to a single workspace.' }, { status: 403 })
     );
     configureHttp({ profile: { ...profile, workspaceId: 'ws_other' } });
 
@@ -147,8 +134,8 @@ describe('request', () => {
             'ratelimit-reset': '41',
             'ratelimit-policy': '600;w=60',
           },
-        },
-      ),
+        }
+      )
     );
     await request({ method: 'GET', path: '/social-accounts' });
     expect(getLastRateLimit()).toEqual({ limit: 600, remaining: 598, reset: 41, policy: '600;w=60' });
@@ -160,7 +147,7 @@ describe('request', () => {
         new Response('{"message":"Too many requests"}', {
           status: 429,
           headers: { 'content-type': 'application/json', 'retry-after': '2' },
-        }),
+        })
       )
       .mockResolvedValueOnce(jsonResponse({ data: ['ok'] }));
 
@@ -176,7 +163,7 @@ describe('request', () => {
       new Response('{"message":"Too many requests"}', {
         status: 429,
         headers: { 'content-type': 'application/json', 'retry-after': '2' },
-      }),
+      })
     );
 
     await expect(request({ method: 'POST', path: '/social-posts', body: {} })).rejects.toMatchObject({ status: 429 });
@@ -201,7 +188,7 @@ describe('request', () => {
       new Response(JSON.stringify({ message: ['content must be a string', 'content should not be empty'] }), {
         status: 400,
         headers: { 'content-type': 'application/json', 'x-request-id': 'req_123' },
-      }),
+      })
     );
 
     await expect(request({ method: 'POST', path: '/social-posts', body: {} })).rejects.toMatchObject({

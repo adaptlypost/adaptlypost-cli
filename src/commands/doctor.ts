@@ -57,12 +57,7 @@ function checkNode(): Check {
   const current = process.versions.node;
   return compareSemver(current, NODE_FLOOR) >= 0
     ? check('node', 'pass', `v${current} (>= ${NODE_FLOOR})`)
-    : check(
-        'node',
-        'fail',
-        `v${current} is below ${NODE_FLOOR}`,
-        'Install Node 22.12 or newer from https://nodejs.org',
-      );
+    : check('node', 'fail', `v${current} is below ${NODE_FLOOR}`, 'Install Node 22.12 or newer from https://nodejs.org');
 }
 
 async function checkRelease(): Promise<Check> {
@@ -115,12 +110,7 @@ function checkCredentials(): Check {
   const mode = credentialsMode() ?? 0;
   const printable = mode.toString(8).padStart(4, '0');
   if (process.platform !== 'win32' && (mode & 0o077) !== 0) {
-    return check(
-      'credentials',
-      'fail',
-      `${path} is mode ${printable}, other users can read your token`,
-      `chmod 600 ${path}`,
-    );
+    return check('credentials', 'fail', `${path} is mode ${printable}, other users can read your token`, `chmod 600 ${path}`);
   }
   return check('credentials', 'pass', `${path} (${printable})`);
 }
@@ -146,9 +136,7 @@ const authedFetch = (apiUrl: string, path: string, token: string): Promise<Respo
 async function readJson(response: Response): Promise<Record<string, unknown> | undefined> {
   try {
     const body: unknown = await response.json();
-    return typeof body === 'object' && body !== null && !Array.isArray(body)
-      ? (body as Record<string, unknown>)
-      : undefined;
+    return typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : undefined;
   } catch {
     return undefined;
   }
@@ -164,7 +152,7 @@ function tokenCheck(apiUrl: string, status: number, code: string | undefined): C
       'api',
       'fail',
       `${apiUrl} answered 401, the member who created this key lost access to the workspace`,
-      `Ask a workspace admin for a new key, then ${PRODUCT.binName} login`,
+      `Ask a workspace admin for a new key, then ${PRODUCT.binName} login`
     );
   }
   if (status === 401) {
@@ -175,7 +163,7 @@ function tokenCheck(apiUrl: string, status: number, code: string | undefined): C
       'api',
       'fail',
       `${apiUrl} answered 403, the token is valid but the workspace plan is not active`,
-      'Ask a workspace admin to check the plan in the dashboard',
+      'Ask a workspace admin to check the plan in the dashboard'
     );
   }
   if (status === 403) {
@@ -183,7 +171,7 @@ function tokenCheck(apiUrl: string, status: number, code: string | undefined): C
       'api',
       'fail',
       `${apiUrl} answered 403, the token is valid but its role cannot read connected accounts`,
-      'Ask a workspace admin for a key issued under a role that has accounts.read',
+      'Ask a workspace admin for a key issued under a role that has accounts.read'
     );
   }
   return check('api', 'fail', `${apiUrl} answered ${status}`);
@@ -200,9 +188,7 @@ async function pingApi(apiUrl: string, token: string | undefined): Promise<Check
     response = await authedFetch(apiUrl, PRODUCT.verifyPath, token);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return [
-      check('api', 'fail', `${apiUrl} unreachable: ${reason}`, 'Check your network, a proxy, or --api-url'),
-    ];
+    return [check('api', 'fail', `${apiUrl} unreachable: ${reason}`, 'Check your network, a proxy, or --api-url')];
   }
 
   const elapsed = Date.now() - started;
@@ -235,9 +221,9 @@ async function pingApi(apiUrl: string, token: string | undefined): Promise<Check
             'clock',
             'fail',
             `this machine is ${size}s ${skew > 0 ? 'ahead of' : 'behind'} the server`,
-            'Turn on network time sync on this machine',
+            'Turn on network time sync on this machine'
           )
-        : check('clock', 'pass', `${size}s from the server clock`),
+        : check('clock', 'pass', `${size}s from the server clock`)
     );
   } else {
     checks.push(check('clock', 'warn', 'the API sent no Date header'));
@@ -270,7 +256,7 @@ async function checkRole(apiUrl: string, token: string | undefined, tokenValid: 
     'role',
     'warn',
     `${label}. The key is valid but cannot publish`,
-    'Ask a workspace admin for a key with the editor or admin role if this key should publish',
+    'Ask a workspace admin for a key with the editor or admin role if this key should publish'
   );
 }
 
@@ -312,19 +298,10 @@ export function registerDoctorCommand(program: Command): void {
         token = profile.token;
         apiUrl = profile.apiUrl;
         profileName = profile.name;
-        checks.push(
-          check('token', 'pass', `${redactToken(profile.token)} from ${describeTokenSource(profile.tokenSource)}`),
-        );
+        checks.push(check('token', 'pass', `${redactToken(profile.token)} from ${describeTokenSource(profile.tokenSource)}`));
       } catch (error) {
         profileName = globals.profile ?? profileName;
-        checks.push(
-          check(
-            'token',
-            'fail',
-            error instanceof Error ? error.message : String(error),
-            `${PRODUCT.binName} login`,
-          ),
-        );
+        checks.push(check('token', 'fail', error instanceof Error ? error.message : String(error), `${PRODUCT.binName} login`));
       }
 
       checks.push(check('api url', 'pass', `${apiUrl} (from ${describeApiUrlSource(resolveApiUrl().source)})`));
@@ -355,11 +332,7 @@ export function registerDoctorCommand(program: Command): void {
         if (entry.fix) print(`    ${' '.repeat(width)}  ${dim(`fix: ${entry.fix}`)}`);
       }
       print('');
-      print(
-        failures.length === 0
-          ? 'No problems found.'
-          : `${failures.length} ${failures.length === 1 ? 'problem' : 'problems'} found.`,
-      );
+      print(failures.length === 0 ? 'No problems found.' : `${failures.length} ${failures.length === 1 ? 'problem' : 'problems'} found.`);
 
       if (failures.length > 0) process.exitCode = ExitCode.GENERIC;
     });

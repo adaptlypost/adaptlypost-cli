@@ -192,9 +192,7 @@ describe('ai image list', () => {
     name: null,
     createdAt: '2026-12-01T10:00:00.000Z',
     updatedAt: '2026-12-02T10:00:00.000Z',
-    images: [
-      { id: 'img_1', imageUrl: 'https://cdn.adaptlypost.com/1.png', prompt: 'a red bike', createdAt: '2026-12-02T10:00:00.000Z' },
-    ],
+    images: [{ id: 'img_1', imageUrl: 'https://cdn.adaptlypost.com/1.png', prompt: 'a red bike', createdAt: '2026-12-02T10:00:00.000Z' }],
   };
 
   it('sends the page and prints the sessions with paging metadata', async () => {

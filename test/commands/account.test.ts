@@ -80,11 +80,9 @@ const buildProgram = (): Command => {
   return program;
 };
 
-const accountsCommand = (program: Command): Command =>
-  program.commands.find((command) => command.name() === 'accounts') as Command;
+const accountsCommand = (program: Command): Command => program.commands.find((command) => command.name() === 'accounts') as Command;
 
-const run = (args: string[]): Promise<unknown> =>
-  buildProgram().parseAsync(['node', 'adaptlypost', 'accounts', ...args]);
+const run = (args: string[]): Promise<unknown> => buildProgram().parseAsync(['node', 'adaptlypost', 'accounts', ...args]);
 
 let stdout: string[];
 let stderr: string[];
@@ -183,8 +181,7 @@ describe('accounts instagram-audio', () => {
 });
 
 describe('accounts pinterest-boards', () => {
-  const pinterest = (overrides: Partial<SocialAccount> = {}): SocialAccount =>
-    account({ id: 'pin_1', platform: 'PINTEREST', ...overrides });
+  const pinterest = (overrides: Partial<SocialAccount> = {}): SocialAccount => account({ id: 'pin_1', platform: 'PINTEREST', ...overrides });
 
   const boards = [
     { id: '549755885175', name: 'Recipes', description: 'Weeknight dinners', privacy: 'PUBLIC', pinCount: 42 },
@@ -242,8 +239,7 @@ describe('accounts pinterest-boards', () => {
 });
 
 describe('accounts reddit-subreddits', () => {
-  const reddit = (overrides: Partial<SocialAccount> = {}): SocialAccount =>
-    account({ id: 'rd_1', platform: 'REDDIT', ...overrides });
+  const reddit = (overrides: Partial<SocialAccount> = {}): SocialAccount => account({ id: 'rd_1', platform: 'REDDIT', ...overrides });
 
   const subreddits = [
     {
@@ -324,8 +320,7 @@ describe('accounts move', () => {
 });
 
 describe('accounts youtube-playlists', () => {
-  const youtube = (overrides: Partial<SocialAccount> = {}): SocialAccount =>
-    account({ id: 'yt_1', platform: 'YOUTUBE', ...overrides });
+  const youtube = (overrides: Partial<SocialAccount> = {}): SocialAccount => account({ id: 'yt_1', platform: 'YOUTUBE', ...overrides });
 
   const playlists = [
     { id: 'PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf', title: 'Tutorials', privacyStatus: 'public', itemCount: 12 },
@@ -382,8 +377,7 @@ describe('accounts youtube-playlists', () => {
 });
 
 describe('accounts wordpress-categories', () => {
-  const wordpress = (overrides: Partial<SocialAccount> = {}): SocialAccount =>
-    account({ id: 'wp_1', platform: 'WORDPRESS', ...overrides });
+  const wordpress = (overrides: Partial<SocialAccount> = {}): SocialAccount => account({ id: 'wp_1', platform: 'WORDPRESS', ...overrides });
 
   const categories = [
     { id: 12, name: 'News', parentId: 3 },
@@ -492,7 +486,7 @@ describe('accounts linkedin-organization', () => {
           code: 'linkedin_organization_lookup_unavailable',
           message: 'No LinkedIn account of this workspace could look up the page',
         },
-      }),
+      })
     );
 
     await expect(run(['linkedin-organization', 'devtestco'])).rejects.toMatchObject({
@@ -502,7 +496,7 @@ describe('accounts linkedin-organization', () => {
     });
 
     const invalid = withLinkedInOrganizationHint(
-      new ApiError({ status: 400, body: { code: 'linkedin_organization_query_invalid', message: 'Invalid' } }),
+      new ApiError({ status: 400, body: { code: 'linkedin_organization_query_invalid', message: 'Invalid' } })
     ) as InstanceType<typeof ApiError>;
     expect(invalid.hint).toMatch(/linkedin\.com\/company\/acme/);
   });
@@ -597,9 +591,7 @@ describe('account helpers', () => {
   });
 
   it('shows the platform reason ahead of the page id', () => {
-    expect(accountNote(page({ status: 'unauthorized', unauthorizedReason: 'Token expired' }))).toBe(
-      'Token expired',
-    );
+    expect(accountNote(page({ status: 'unauthorized', unauthorizedReason: 'Token expired' }))).toBe('Token expired');
     expect(accountNote(page())).toContain('page');
   });
 

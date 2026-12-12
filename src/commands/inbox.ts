@@ -118,10 +118,7 @@ export const normalizeInboxStatus = (value: string): InboxStatus => {
   return status as InboxStatus;
 };
 
-const collectStatus = (value: string, previous: InboxStatus[]): InboxStatus[] => [
-  ...previous,
-  normalizeInboxStatus(value),
-];
+const collectStatus = (value: string, previous: InboxStatus[]): InboxStatus[] => [...previous, normalizeInboxStatus(value)];
 
 const collectRating = (value: string, previous: number[]): number[] => {
   const rating = Number(value);
@@ -179,10 +176,7 @@ export function buildInboxListQuery(options: ListOptions): InboxListQuery {
     try {
       query.since = parseWhen(options.since).toISOString();
     } catch {
-      throw usageError(
-        `--since "${options.since}" is not a date.`,
-        'Use an ISO 8601 date such as 2026-11-01, or an offset such as -7d',
-      );
+      throw usageError(`--since "${options.since}" is not a date.`, 'Use an ISO 8601 date such as 2026-11-01, or an offset such as -7d');
     }
   }
   if (options.search !== undefined && options.search.trim() !== '') query.search = options.search.trim();
@@ -221,11 +215,10 @@ interface CollectedPage<T> {
 export async function collectInboxPages<T>(
   options: Pick<ListOptions, 'limit' | 'all' | 'quiet'>,
   query: InboxListQuery,
-  fetchPage: (query: InboxListQuery) => Promise<FetchedPage<T>>,
+  fetchPage: (query: InboxListQuery) => Promise<FetchedPage<T>>
 ): Promise<CollectedPage<T>> {
   if (!options.all) {
-    const limit =
-      options.limit === undefined ? INBOX_LIST_DEFAULT_LIMIT : validateLimit(options.limit, 1, INBOX_LIST_MAX_LIMIT);
+    const limit = options.limit === undefined ? INBOX_LIST_DEFAULT_LIMIT : validateLimit(options.limit, 1, INBOX_LIST_MAX_LIMIT);
     const page = await fetchPage({ ...query, limit });
     return { items: page.items, total: page.total, hasMore: page.hasMore, nextCursor: page.nextCursor, limit };
   }
@@ -398,9 +391,7 @@ async function runSummary(): Promise<void> {
   }
 
   const { unread } = summary;
-  print(
-    `Unread: ${unread.comments} comments · ${unread.mentions} mentions · ${unread.conversations} conversations · ${unread.reviews} reviews`,
-  );
+  print(`Unread: ${unread.comments} comments · ${unread.mentions} mentions · ${unread.conversations} conversations · ${unread.reviews} reviews`);
   if (summary.accounts.length === 0) {
     print();
     print('No connected account has an inbox.');
@@ -570,7 +561,7 @@ async function runConversationGet(id: string): Promise<void> {
       ['reply until', conversation.replyWindowEndsAt ? when(conversation.replyWindowEndsAt) : '—'],
       ['max length', String(conversation.maxMessageLength)],
     ],
-    '',
+    ''
   );
   print();
   if (thread.messages.length === 0) {
@@ -654,23 +645,14 @@ const withListFlags = (command: Command): Command =>
 
 const withText = (command: Command): Command => command.option('-t, --text <text>', 'the text; - reads it from stdin');
 
-const withStatusTarget = (command: Command): Command =>
-  command.option('--to <status>', `new status: ${INBOX_STATUSES.join(', ')}`);
+const withStatusTarget = (command: Command): Command => command.option('--to <status>', `new status: ${INBOX_STATUSES.join(', ')}`);
 
 export function registerInboxCommands(program: Command): void {
-  const inbox = program
-    .command('inbox')
-    .description('Comments, mentions, direct messages and Google reviews of the connected accounts');
+  const inbox = program.command('inbox').description('Comments, mentions, direct messages and Google reviews of the connected accounts');
 
-  inbox
-    .command('summary')
-    .description('Unread counts and which channels each account can use')
-    .action(inboxAction(runSummary));
+  inbox.command('summary').description('Unread counts and which channels each account can use').action(inboxAction(runSummary));
 
-  inbox
-    .command('refresh')
-    .description('Ask for an inbox sync now instead of waiting for the next one')
-    .action(inboxAction(runRefresh));
+  inbox.command('refresh').description('Ask for an inbox sync now instead of waiting for the next one').action(inboxAction(runRefresh));
 
   const comments = inbox.command('comments').alias('comment').description('Comments on the posts of the connected accounts');
 
@@ -685,9 +667,7 @@ export function registerInboxCommands(program: Command): void {
     .description('One comment with the comment it answers and its replies')
     .action(inboxAction(runCommentGet));
 
-  withText(comments.command('reply <id>').description('Reply to a comment from the account')).action(
-    inboxAction(runCommentReply),
-  );
+  withText(comments.command('reply <id>').description('Reply to a comment from the account')).action(inboxAction(runCommentReply));
 
   comments
     .command('hide <id>')
@@ -716,51 +696,35 @@ export function registerInboxCommands(program: Command): void {
     .action(
       inboxAction(async (id: string, _options: ConfirmOptions, command: Command) => {
         await runCommentDelete(id, command.optsWithGlobals() as ConfirmOptions);
-      }),
+      })
     );
 
   withStatusTarget(
-    comments.command('status <ids...>').description(`Set the status of up to ${INBOX_STATUS_MAX_IDS} comments; - reads ids from stdin`),
+    comments.command('status <ids...>').description(`Set the status of up to ${INBOX_STATUS_MAX_IDS} comments; - reads ids from stdin`)
   ).action(inboxAction(runCommentStatus));
 
   const mentions = inbox.command('mentions').alias('mention').description('Posts that mention the connected accounts');
 
-  withListFlags(mentions.command('list').alias('ls').description('List mentions, newest first')).action(
-    inboxAction(runMentionList),
-  );
+  withListFlags(mentions.command('list').alias('ls').description('List mentions, newest first')).action(inboxAction(runMentionList));
 
-  withText(mentions.command('reply <id>').description('Reply to a mention from the account')).action(
-    inboxAction(runMentionReply),
-  );
+  withText(mentions.command('reply <id>').description('Reply to a mention from the account')).action(inboxAction(runMentionReply));
 
   withStatusTarget(
-    mentions.command('status <ids...>').description(`Set the status of up to ${INBOX_STATUS_MAX_IDS} mentions; - reads ids from stdin`),
+    mentions.command('status <ids...>').description(`Set the status of up to ${INBOX_STATUS_MAX_IDS} mentions; - reads ids from stdin`)
   ).action(inboxAction(runMentionStatus));
 
-  const conversations = inbox
-    .command('conversations')
-    .alias('conversation')
-    .alias('dm')
-    .description('Direct message conversations');
+  const conversations = inbox.command('conversations').alias('conversation').alias('dm').description('Direct message conversations');
 
-  withListFlags(
-    conversations.command('list').alias('ls').description('List conversations, latest message first'),
-  ).action(inboxAction(runConversationList));
-
-  conversations
-    .command('get <id>')
-    .alias('view')
-    .description('One conversation with its messages')
-    .action(inboxAction(runConversationGet));
-
-  withText(conversations.command('send <id>').description('Send a message in a conversation')).action(
-    inboxAction(runConversationSend),
+  withListFlags(conversations.command('list').alias('ls').description('List conversations, latest message first')).action(
+    inboxAction(runConversationList)
   );
 
+  conversations.command('get <id>').alias('view').description('One conversation with its messages').action(inboxAction(runConversationGet));
+
+  withText(conversations.command('send <id>').description('Send a message in a conversation')).action(inboxAction(runConversationSend));
+
   withStatusTarget(
-    conversations
-      .command('status <ids...>')
-      .description(`Set the status of up to ${INBOX_STATUS_MAX_IDS} conversations; - reads ids from stdin`),
+    conversations.command('status <ids...>').description(`Set the status of up to ${INBOX_STATUS_MAX_IDS} conversations; - reads ids from stdin`)
   ).action(inboxAction(runConversationStatus));
 
   const reviews = inbox.command('reviews').alias('review').description('Google Business Profile reviews');
@@ -771,9 +735,7 @@ export function registerInboxCommands(program: Command): void {
     .option('--unreplied', 'only reviews without a reply')
     .action(inboxAction(runReviewList));
 
-  withText(
-    reviews.command('reply <id>').description('Reply to a review, replacing the reply already there'),
-  ).action(inboxAction(runReviewReply));
+  withText(reviews.command('reply <id>').description('Reply to a review, replacing the reply already there')).action(inboxAction(runReviewReply));
 
   reviews
     .command('delete-reply <id>')
@@ -781,10 +743,10 @@ export function registerInboxCommands(program: Command): void {
     .action(
       inboxAction(async (id: string, _options: ConfirmOptions, command: Command) => {
         await runReviewDeleteReply(id, command.optsWithGlobals() as ConfirmOptions);
-      }),
+      })
     );
 
   withStatusTarget(
-    reviews.command('status <ids...>').description(`Set the status of up to ${INBOX_STATUS_MAX_IDS} reviews; - reads ids from stdin`),
+    reviews.command('status <ids...>').description(`Set the status of up to ${INBOX_STATUS_MAX_IDS} reviews; - reads ids from stdin`)
   ).action(inboxAction(runReviewStatus));
 }

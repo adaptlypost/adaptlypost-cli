@@ -20,13 +20,7 @@ export const PLATFORM_TYPES = [
 ] as const satisfies readonly PlatformType[];
 export type PlatformType = Schemas['PlatformType'];
 
-export const CONTENT_TYPES = [
-  'TEXT',
-  'IMAGE',
-  'VIDEO',
-  'CAROUSEL',
-  'DOCUMENT',
-] as const satisfies readonly ContentType[];
+export const CONTENT_TYPES = ['TEXT', 'IMAGE', 'VIDEO', 'CAROUSEL', 'DOCUMENT'] as const satisfies readonly ContentType[];
 export type ContentType = Schemas['ContentType'];
 
 export const POST_STATUSES = [
@@ -53,15 +47,7 @@ export type PlatformPostStatus = Schemas['PlatformPostStatus'];
 export const RECURRENCE_FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'] as const satisfies readonly RecurrenceFrequency[];
 export type RecurrenceFrequency = Schemas['Recurrence']['frequency'];
 
-export const WEEKDAYS = [
-  'MONDAY',
-  'TUESDAY',
-  'WEDNESDAY',
-  'THURSDAY',
-  'FRIDAY',
-  'SATURDAY',
-  'SUNDAY',
-] as const satisfies readonly Weekday[];
+export const WEEKDAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const satisfies readonly Weekday[];
 export type Weekday = NonNullable<Schemas['Recurrence']['weekdays']>[number];
 
 export const RECURRING_POST_STATUSES = ['ACTIVE', 'PAUSED', 'ENDED'] as const satisfies readonly RecurringPostStatus[];
@@ -96,12 +82,7 @@ export const ANALYTICS_SORT_METRICS = [
 ] as const satisfies readonly AnalyticsSortMetric[];
 export type AnalyticsSortMetric = Schemas['AnalyticsSortMetric'];
 
-export const ANALYTICS_SYNC_JOB_STATUSES = [
-  'IDLE',
-  'QUEUED',
-  'SYNCING',
-  'FAILED',
-] as const satisfies readonly AnalyticsSyncJobStatus[];
+export const ANALYTICS_SYNC_JOB_STATUSES = ['IDLE', 'QUEUED', 'SYNCING', 'FAILED'] as const satisfies readonly AnalyticsSyncJobStatus[];
 export type AnalyticsSyncJobStatus = Schemas['AnalyticsSyncJobStatus'];
 
 export const SOCIAL_ACCOUNT_STATUSES = ['active', 'unauthorized'] as const satisfies readonly SocialAccountStatus[];
@@ -256,27 +237,13 @@ export const THUMBNAIL_KIND_BY_PLATFORM: Partial<Record<PlatformType, ThumbnailK
 export const YOUTUBE_POST_TYPES = ['VIDEO', 'SHORTS'] as const satisfies readonly YouTubePostType[];
 export type YouTubePostType = NonNullable<Schemas['YouTubePostConfig']['postType']>;
 
-export const YOUTUBE_PRIVACY_STATUSES = [
-  'public',
-  'private',
-  'unlisted',
-] as const satisfies readonly YouTubePrivacyStatus[];
+export const YOUTUBE_PRIVACY_STATUSES = ['public', 'private', 'unlisted'] as const satisfies readonly YouTubePrivacyStatus[];
 export type YouTubePrivacyStatus = NonNullable<Schemas['YouTubePostConfig']['privacyStatus']>;
 
 export const YOUTUBE_LICENSES = ['youtube', 'creativeCommon'] as const satisfies readonly YouTubeLicense[];
 export type YouTubeLicense = NonNullable<Schemas['YouTubePostConfig']['license']>;
 
-export const IMAGE_ASPECT_RATIOS = [
-  '1:1',
-  '16:9',
-  '9:16',
-  '3:2',
-  '2:3',
-  '4:5',
-  '5:4',
-  '21:9',
-  '9:21',
-] as const satisfies readonly ImageAspectRatio[];
+export const IMAGE_ASPECT_RATIOS = ['1:1', '16:9', '9:16', '3:2', '2:3', '4:5', '5:4', '21:9', '9:21'] as const satisfies readonly ImageAspectRatio[];
 export type ImageAspectRatio = Schemas['ImageAspectRatio'];
 
 export const IMAGE_MODELS = ['standard', 'premium'] as const satisfies readonly ImageModel[];
@@ -285,13 +252,7 @@ export type ImageModel = Schemas['ImageModel'];
 export const IMAGE_QUALITIES = ['LOW', 'MEDIUM', 'HIGH'] as const satisfies readonly ImageQuality[];
 export type ImageQuality = Schemas['ImageQuality'];
 
-export const IMAGE_JOB_STATUSES = [
-  'queued',
-  'processing',
-  'generating',
-  'completed',
-  'failed',
-] as const satisfies readonly ImageJobStatus[];
+export const IMAGE_JOB_STATUSES = ['queued', 'processing', 'generating', 'completed', 'failed'] as const satisfies readonly ImageJobStatus[];
 export type ImageJobStatus = Schemas['ImageJobStatus'];
 
 export const CAPTION_PLATFORMS = [
@@ -321,13 +282,7 @@ export const DEFAULT_WEBHOOK_EVENTS = [
 
 export const MANUAL_WEBHOOK_EVENTS = ['post.manual_due'] as const;
 
-export const INBOX_WEBHOOK_EVENTS = [
-  'comment.created',
-  'comment.replied',
-  'mention.created',
-  'message.received',
-  'review.created',
-] as const;
+export const INBOX_WEBHOOK_EVENTS = ['comment.created', 'comment.replied', 'mention.created', 'message.received', 'review.created'] as const;
 
 export type WebhookEvent = Schemas['WebhookEventName'];
 export const WEBHOOK_EVENTS = [
@@ -562,11 +517,7 @@ export type InboxStatus = Schemas['InboxStatus'];
 export const INBOX_STATUSES = ['UNREAD', 'READ', 'DONE'] as const satisfies readonly InboxStatus[];
 
 export type InboxChannelAccess = Schemas['InboxChannelAccess'];
-export const INBOX_CHANNEL_ACCESS = [
-  'AVAILABLE',
-  'RECONNECT_REQUIRED',
-  'UNSUPPORTED',
-] as const satisfies readonly InboxChannelAccess[];
+export const INBOX_CHANNEL_ACCESS = ['AVAILABLE', 'RECONNECT_REQUIRED', 'UNSUPPORTED'] as const satisfies readonly InboxChannelAccess[];
 
 export const INBOX_LIST_MAX_LIMIT = 100;
 export const INBOX_LIST_DEFAULT_LIMIT = 25;

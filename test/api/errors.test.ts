@@ -12,7 +12,7 @@ describe('toCliError', () => {
     const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
     const error = toCliError(
       new APITimeoutError('POST /social-posts timed out after 30000ms', { cause: new FetchFailure(URL_TRIED, timeout) }),
-      30_000,
+      30_000
     );
 
     expect(error).toBeInstanceOf(CliError);
@@ -39,7 +39,7 @@ describe('toCliError', () => {
         method: 'GET',
         path: '/social-posts/post_1',
       }),
-      30_000,
+      30_000
     );
 
     expect(error).toBeInstanceOf(ApiError);

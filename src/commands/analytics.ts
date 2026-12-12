@@ -103,10 +103,7 @@ const numbers = new Intl.NumberFormat('en-US');
 export const normalizeGranularity = (value: string): AnalyticsGranularity => {
   const granularity = value.trim().toUpperCase();
   if (!(ANALYTICS_GRANULARITIES as readonly string[]).includes(granularity)) {
-    throw usageError(
-      `Unknown granularity "${value}"`,
-      `valid values: ${ANALYTICS_GRANULARITIES.join(', ')}`,
-    );
+    throw usageError(`Unknown granularity "${value}"`, `valid values: ${ANALYTICS_GRANULARITIES.join(', ')}`);
   }
   return granularity as AnalyticsGranularity;
 };
@@ -114,10 +111,7 @@ export const normalizeGranularity = (value: string): AnalyticsGranularity => {
 export const normalizeSortMetric = (value: string): AnalyticsSortMetric => {
   const metric = value.trim().toUpperCase().replace(/-/g, '_');
   if (!(ANALYTICS_SORT_METRICS as readonly string[]).includes(metric)) {
-    throw usageError(
-      `Unknown sort metric "${value}"`,
-      `valid metrics: ${ANALYTICS_SORT_METRICS.join(', ')}`,
-    );
+    throw usageError(`Unknown sort metric "${value}"`, `valid metrics: ${ANALYTICS_SORT_METRICS.join(', ')}`);
   }
   return metric as AnalyticsSortMetric;
 };
@@ -126,23 +120,13 @@ const parseRangeDate = (value: string, flag: string): Date => {
   try {
     return parseWhen(value);
   } catch {
-    throw usageError(
-      `${flag} "${value}" is not a date`,
-      'use an ISO 8601 date such as 2026-08-19, or an offset such as -7d',
-    );
+    throw usageError(`${flag} "${value}" is not a date`, 'use an ISO 8601 date such as 2026-08-19, or an offset such as -7d');
   }
 };
 
-export const resolveDateRange = (
-  from: string | undefined,
-  to: string | undefined,
-  now: Date = new Date(),
-): DateRange => {
+export const resolveDateRange = (from: string | undefined, to: string | undefined, now: Date = new Date()): DateRange => {
   const end = to === undefined ? now : parseRangeDate(to, '--to');
-  const start =
-    from === undefined
-      ? new Date(end.getTime() - DEFAULT_RANGE_DAYS * DAY_MS)
-      : parseRangeDate(from, '--from');
+  const start = from === undefined ? new Date(end.getTime() - DEFAULT_RANGE_DAYS * DAY_MS) : parseRangeDate(from, '--from');
 
   if (start.getTime() > end.getTime()) {
     throw usageError('--to must not be earlier than --from');
@@ -158,9 +142,7 @@ export const assertBreakdownHasNoPlatformFilter = (platforms: readonly string[] 
 };
 
 export const sparkline = (values: readonly (number | null)[]): string => {
-  const present = values.filter(
-    (value): value is number => value !== null && Number.isFinite(value),
-  );
+  const present = values.filter((value): value is number => value !== null && Number.isFinite(value));
   if (present.length === 0) return '';
 
   const min = Math.min(...present);
@@ -178,9 +160,7 @@ export const sparkline = (values: readonly (number | null)[]): string => {
 };
 
 export const formatCount = (value: number | null | undefined, digits = 0): string =>
-  value === null || value === undefined || !Number.isFinite(value)
-    ? '—'
-    : numbers.format(Number(value.toFixed(digits)));
+  value === null || value === undefined || !Number.isFinite(value) ? '—' : numbers.format(Number(value.toFixed(digits)));
 
 export const formatRate = (value: number | null | undefined): string =>
   value === null || value === undefined || !Number.isFinite(value) ? '—' : `${value.toFixed(1)}%`;
@@ -207,9 +187,7 @@ const day = (iso: string): string => {
 };
 
 const rangeHeader = (range: DateRange, platforms: readonly PlatformType[] = []): string =>
-  `${day(range.from)} → ${day(range.to)} · ${
-    platforms.length > 0 ? platforms.join(', ') : 'all platforms'
-  }`;
+  `${day(range.from)} → ${day(range.to)} · ${platforms.length > 0 ? platforms.join(', ') : 'all platforms'}`;
 
 const platformsOf = (options: RangeOptions): PlatformType[] | undefined =>
   options.platform && options.platform.length > 0 ? options.platform : undefined;
@@ -242,8 +220,7 @@ const OVERVIEW_COLUMNS: Column<OverviewRow>[] = [
   {
     header: 'PREVIOUS',
     align: 'right',
-    value: (row) =>
-      row.rate ? formatRate(row.metric.previousValue) : formatCount(row.metric.previousValue),
+    value: (row) => (row.rate ? formatRate(row.metric.previousValue) : formatCount(row.metric.previousValue)),
   },
   { header: 'CHANGE', align: 'right', value: (row) => formatChange(row.metric, row.rate) },
 ];
@@ -251,7 +228,7 @@ const OVERVIEW_COLUMNS: Column<OverviewRow>[] = [
 const runOverview = async (options: RangeOptions): Promise<void> => {
   const range = resolveDateRange(options.from, options.to);
   const overview = await withProgress('Loading overview…', () =>
-    getAnalyticsOverview({ ...range, platforms: platformsOf(options), connectionIds: connectionIdsOf(options) }),
+    getAnalyticsOverview({ ...range, platforms: platformsOf(options), connectionIds: connectionIdsOf(options) })
   );
 
   if (isMachine()) {
@@ -273,7 +250,7 @@ const runOverview = async (options: RangeOptions): Promise<void> => {
       { label: 'Avg views / post', metric: overview.avgViewsPerPost, rate: false },
       { label: 'Engagement rate', metric: overview.engagementRate, rate: true },
     ],
-    OVERVIEW_COLUMNS,
+    OVERVIEW_COLUMNS
   );
 
   print();
@@ -303,10 +280,7 @@ const TIMESERIES_METRICS: TimeseriesMetric[] = [
   { key: 'engagementRate', header: 'ENG', label: 'engagement', rate: true, summary: 'latest' },
 ];
 
-export const summarizeSeries = (
-  series: readonly (number | null)[],
-  metric: Pick<TimeseriesMetric, 'rate' | 'summary'>,
-): string => {
+export const summarizeSeries = (series: readonly (number | null)[], metric: Pick<TimeseriesMetric, 'rate' | 'summary'>): string => {
   if (metric.summary === 'latest') {
     const latest = [...series].reverse().find((value) => value !== null) ?? null;
     return metric.rate ? formatRate(latest) : formatCount(latest);
@@ -319,8 +293,7 @@ const TIMESERIES_COLUMNS: Column<AnalyticsTimeseriesPoint>[] = [
   ...TIMESERIES_METRICS.map<Column<AnalyticsTimeseriesPoint>>((metric) => ({
     header: metric.header,
     align: 'right',
-    value: (point) =>
-      metric.rate ? formatRate(point[metric.key]) : formatCount(point[metric.key]),
+    value: (point) => (metric.rate ? formatRate(point[metric.key]) : formatCount(point[metric.key])),
   })),
 ];
 
@@ -332,7 +305,7 @@ const runTimeseries = async (options: TimeseriesOptions): Promise<void> => {
       granularity: options.granularity,
       platforms: platformsOf(options),
       connectionIds: connectionIdsOf(options),
-    }),
+    })
   );
 
   if (isMachine()) {
@@ -384,7 +357,7 @@ const runBreakdown = async (options: RangeOptions): Promise<void> => {
 
   const range = resolveDateRange(options.from, options.to);
   const { platforms } = await withProgress('Loading platform breakdown…', () =>
-    getPlatformBreakdown({ ...range, connectionIds: connectionIdsOf(options) }),
+    getPlatformBreakdown({ ...range, connectionIds: connectionIdsOf(options) })
   );
 
   if (isMachine()) {
@@ -431,9 +404,7 @@ const POSTS_COLUMNS: Column<PostAnalytics>[] = [
 
 const runPosts = async (options: PostsOptions): Promise<void> => {
   const range = resolveDateRange(options.from, options.to);
-  const limit = options.all
-    ? MAX_POSTS_LIMIT
-    : validateLimit(Number(options.limit ?? DEFAULT_POSTS_LIMIT), 1, MAX_POSTS_LIMIT);
+  const limit = options.all ? MAX_POSTS_LIMIT : validateLimit(Number(options.limit ?? DEFAULT_POSTS_LIMIT), 1, MAX_POSTS_LIMIT);
   const firstPage = options.all ? 1 : validateLimit(Number(options.page ?? 1), 1, 100_000, '--page');
   const platforms = platformsOf(options);
 
@@ -444,17 +415,15 @@ const runPosts = async (options: PostsOptions): Promise<void> => {
   let requests = 0;
 
   do {
-    const response = await withProgress(
-      requests === 0 ? 'Loading post analytics…' : `Loading post analytics (page ${page})…`,
-      () =>
-        listPostAnalytics({
-          ...range,
-          platforms,
-          connectionIds: connectionIdsOf(options),
-          sortBy: options.sortBy,
-          page,
-          limit,
-        }),
+    const response = await withProgress(requests === 0 ? 'Loading post analytics…' : `Loading post analytics (page ${page})…`, () =>
+      listPostAnalytics({
+        ...range,
+        platforms,
+        connectionIds: connectionIdsOf(options),
+        sortBy: options.sortBy,
+        page,
+        limit,
+      })
     );
 
     collected.push(...response.posts);
@@ -507,7 +476,7 @@ const runTop = async (options: TopOptions): Promise<void> => {
       connectionIds: connectionIdsOf(options),
       sortBy: options.sortBy,
       limit,
-    }),
+    })
   );
 
   if (isMachine()) {
@@ -548,7 +517,7 @@ const runDiscovered = async (options: DiscoveredOptions): Promise<void> => {
   const range = resolveDateRange(options.from, options.to);
   const limit = validateLimit(Number(options.limit ?? DEFAULT_DISCOVERED_LIMIT), 1, MAX_DISCOVERED_LIMIT);
   const { posts } = await withProgress('Loading discovered posts…', () =>
-    listDiscoveredPosts({ ...range, platforms: platformsOf(options), connectionIds: connectionIdsOf(options), limit }),
+    listDiscoveredPosts({ ...range, platforms: platformsOf(options), connectionIds: connectionIdsOf(options), limit })
   );
 
   if (isMachine()) {
@@ -581,10 +550,7 @@ const SYNC_COLUMNS: Column<AnalyticsSyncStatus['platforms'][number]>[] = [
   { header: 'DISCOVERY', value: (row) => relative(row.lastDiscoveryAt) },
   {
     header: 'NOTE',
-    value: (row) =>
-      row.needsAnalyticsReconnect
-        ? 'reconnect to grant analytics scopes'
-        : (row.lastErrorMessage ?? '—'),
+    value: (row) => (row.needsAnalyticsReconnect ? 'reconnect to grant analytics scopes' : (row.lastErrorMessage ?? '—')),
   },
 ];
 
@@ -594,12 +560,9 @@ const renderSyncStatus = (status: AnalyticsSyncStatus): void => {
       ['workspace', status.accountGroupId],
       ['syncing', status.syncInProgress ? 'yes' : 'no'],
       ['last sync', relative(status.lastSyncedAt)],
-      [
-        'history',
-        status.historyHorizonAt === null ? '—' : `back to ${day(status.historyHorizonAt)}`,
-      ],
+      ['history', status.historyHorizonAt === null ? '—' : `back to ${day(status.historyHorizonAt)}`],
     ],
-    '',
+    ''
   );
 
   if (status.platforms.length === 0) {
@@ -645,11 +608,7 @@ const waitForSync = async (): Promise<AnalyticsSyncStatus> => {
       if (!status.syncInProgress) return status;
 
       if (Date.now() - startedAt >= SYNC_POLL_TIMEOUT_MS) {
-        throw networkError(
-          'Timed out after 15m waiting for the sync to finish',
-          undefined,
-          'check it later: adaptlypost analytics sync-status',
-        );
+        throw networkError('Timed out after 15m waiting for the sync to finish', undefined, 'check it later: adaptlypost analytics sync-status');
       }
 
       progress?.update(`Syncing… ${formatDuration(Date.now() - startedAt)}`);
@@ -674,8 +633,8 @@ const runSync = async (options: SyncOptions): Promise<void> => {
       yellow(
         cooldown !== null && cooldown > 0
           ? `! Not queued. A sync ran recently; try again in ${formatDuration(cooldown * 1000)}.`
-          : `! Not queued. ${result.message}`,
-      ),
+          : `! Not queued. ${result.message}`
+      )
     );
     return;
   }
@@ -711,12 +670,7 @@ const withRange = (command: Command): Command =>
 const collectAccount = (value: string, previous: string[]): string[] => [...previous, value];
 
 const withAccounts = (command: Command): Command =>
-  command.option(
-    '--account <id>',
-    'limit to an account by the id from accounts list, repeatable',
-    collectAccount,
-    [] as string[],
-  );
+  command.option('--account <id>', 'limit to an account by the id from accounts list, repeatable', collectAccount, [] as string[]);
 
 const withPlatforms = (command: Command): Command =>
   withAccounts(
@@ -724,8 +678,8 @@ const withPlatforms = (command: Command): Command =>
       '--platform <platform>',
       'limit to a platform, repeatable. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics',
       collectPlatform,
-      [] as PlatformType[],
-    ),
+      [] as PlatformType[]
+    )
   );
 
 export const registerAnalyticsCommands = (program: Command): void => {
@@ -734,50 +688,34 @@ export const registerAnalyticsCommands = (program: Command): void => {
     .description(
       'social analytics for the workspace: Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, ' +
         'YouTube, X and Google Business Profile (location impressions only, no per-post numbers). ' +
-        'Mastodon, Telegram, Tumblr and WordPress have no analytics',
+        'Mastodon, Telegram, Tumblr and WordPress have no analytics'
     );
 
-  withPlatforms(
-    withRange(
-      analytics.command('overview').description('aggregate metrics with period-on-period change'),
-    ),
-  ).action(async (options: RangeOptions) => {
-    await runOverview(options);
-  });
+  withPlatforms(withRange(analytics.command('overview').description('aggregate metrics with period-on-period change'))).action(
+    async (options: RangeOptions) => {
+      await runOverview(options);
+    }
+  );
 
-  withPlatforms(
-    withRange(
-      analytics.command('timeseries').description('metrics over time, with a sparkline per metric'),
-    ),
-  )
+  withPlatforms(withRange(analytics.command('timeseries').description('metrics over time, with a sparkline per metric')))
     .option(
       '--granularity <granularity>',
       `bucket size: ${ANALYTICS_GRANULARITIES.join(', ')}`,
       normalizeGranularity,
-      'DAILY' as AnalyticsGranularity,
+      'DAILY' as AnalyticsGranularity
     )
     .action(async (options: TimeseriesOptions) => {
       await runTimeseries(options);
     });
 
   withPlatforms(
-    withRange(
-      analytics
-        .command('breakdown')
-        .alias('platforms')
-        .description('per-platform breakdown; the API ignores platform filters here'),
-    ),
+    withRange(analytics.command('breakdown').alias('platforms').description('per-platform breakdown; the API ignores platform filters here'))
   ).action(async (options: RangeOptions) => {
     await runBreakdown(options);
   });
 
   withPlatforms(withRange(analytics.command('posts').description('per-post analytics')))
-    .option(
-      '--sort-by <metric>',
-      `sort metric: ${ANALYTICS_SORT_METRICS.join(', ')}`,
-      normalizeSortMetric,
-      'PUBLISHED_AT' as AnalyticsSortMetric,
-    )
+    .option('--sort-by <metric>', `sort metric: ${ANALYTICS_SORT_METRICS.join(', ')}`, normalizeSortMetric, 'PUBLISHED_AT' as AnalyticsSortMetric)
     .option('--page <n>', '1-based page number', String(1))
     .option('--limit <n>', 'rows per page, 1..100', String(DEFAULT_POSTS_LIMIT))
     .option('--all', `page through every result, up to ${MAX_POST_PAGES} requests`)
@@ -785,26 +723,15 @@ export const registerAnalyticsCommands = (program: Command): void => {
       await runPosts(options);
     });
 
-  withPlatforms(
-    withRange(analytics.command('top').description('best-performing posts in the window by one metric')),
-  )
-    .option(
-      '--sort-by <metric>',
-      `sort metric: ${ANALYTICS_SORT_METRICS.join(', ')}`,
-      normalizeSortMetric,
-      'VIEWS' as AnalyticsSortMetric,
-    )
+  withPlatforms(withRange(analytics.command('top').description('best-performing posts in the window by one metric')))
+    .option('--sort-by <metric>', `sort metric: ${ANALYTICS_SORT_METRICS.join(', ')}`, normalizeSortMetric, 'VIEWS' as AnalyticsSortMetric)
     .option('--limit <n>', `posts to return, 1..${MAX_TOP_LIMIT}`, String(DEFAULT_TOP_LIMIT))
     .action(async (options: TopOptions) => {
       await runTop(options);
     });
 
   withPlatforms(
-    withRange(
-      analytics
-        .command('discovered')
-        .description('posts found on the connected accounts that were not published through AdaptlyPost'),
-    ),
+    withRange(analytics.command('discovered').description('posts found on the connected accounts that were not published through AdaptlyPost'))
   )
     .option('--limit <n>', `posts to return, 1..${MAX_DISCOVERED_LIMIT}`, String(DEFAULT_DISCOVERED_LIMIT))
     .action(async (options: DiscoveredOptions) => {

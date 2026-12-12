@@ -3,14 +3,7 @@ import { AdaptlyPost, type RequestOptions } from '@adaptlypost/sdk';
 import { dim } from '../core/color.js';
 import { PRODUCT, getGlobalOptions, isDebugEnabled, resolveLanguage, resolveProfile } from '../core/config.js';
 import { redactToken } from '../core/credentials.js';
-import {
-  DEFAULT_TIMEOUT_MS,
-  MAX_ATTEMPTS,
-  RATE_LIMIT_WARN_THRESHOLD,
-  httpConfig,
-  type HttpConfig,
-  type RateLimitSnapshot,
-} from '../core/http.js';
+import { DEFAULT_TIMEOUT_MS, MAX_ATTEMPTS, RATE_LIMIT_WARN_THRESHOLD, httpConfig, type HttpConfig, type RateLimitSnapshot } from '../core/http.js';
 import { isQuiet } from '../core/output.js';
 import { userAgent } from '../core/version.js';
 import { FetchFailure, toCliError } from './errors.js';
@@ -131,10 +124,7 @@ function currentClient(): AdaptlyPost {
   return client;
 }
 
-export async function callApi<T>(
-  run: (api: AdaptlyPost, options: RequestOptions) => Promise<T>,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
-): Promise<T> {
+export async function callApi<T>(run: (api: AdaptlyPost, options: RequestOptions) => Promise<T>, timeoutMs: number = DEFAULT_TIMEOUT_MS): Promise<T> {
   try {
     return await run(currentClient(), { timeoutMs });
   } catch (error) {

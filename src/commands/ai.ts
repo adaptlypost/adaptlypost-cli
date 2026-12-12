@@ -86,12 +86,7 @@ interface ImageOptions extends ImageWaitOptions {
   session?: string;
 }
 
-const pickEnum = <T extends string>(
-  value: string,
-  allowed: readonly T[],
-  label: string,
-  normalize: (raw: string) => string,
-): T => {
+const pickEnum = <T extends string>(value: string, allowed: readonly T[], label: string, normalize: (raw: string) => string): T => {
   const candidate = normalize(value.trim());
   if (!(allowed as readonly string[]).includes(candidate)) {
     throw usageError(`Unknown ${label} "${value}".`, `Expected one of: ${allowed.join(', ')}`);
@@ -105,17 +100,13 @@ export const normalizeCaptionPlatform = (value: string): CaptionPlatform =>
 export const normalizeAspectRatio = (value: string): ImageAspectRatio =>
   pickEnum(value, IMAGE_ASPECT_RATIOS, 'aspect ratio', (raw) => raw.replace(/x/i, ':'));
 
-export const normalizeImageModel = (value: string): ImageModel =>
-  pickEnum(value, IMAGE_MODELS, 'model', (raw) => raw.toLowerCase());
+export const normalizeImageModel = (value: string): ImageModel => pickEnum(value, IMAGE_MODELS, 'model', (raw) => raw.toLowerCase());
 
-export const normalizeImageQuality = (value: string): ImageQuality =>
-  pickEnum(value, IMAGE_QUALITIES, 'quality', (raw) => raw.toUpperCase());
+export const normalizeImageQuality = (value: string): ImageQuality => pickEnum(value, IMAGE_QUALITIES, 'quality', (raw) => raw.toUpperCase());
 
-const isTruthy = (value: string | undefined): boolean =>
-  value !== undefined && value !== '' && value !== '0' && value.toLowerCase() !== 'false';
+const isTruthy = (value: string | undefined): boolean => value !== undefined && value !== '' && value !== '0' && value.toLowerCase() !== 'false';
 
-const wantsJson = (options: GlobalOptions): boolean =>
-  options.json === true || isTruthy(process.env[envVar('JSON')]);
+const wantsJson = (options: GlobalOptions): boolean => options.json === true || isTruthy(process.env[envVar('JSON')]);
 
 async function readText(value: string, flag: string, maxLength: number): Promise<string> {
   const text = (value === '-' ? await readStdin() : value).trim();
@@ -158,7 +149,7 @@ async function runCaption(options: CaptionOptions): Promise<void> {
           const originalText = await readText(options.refine as string, '--refine', 10_000);
           const partialText = options.partial === undefined ? undefined : options.partial;
           return withProgress('Rewriting caption…', options.quiet, () =>
-            refineCaption({ prompt, platform, originalText, ...(partialText ? { partialText } : {}) }),
+            refineCaption({ prompt, platform, originalText, ...(partialText ? { partialText } : {}) })
           );
         })();
 
@@ -217,7 +208,7 @@ export async function waitForImage(jobId: string, timeoutMs: number, quiet?: boo
         throw networkError(
           `Timed out after ${formatDuration(timeoutMs)} with the image still ${job.status}.`,
           undefined,
-          `Check it later: ${PRODUCT.binName} ai image get ${jobId} --wait`,
+          `Check it later: ${PRODUCT.binName} ai image get ${jobId} --wait`
         );
       }
 
@@ -245,7 +236,11 @@ async function downloadImage(job: ImageJob, output: string): Promise<string> {
   }
 
   let path = resolvePath(output);
-  const isDirectory = output.endsWith('/') || (await stat(path).then((info) => info.isDirectory()).catch(() => false));
+  const isDirectory =
+    output.endsWith('/') ||
+    (await stat(path)
+      .then((info) => info.isDirectory())
+      .catch(() => false));
   if (isDirectory) {
     const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? '';
     const extension = EXTENSION_BY_TYPE[type] ?? (extname(new URL(imageUrl).pathname) || '.png');
@@ -280,11 +275,7 @@ async function finishImage(job: ImageJob, options: ImageWaitOptions): Promise<vo
   }
 
   success(`Image ready  ${formatId(job.jobId)}`);
-  printKeyValues([
-    ['url', job.imageUrl ?? '—'],
-    ...(savedTo ? [['saved', savedTo] as [string, string]] : []),
-    ['session', job.sessionId],
-  ]);
+  printKeyValues([['url', job.imageUrl ?? '—'], ...(savedTo ? [['saved', savedTo] as [string, string]] : []), ['session', job.sessionId]]);
 }
 
 async function runImage(options: ImageOptions): Promise<void> {
@@ -324,10 +315,7 @@ async function runImage(options: ImageOptions): Promise<void> {
 
 async function runImageGet(jobId: string, options: ImageWaitOptions): Promise<void> {
   const timeoutMs = timeoutOf(options.timeout);
-  const job =
-    options.wait || options.output !== undefined
-      ? await waitForImage(jobId, timeoutMs, options.quiet)
-      : await getImageJob(jobId);
+  const job = options.wait || options.output !== undefined ? await waitForImage(jobId, timeoutMs, options.quiet) : await getImageJob(jobId);
 
   if (TERMINAL_IMAGE_STATUSES.has(job.status)) {
     await finishImage(job, options);
@@ -345,7 +333,7 @@ async function runImageGet(jobId: string, options: ImageWaitOptions): Promise<vo
       ['session', job.sessionId],
       ['status', job.status],
     ],
-    '',
+    ''
   );
   hint(`Still ${job.status}. Wait for it with: ${PRODUCT.binName} ai image get ${job.jobId} --wait`);
 }
@@ -367,7 +355,7 @@ const rowsOf = (sessions: ImageSession[]): ImageListRow[] =>
   sessions.flatMap((session) =>
     session.images.length === 0
       ? [{ session, createdAt: session.updatedAt }]
-      : session.images.map((image) => ({ session, imageUrl: image.imageUrl, createdAt: image.createdAt })),
+      : session.images.map((image) => ({ session, imageUrl: image.imageUrl, createdAt: image.createdAt }))
   );
 
 async function runImageList(options: ImageListOptions): Promise<void> {
@@ -456,9 +444,9 @@ export function registerAiCommands(program: Command): void {
         '--reference <path|url>',
         `Reference image to steer the result, repeatable, up to ${MAX_REFERENCE_IMAGES}. Local files are uploaded first`,
         collect,
-        [],
+        []
       )
-      .option('--session <id>', 'Session id from an earlier image, to keep related images together'),
+      .option('--session <id>', 'Session id from an earlier image, to keep related images together')
   ).action(async (_options: ImageOptions, command: Command) => {
     await runImage(command.optsWithGlobals() as ImageOptions);
   });
@@ -477,6 +465,6 @@ export function registerAiCommands(program: Command): void {
   withWaitOptions(image.command('get <jobId>').description('Read an image job, optionally waiting for it')).action(
     async (jobId: string, _options: ImageWaitOptions, command: Command) => {
       await runImageGet(jobId, { ...command.optsWithGlobals(), ...command.opts() } as ImageWaitOptions);
-    },
+    }
   );
 }

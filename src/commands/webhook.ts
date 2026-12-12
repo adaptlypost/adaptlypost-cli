@@ -1,20 +1,7 @@
 import type { Command } from 'commander';
 
-import {
-  createWebhook,
-  deleteWebhook,
-  getWebhook,
-  listWebhooks,
-  testWebhook,
-  updateWebhook,
-} from '../api/client.js';
-import {
-  DEFAULT_WEBHOOK_EVENTS,
-  WEBHOOK_EVENTS,
-  type UpdateWebhookRequest,
-  type Webhook,
-  type WebhookEvent,
-} from '../api/types.js';
+import { createWebhook, deleteWebhook, getWebhook, listWebhooks, testWebhook, updateWebhook } from '../api/client.js';
+import { DEFAULT_WEBHOOK_EVENTS, WEBHOOK_EVENTS, type UpdateWebhookRequest, type Webhook, type WebhookEvent } from '../api/types.js';
 import {
   CliError,
   ExitCode,
@@ -201,10 +188,9 @@ async function runUpdate(id: string, options: UpdateOptions): Promise<void> {
 async function runDelete(id: string, options: GlobalOptions): Promise<void> {
   if (!options.yes) {
     const webhook = await getWebhook(id);
-    const proceed = await promptConfirm(
-      `Delete webhook ${formatId(webhook.id)} (${webhook.url})? Deliveries to it stop at once.`,
-      { assumeYes: false },
-    );
+    const proceed = await promptConfirm(`Delete webhook ${formatId(webhook.id)} (${webhook.url})? Deliveries to it stop at once.`, {
+      assumeYes: false,
+    });
     if (!proceed) {
       throw new CliError('Cancelled.', { exitCode: ExitCode.CANCELLED });
     }
@@ -240,10 +226,7 @@ async function runTest(id: string): Promise<void> {
 }
 
 export function registerWebhookCommands(program: Command): void {
-  const webhook = program
-    .command('webhook')
-    .alias('webhooks')
-    .description('Webhooks that receive post, account, image and inbox events');
+  const webhook = program.command('webhook').alias('webhooks').description('Webhooks that receive post, account, image and inbox events');
 
   webhook
     .command('create')
@@ -253,7 +236,7 @@ export function registerWebhookCommands(program: Command): void {
       '--event <name>',
       'event to receive, repeatable. Without it the webhook gets the default set, which has no inbox events',
       collect,
-      [] as string[],
+      [] as string[]
     )
     .action(async (options: CreateOptions) => {
       await runCreate(options);

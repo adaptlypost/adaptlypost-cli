@@ -21,14 +21,12 @@ const buildProgram = (): Command => {
   return program;
 };
 
-const analyticsCommand = (program: Command): Command =>
-  program.commands.find((command) => command.name() === 'analytics') as Command;
+const analyticsCommand = (program: Command): Command => program.commands.find((command) => command.name() === 'analytics') as Command;
 
 const subcommand = (program: Command, name: string): Command =>
   analyticsCommand(program).commands.find((command) => command.name() === name) as Command;
 
-const optionNames = (command: Command): string[] =>
-  command.options.map((option) => option.long ?? option.short ?? '');
+const optionNames = (command: Command): string[] => command.options.map((option) => option.long ?? option.short ?? '');
 
 describe('registerAnalyticsCommands', () => {
   it('registers the analytics noun with its verbs', () => {
@@ -57,18 +55,14 @@ describe('registerAnalyticsCommands', () => {
     const program = buildProgram();
 
     for (const name of ['overview', 'timeseries', 'breakdown', 'posts', 'top', 'discovered']) {
-      expect(optionNames(subcommand(program, name))).toEqual(
-        expect.arrayContaining(['--from', '--to', '--platform', '--account']),
-      );
+      expect(optionNames(subcommand(program, name))).toEqual(expect.arrayContaining(['--from', '--to', '--platform', '--account']));
     }
   });
 
   it('gives posts its sorting and paging flags', () => {
     const program = buildProgram();
 
-    expect(optionNames(subcommand(program, 'posts'))).toEqual(
-      expect.arrayContaining(['--sort-by', '--page', '--limit', '--all']),
-    );
+    expect(optionNames(subcommand(program, 'posts'))).toEqual(expect.arrayContaining(['--sort-by', '--page', '--limit', '--all']));
   });
 
   it('gives top a sort and a limit, and discovered a limit', () => {
@@ -113,9 +107,7 @@ describe('resolveDateRange', () => {
   });
 
   it('counts 30 days back from --to when only --to is given', () => {
-    expect(resolveDateRange(undefined, '2026-03-31T00:00:00.000Z', now).from).toBe(
-      '2026-03-01T00:00:00.000Z',
-    );
+    expect(resolveDateRange(undefined, '2026-03-31T00:00:00.000Z', now).from).toBe('2026-03-01T00:00:00.000Z');
   });
 
   it('rejects a date it cannot parse', () => {
@@ -123,9 +115,7 @@ describe('resolveDateRange', () => {
   });
 
   it('rejects a window that ends before it starts', () => {
-    expect(() => resolveDateRange('2026-09-01', '2026-08-01', now)).toThrow(
-      /must not be earlier/,
-    );
+    expect(() => resolveDateRange('2026-09-01', '2026-08-01', now)).toThrow(/must not be earlier/);
   });
 });
 
@@ -155,9 +145,7 @@ describe('assertBreakdownHasNoPlatformFilter', () => {
   });
 
   it('refuses a filter the API would strip', () => {
-    expect(() => assertBreakdownHasNoPlatformFilter(['TWITTER'])).toThrow(
-      'platform-breakdown does not support --platform; the API ignores it.',
-    );
+    expect(() => assertBreakdownHasNoPlatformFilter(['TWITTER'])).toThrow('platform-breakdown does not support --platform; the API ignores it.');
   });
 });
 
@@ -210,12 +198,8 @@ describe('metric formatting', () => {
   });
 
   it('prints a percentage change for count metrics', () => {
-    expect(formatChange({ value: 120, previousValue: 100, deltaPercent: 21 }, false)).toBe(
-      '+21.0%',
-    );
-    expect(formatChange({ value: 80, previousValue: 100, deltaPercent: -20 }, false)).toBe(
-      '-20.0%',
-    );
+    expect(formatChange({ value: 120, previousValue: 100, deltaPercent: 21 }, false)).toBe('+21.0%');
+    expect(formatChange({ value: 80, previousValue: 100, deltaPercent: -20 }, false)).toBe('-20.0%');
   });
 
   it('prints percentage points for rate metrics', () => {

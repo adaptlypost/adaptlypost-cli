@@ -73,14 +73,21 @@ describe('connect create', () => {
     });
 
     await run([
-      'connect', 'create',
-      '--name', 'Acme onboarding',
+      'connect',
+      'create',
+      '--name',
+      'Acme onboarding',
       '--private',
-      '--platform', 'instagram',
-      '--platform', 'TIKTOK',
-      '--max-accounts', '3',
-      '--expires', '2026-11-30 18:00',
-      '--timezone', 'Europe/Warsaw',
+      '--platform',
+      'instagram',
+      '--platform',
+      'TIKTOK',
+      '--max-accounts',
+      '3',
+      '--expires',
+      '2026-11-30 18:00',
+      '--timezone',
+      'Europe/Warsaw',
     ]);
 
     expect(client.createConnectLink).toHaveBeenCalledWith({
@@ -126,11 +133,7 @@ describe('connect create', () => {
     };
     vi.mocked(client.createConnectLink).mockResolvedValue(link);
 
-    await run([
-      'connect', 'create',
-      '--platform', 'instagram',
-      '--return-url', 'https://app.example.com/connected?client=42',
-    ]);
+    await run(['connect', 'create', '--platform', 'instagram', '--return-url', 'https://app.example.com/connected?client=42']);
 
     expect(client.createConnectLink).toHaveBeenCalledWith({
       allowedPlatforms: ['INSTAGRAM'],

@@ -26,8 +26,7 @@ interface RemoveOptions extends GlobalOptions {
   organization?: boolean;
 }
 
-export const memberName = (member: WorkspaceMember): string =>
-  [member.firstName, member.lastName].filter((part) => part && part.trim()).join(' ');
+export const memberName = (member: WorkspaceMember): string => [member.firstName, member.lastName].filter((part) => part && part.trim()).join(' ');
 
 async function runList(): Promise<void> {
   const { members } = await listMembers();
@@ -85,10 +84,7 @@ async function runRemove(userId: string, options: RemoveOptions): Promise<void> 
 }
 
 export function registerMemberCommands(program: Command): void {
-  const member = program
-    .command('member')
-    .alias('members')
-    .description('People in this workspace and the organization');
+  const member = program.command('member').alias('members').description('People in this workspace and the organization');
 
   member
     .command('list')
@@ -102,10 +98,7 @@ export function registerMemberCommands(program: Command): void {
     .command('remove <userId>')
     .alias('rm')
     .description('Remove someone from this workspace, or with --organization from the whole organization')
-    .option(
-      '--organization',
-      'remove them from the organization and every workspace in it. Needs a key created by an organization owner or admin',
-    )
+    .option('--organization', 'remove them from the organization and every workspace in it. Needs a key created by an organization owner or admin')
     .action(async (userId: string, _options: RemoveOptions, command: Command) => {
       await runRemove(userId, command.optsWithGlobals() as RemoveOptions);
     });

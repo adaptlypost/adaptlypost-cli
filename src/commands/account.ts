@@ -66,10 +66,7 @@ export interface AccountListOptions {
 export const normalizePlatform = (value: string): PlatformType => {
   const platform = value.trim().toUpperCase();
   if (!(PLATFORM_TYPES as readonly string[]).includes(platform)) {
-    throw usageError(
-      `Unknown platform "${value}"`,
-      `valid platforms: ${PLATFORM_TYPES.join(', ')}`,
-    );
+    throw usageError(`Unknown platform "${value}"`, `valid platforms: ${PLATFORM_TYPES.join(', ')}`);
   }
   return platform as PlatformType;
 };
@@ -77,21 +74,14 @@ export const normalizePlatform = (value: string): PlatformType => {
 export const normalizeAccountStatus = (value: string): SocialAccountStatus => {
   const status = value.trim().toLowerCase();
   if (!(SOCIAL_ACCOUNT_STATUSES as readonly string[]).includes(status)) {
-    throw usageError(
-      `Unknown status "${value}"`,
-      `valid statuses: ${SOCIAL_ACCOUNT_STATUSES.join(', ')}`,
-    );
+    throw usageError(`Unknown status "${value}"`, `valid statuses: ${SOCIAL_ACCOUNT_STATUSES.join(', ')}`);
   }
   return status as SocialAccountStatus;
 };
 
-export const collectPlatform = (value: string, previous: PlatformType[] = []): PlatformType[] => [
-  ...previous,
-  normalizePlatform(value),
-];
+export const collectPlatform = (value: string, previous: PlatformType[] = []): PlatformType[] => [...previous, normalizePlatform(value)];
 
-export const needsReauthorisation = (account: SocialAccount): boolean =>
-  account.status === 'unauthorized';
+export const needsReauthorisation = (account: SocialAccount): boolean => account.status === 'unauthorized';
 
 export const accountHandle = (account: SocialAccount): string => {
   if (!account.username) return '—';
@@ -106,10 +96,7 @@ export const accountNote = (account: SocialAccount): string => {
   return '—';
 };
 
-export const filterAccounts = (
-  accounts: readonly SocialAccount[],
-  filters: AccountListOptions,
-): SocialAccount[] =>
+export const filterAccounts = (accounts: readonly SocialAccount[], filters: AccountListOptions): SocialAccount[] =>
   accounts.filter((account) => {
     if (filters.platform && filters.platform.length > 0 && !filters.platform.includes(account.platform)) {
       return false;
@@ -118,10 +105,7 @@ export const filterAccounts = (
     return true;
   });
 
-export const findAccount = (
-  accounts: readonly SocialAccount[],
-  id: string,
-): SocialAccount | undefined =>
+export const findAccount = (accounts: readonly SocialAccount[], id: string): SocialAccount | undefined =>
   accounts.find((account) => account.id === id || account.pageId === id);
 
 const fetchAccounts = async (label: string): Promise<SocialAccount[]> => {
@@ -135,12 +119,12 @@ const fetchAccounts = async (label: string): Promise<SocialAccount[]> => {
 };
 
 export const normalizeAudioType = (value: string): InstagramAudioType => {
-  const audioType = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const audioType = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
   if (!(INSTAGRAM_AUDIO_TYPES as readonly string[]).includes(audioType)) {
-    throw usageError(
-      `Unknown audio type "${value}"`,
-      `valid types: ${INSTAGRAM_AUDIO_TYPES.join(', ')}`,
-    );
+    throw usageError(`Unknown audio type "${value}"`, `valid types: ${INSTAGRAM_AUDIO_TYPES.join(', ')}`);
   }
   return audioType as InstagramAudioType;
 };
@@ -164,8 +148,7 @@ const LIST_COLUMNS: Column<SocialAccount>[] = [
   { header: 'HANDLE', value: (account) => accountHandle(account) },
   {
     header: 'STATUS',
-    value: (account) =>
-      needsReauthorisation(account) ? yellow(`! ${account.status}`) : account.status,
+    value: (account) => (needsReauthorisation(account) ? yellow(`! ${account.status}`) : account.status),
   },
   { header: 'NOTE', value: (account) => accountNote(account) },
 ];
@@ -190,11 +173,7 @@ const runList = async (options: AccountListOptions): Promise<void> => {
   const noun = accounts.length === 1 ? 'account' : 'accounts';
 
   print();
-  print(
-    broken.length > 0
-      ? `${accounts.length} ${noun} · ${broken.length} needs reconnecting`
-      : `${accounts.length} ${noun}`,
-  );
+  print(broken.length > 0 ? `${accounts.length} ${noun} · ${broken.length} needs reconnecting` : `${accounts.length} ${noun}`);
 
   if (broken.length > 0) {
     hint('reconnect: adaptlypost open accounts');
@@ -205,10 +184,7 @@ const runView = async (id: string): Promise<void> => {
   const account = findAccount(await fetchAccounts('Loading account…'), id);
 
   if (!account) {
-    throw notFoundError(
-      `No account with id "${id}" in this workspace`,
-      'list them with: adaptlypost accounts list',
-    );
+    throw notFoundError(`No account with id "${id}" in this workspace`, 'list them with: adaptlypost accounts list');
   }
 
   if (isMachine()) {
@@ -228,10 +204,7 @@ const runView = async (id: string): Promise<void> => {
 
   if (account.pageId) entries.push(['page', account.pageId]);
   if (account.platform === 'INSTAGRAM' && account.supportsInstagramAudio !== undefined) {
-    entries.push([
-      'reel audio',
-      account.supportsInstagramAudio ? 'yes' : 'no, reconnect the account through Facebook to add audio',
-    ]);
+    entries.push(['reel audio', account.supportsInstagramAudio ? 'yes' : 'no, reconnect the account through Facebook to add audio']);
   }
   if (account.unauthorizedReason) entries.push(['reason', account.unauthorizedReason]);
   if (account.avatarUrl) entries.push(['avatar', account.avatarUrl]);
@@ -249,17 +222,11 @@ const runCheck = async (id: string): Promise<void> => {
   const account = findAccount(await fetchAccounts('Loading account…'), id);
 
   if (!account) {
-    throw notFoundError(
-      `No account with id "${id}" in this workspace`,
-      'list them with: adaptlypost accounts list',
-    );
+    throw notFoundError(`No account with id "${id}" in this workspace`, 'list them with: adaptlypost accounts list');
   }
 
   if (account.platform !== 'FACEBOOK') {
-    throw usageError(
-      `${account.platform} accounts cannot be re-checked`,
-      'only Facebook pages expose a token check',
-    );
+    throw usageError(`${account.platform} accounts cannot be re-checked`, 'only Facebook pages expose a token check');
   }
 
   const progress = isQuiet() || isMachine() ? null : spinner('Asking Facebook…');
@@ -299,17 +266,14 @@ const runRemove = async (id: string, options: GlobalOptions): Promise<void> => {
   const account = findAccount(await fetchAccounts('Loading account…'), id);
 
   if (!account) {
-    throw notFoundError(
-      `No account with id "${id}" in this workspace`,
-      'list them with: adaptlypost accounts list',
-    );
+    throw notFoundError(`No account with id "${id}" in this workspace`, 'list them with: adaptlypost accounts list');
   }
 
   if (!options.yes) {
     const proceed = await promptConfirm(
       `Remove ${account.platform} account ${account.displayName || formatId(account.id)} from the workspace? ` +
         'Pending posts stop publishing to it.',
-      { assumeYes: false },
+      { assumeYes: false }
     );
     if (!proceed) {
       throw new CliError('Cancelled.', { exitCode: ExitCode.CANCELLED });
@@ -355,10 +319,7 @@ const runInstagramAudio = async (id: string, options: InstagramAudioOptions): Pr
   const account = findAccount(await fetchAccounts('Loading account…'), id);
 
   if (!account) {
-    throw notFoundError(
-      `No account with id "${id}" in this workspace`,
-      'list them with: adaptlypost accounts list --platform INSTAGRAM',
-    );
+    throw notFoundError(`No account with id "${id}" in this workspace`, 'list them with: adaptlypost accounts list --platform INSTAGRAM');
   }
 
   if (account.platform !== 'INSTAGRAM') {
@@ -368,7 +329,7 @@ const runInstagramAudio = async (id: string, options: InstagramAudioOptions): Pr
   if (account.supportsInstagramAudio === false) {
     throw usageError(
       'This Instagram account cannot add audio to reels',
-      'Meta only allows it for accounts connected through Facebook; reconnect it that way in AdaptlyPost',
+      'Meta only allows it for accounts connected through Facebook; reconnect it that way in AdaptlyPost'
     );
   }
 
@@ -407,10 +368,7 @@ const runPinterestBoards = async (id: string): Promise<void> => {
   const account = findAccount(await fetchAccounts('Loading account…'), id);
 
   if (!account) {
-    throw notFoundError(
-      `No account with id "${id}" in this workspace`,
-      'list them with: adaptlypost accounts list --platform PINTEREST',
-    );
+    throw notFoundError(`No account with id "${id}" in this workspace`, 'list them with: adaptlypost accounts list --platform PINTEREST');
   }
 
   if (account.platform !== 'PINTEREST') {
@@ -463,10 +421,7 @@ const runRedditSubreddits = async (id: string): Promise<void> => {
   const account = findAccount(await fetchAccounts('Loading account…'), id);
 
   if (!account) {
-    throw notFoundError(
-      `No account with id "${id}" in this workspace`,
-      'list them with: adaptlypost accounts list --platform REDDIT',
-    );
+    throw notFoundError(`No account with id "${id}" in this workspace`, 'list them with: adaptlypost accounts list --platform REDDIT');
   }
 
   if (account.platform !== 'REDDIT') {
@@ -548,7 +503,7 @@ const runMove = async (id: string, options: MoveOptions): Promise<void> => {
     const proceed = await promptConfirm(
       `Move ${preview.platform} account ${preview.displayName || formatId(preview.id)} to workspace ${formatId(workspaceId)}? ` +
         `${preview.movingPostCount} posts move with it and ${preview.splittingPostCount} shared posts are split.`,
-      { assumeYes: false },
+      { assumeYes: false }
     );
     if (!proceed) {
       throw new CliError('Cancelled.', { exitCode: ExitCode.CANCELLED });
@@ -587,10 +542,7 @@ const runYouTubePlaylists = async (id: string): Promise<void> => {
   const account = findAccount(await fetchAccounts('Loading account…'), id);
 
   if (!account) {
-    throw notFoundError(
-      `No account with id "${id}" in this workspace`,
-      'list them with: adaptlypost accounts list --platform YOUTUBE',
-    );
+    throw notFoundError(`No account with id "${id}" in this workspace`, 'list them with: adaptlypost accounts list --platform YOUTUBE');
   }
 
   if (account.platform !== 'YOUTUBE') {
@@ -632,10 +584,7 @@ const runWordPressCategories = async (id: string): Promise<void> => {
   const account = findAccount(await fetchAccounts('Loading account…'), id);
 
   if (!account) {
-    throw notFoundError(
-      `No account with id "${id}" in this workspace`,
-      'list them with: adaptlypost accounts list --platform WORDPRESS',
-    );
+    throw notFoundError(`No account with id "${id}" in this workspace`, 'list them with: adaptlypost accounts list --platform WORDPRESS');
   }
 
   if (account.platform !== 'WORDPRESS') {
@@ -657,7 +606,7 @@ const runWordPressCategories = async (id: string): Promise<void> => {
 
   if (categories.length === 0) {
     print('This WordPress site has no categories.');
-    hint('a post without --wordpress-category goes to the site\'s default category');
+    hint("a post without --wordpress-category goes to the site's default category");
     return;
   }
 
@@ -668,8 +617,7 @@ const runWordPressCategories = async (id: string): Promise<void> => {
 };
 
 export const LINKEDIN_ORGANIZATION_REFUSAL_HINTS: Record<string, string> = {
-  linkedin_organization_query_invalid:
-    'Pass a company page URL such as https://www.linkedin.com/company/acme/, its vanity name (acme) or @acme.',
+  linkedin_organization_query_invalid: 'Pass a company page URL such as https://www.linkedin.com/company/acme/, its vanity name (acme) or @acme.',
   linkedin_organization_lookup_unavailable: `No LinkedIn account in this workspace could run the lookup. Connect or reconnect a LinkedIn account on the Connectors page in ${PRODUCT.displayName}, ideally a company page you administer.`,
 };
 
@@ -695,9 +643,7 @@ export const normalizeLinkedInOrganizationQuery = (value: string): string => {
     throw usageError('The query is empty', 'pass a company page URL, its vanity name or @vanity');
   }
   if (query.length > LINKEDIN_ORGANIZATION_QUERY_MAX_LENGTH) {
-    throw usageError(
-      `The query is ${query.length} characters; the limit is ${LINKEDIN_ORGANIZATION_QUERY_MAX_LENGTH}`,
-    );
+    throw usageError(`The query is ${query.length} characters; the limit is ${LINKEDIN_ORGANIZATION_QUERY_MAX_LENGTH}`);
   }
   return query;
 };
@@ -735,32 +681,18 @@ const runLinkedInOrganization = async (value: string): Promise<void> => {
     ['mention', organization.mention],
   ]);
   print();
-  hint(
-    'mention it in a LinkedIn post: paste the mention into -t as is, or into --text-for "LINKEDIN=…" when the post also goes to other platforms',
-  );
+  hint('mention it in a LinkedIn post: paste the mention into -t as is, or into --text-for "LINKEDIN=…" when the post also goes to other platforms');
 };
 
 export const registerAccountCommands = (program: Command): void => {
-  const accounts = program
-    .command('accounts')
-    .alias('account')
-    .description('connected social accounts');
+  const accounts = program.command('accounts').alias('account').description('connected social accounts');
 
   accounts
     .command('list')
     .alias('ls')
     .description('list the connected social accounts')
-    .option(
-      '--platform <platform>',
-      `filter by platform, repeatable: ${PLATFORM_TYPES.join(', ')}`,
-      collectPlatform,
-      [] as PlatformType[],
-    )
-    .option(
-      '--status <status>',
-      `filter by status: ${SOCIAL_ACCOUNT_STATUSES.join(', ')}`,
-      normalizeAccountStatus,
-    )
+    .option('--platform <platform>', `filter by platform, repeatable: ${PLATFORM_TYPES.join(', ')}`, collectPlatform, [] as PlatformType[])
+    .option('--status <status>', `filter by status: ${SOCIAL_ACCOUNT_STATUSES.join(', ')}`, normalizeAccountStatus)
     .action(async (options: AccountListOptions) => {
       await runList(options);
     });
@@ -791,9 +723,7 @@ export const registerAccountCommands = (program: Command): void => {
   accounts
     .command('instagram-audio <id>')
     .alias('ig-audio')
-    .description(
-      'search the music and original sounds an Instagram account can add to a reel; trending audio without --search',
-    )
+    .description('search the music and original sounds an Instagram account can add to a reel; trending audio without --search')
     .option('--type <type>', `${INSTAGRAM_AUDIO_TYPES.join(' or ')}`, normalizeAudioType, 'music' as InstagramAudioType)
     .option('--search <query>', `keyword filter, up to ${INSTAGRAM_AUDIO_SEARCH_MAX_LENGTH} characters`)
     .action(async (id: string, options: InstagramAudioOptions) => {
@@ -825,7 +755,7 @@ export const registerAccountCommands = (program: Command): void => {
   accounts
     .command('move <id>')
     .description(
-      'move an account, with its analytics, inbox, drafts and scheduled posts, to another workspace of the organization. Needs an organization owner or admin key',
+      'move an account, with its analytics, inbox, drafts and scheduled posts, to another workspace of the organization. Needs an organization owner or admin key'
     )
     .option('--workspace <id>', 'workspace to move the account to, from: workspace list')
     .action(async (id: string, _options: MoveOptions, command: Command) => {
@@ -850,9 +780,7 @@ export const registerAccountCommands = (program: Command): void => {
   accounts
     .command('linkedin-organization <query>')
     .alias('li-org')
-    .description(
-      'look up a LinkedIn company page by its URL, vanity name or @vanity, for the mention to put in a LinkedIn post',
-    )
+    .description('look up a LinkedIn company page by its URL, vanity name or @vanity, for the mention to put in a LinkedIn post')
     .action(async (query: string) => {
       await runLinkedInOrganization(query);
     });

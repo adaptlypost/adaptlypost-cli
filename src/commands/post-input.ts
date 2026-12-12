@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
-import { basename, resolve as resolvePath } from "node:path";
+import { createHash } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
+import { basename, resolve as resolvePath } from 'node:path';
 
-import { createUploadUrls } from "../api/client.js";
+import { createUploadUrls } from '../api/client.js';
 import {
   ASPECT_RATIOS_BY_PLATFORM,
   CONTENT_TYPES,
@@ -68,8 +68,8 @@ import {
   type UploadMimeType,
   type Weekday,
   type WordPressPostStatus,
-} from "../api/types.js";
-import { CliError, ExitCode, formatDate, type ExitCodeValue } from "../core/index.js";
+} from '../api/types.js';
+import { CliError, ExitCode, formatDate, type ExitCodeValue } from '../core/index.js';
 import {
   SNIFF_BYTES,
   guessMimeType,
@@ -79,17 +79,11 @@ import {
   sniffMimeType,
   unsupportedMediaHint,
   uploadFileName,
-} from "./media-kind.js";
+} from './media-kind.js';
 
-export { MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, sniffMimeType } from "./media-kind.js";
+export { MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, sniffMimeType } from './media-kind.js';
 
-export type FrontmatterValue =
-  | string
-  | number
-  | boolean
-  | null
-  | FrontmatterValue[]
-  | FrontmatterMap;
+export type FrontmatterValue = string | number | boolean | null | FrontmatterValue[] | FrontmatterMap;
 
 export interface FrontmatterMap {
   [key: string]: FrontmatterValue;
@@ -158,113 +152,95 @@ export interface PlatformMediaInput {
 }
 
 export const CONNECTION_FIELD: Record<PlatformType, keyof PostTargets> = {
-  FACEBOOK: "pageIds",
-  INSTAGRAM: "instagramConnectionIds",
-  THREADS: "threadsConnectionIds",
-  TIKTOK: "tiktokConnectionIds",
-  TWITTER: "twitterConnectionIds",
-  BLUESKY: "blueskyConnectionIds",
-  MASTODON: "mastodonConnectionIds",
-  LINKEDIN: "linkedinConnectionIds",
-  PINTEREST: "pinterestConnectionIds",
-  YOUTUBE: "youtubeConnectionIds",
-  TELEGRAM: "telegramConnectionIds",
-  TUMBLR: "tumblrConnectionIds",
-  WORDPRESS: "wordpressConnectionIds",
-  GOOGLE_BUSINESS: "googleBusinessConnectionIds",
-  REDDIT: "redditConnectionIds",
-  MANUAL: "manualChannelIds",
+  FACEBOOK: 'pageIds',
+  INSTAGRAM: 'instagramConnectionIds',
+  THREADS: 'threadsConnectionIds',
+  TIKTOK: 'tiktokConnectionIds',
+  TWITTER: 'twitterConnectionIds',
+  BLUESKY: 'blueskyConnectionIds',
+  MASTODON: 'mastodonConnectionIds',
+  LINKEDIN: 'linkedinConnectionIds',
+  PINTEREST: 'pinterestConnectionIds',
+  YOUTUBE: 'youtubeConnectionIds',
+  TELEGRAM: 'telegramConnectionIds',
+  TUMBLR: 'tumblrConnectionIds',
+  WORDPRESS: 'wordpressConnectionIds',
+  GOOGLE_BUSINESS: 'googleBusinessConnectionIds',
+  REDDIT: 'redditConnectionIds',
+  MANUAL: 'manualChannelIds',
 };
 
 export const CONFIG_FIELD: Partial<Record<PlatformType, keyof PostTargets>> = {
-  FACEBOOK: "facebookConfigs",
-  INSTAGRAM: "instagramConfigs",
-  TIKTOK: "tiktokConfigs",
-  PINTEREST: "pinterestConfigs",
-  YOUTUBE: "youtubeConfigs",
-  LINKEDIN: "linkedinConfigs",
-  TWITTER: "twitterConfigs",
-  THREADS: "threadsConfigs",
-  TUMBLR: "tumblrConfigs",
-  WORDPRESS: "wordpressConfigs",
-  GOOGLE_BUSINESS: "googleBusinessConfigs",
-  REDDIT: "redditConfigs",
+  FACEBOOK: 'facebookConfigs',
+  INSTAGRAM: 'instagramConfigs',
+  TIKTOK: 'tiktokConfigs',
+  PINTEREST: 'pinterestConfigs',
+  YOUTUBE: 'youtubeConfigs',
+  LINKEDIN: 'linkedinConfigs',
+  TWITTER: 'twitterConfigs',
+  THREADS: 'threadsConfigs',
+  TUMBLR: 'tumblrConfigs',
+  WORDPRESS: 'wordpressConfigs',
+  GOOGLE_BUSINESS: 'googleBusinessConfigs',
+  REDDIT: 'redditConfigs',
 };
 
 export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
-  FACEBOOK: [
-    "postType",
-    "shareToStory",
-    "videoTitle",
-    "textFormatPresetId",
-    "imageLayout",
-    "carouselCards",
-    "aiGenerated",
-    "link",
-  ],
-  INSTAGRAM: ["postType", "shareToStory", "trialGraduation", "collaborators", "userTags", "aiGenerated", "audio"],
+  FACEBOOK: ['postType', 'shareToStory', 'videoTitle', 'textFormatPresetId', 'imageLayout', 'carouselCards', 'aiGenerated', 'link'],
+  INSTAGRAM: ['postType', 'shareToStory', 'trialGraduation', 'collaborators', 'userTags', 'aiGenerated', 'audio'],
   TIKTOK: [
-    "privacyLevel",
-    "title",
-    "caption",
-    "allowComments",
-    "allowDuet",
-    "allowStitch",
-    "sendAsDraft",
-    "aiGenerated",
-    "brandedContent",
-    "brandedContentOwnBrand",
-    "autoAddMusic",
+    'privacyLevel',
+    'title',
+    'caption',
+    'allowComments',
+    'allowDuet',
+    'allowStitch',
+    'sendAsDraft',
+    'aiGenerated',
+    'brandedContent',
+    'brandedContentOwnBrand',
+    'autoAddMusic',
   ],
-  PINTEREST: [
-    "boardId",
-    "boardName",
-    "boardSectionId",
-    "boardSectionName",
-    "title",
-    "link",
-    "aiGenerated",
-    "aiGeneratedPerson",
-  ],
+  PINTEREST: ['boardId', 'boardName', 'boardSectionId', 'boardSectionName', 'title', 'link', 'aiGenerated', 'aiGeneratedPerson'],
   YOUTUBE: [
-    "postType",
-    "videoTitle",
-    "tags",
-    "privacyStatus",
-    "license",
-    "notifySubscribers",
-    "allowEmbedding",
-    "madeForKids",
-    "aiGenerated",
-    "categoryId",
-    "playlistId",
-    "defaultAudioLanguage",
-    "scheduleOnYouTube",
+    'postType',
+    'videoTitle',
+    'tags',
+    'privacyStatus',
+    'license',
+    'notifySubscribers',
+    'allowEmbedding',
+    'madeForKids',
+    'aiGenerated',
+    'categoryId',
+    'playlistId',
+    'defaultAudioLanguage',
+    'scheduleOnYouTube',
   ],
-  LINKEDIN: ["documentTitle", "reshareOf", "link"],
-  TWITTER: ["quoteOf", "aiGenerated"],
-  THREADS: ["aiGenerated", "topicTag"],
-  TUMBLR: ["tags", "title", "sourceUrl"],
-  WORDPRESS: ["title", "excerpt", "categoryIds", "tags", "status"],
-  REDDIT: ["subreddit", "title", "flairId", "link", "nsfw"],
+  LINKEDIN: ['documentTitle', 'reshareOf', 'link'],
+  TWITTER: ['quoteOf', 'aiGenerated'],
+  THREADS: ['aiGenerated', 'topicTag'],
+  TUMBLR: ['tags', 'title', 'sourceUrl'],
+  WORDPRESS: ['title', 'excerpt', 'categoryIds', 'tags', 'status'],
+  REDDIT: ['subreddit', 'title', 'flairId', 'link', 'nsfw'],
   GOOGLE_BUSINESS: [
-    "topicType",
-    "callToActionType",
-    "callToActionUrl",
-    "eventTitle",
-    "eventStart",
-    "eventEnd",
-    "offerCouponCode",
-    "offerRedeemUrl",
-    "offerTerms",
+    'topicType',
+    'callToActionType',
+    'callToActionUrl',
+    'eventTitle',
+    'eventStart',
+    'eventEnd',
+    'offerCouponCode',
+    'offerRedeemUrl',
+    'offerTerms',
   ],
 };
 
-const INSTAGRAM_AUDIO_KEYS = ["audioId", "title", "artist", "audioVolume", "videoVolume"] as const;
-const INSTAGRAM_USER_TAG_KEYS = ["username", "x", "y"] as const;
-const FACEBOOK_CARD_KEYS = ["link", "title", "description"] as const;
+const INSTAGRAM_AUDIO_KEYS = ['audioId', 'title', 'artist', 'audioVolume', 'videoVolume'] as const;
+const INSTAGRAM_USER_TAG_KEYS = ['username', 'x', 'y'] as const;
+const FACEBOOK_CARD_KEYS = ['link', 'title', 'description'] as const;
 
-const squash = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+const squash = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function editDistance(left: string, right: string): number {
   let previous = Array.from({ length: right.length + 1 }, (_value, index) => index);
@@ -294,11 +270,11 @@ function closestConfigKey(key: string, known: readonly string[]): string | undef
 }
 
 /** The API drops config keys it does not know without a word, so refuse them here. */
-export function assertConfigKeys(platform: PlatformType, config: object, context = ""): void {
+export function assertConfigKeys(platform: PlatformType, config: object, context = ''): void {
   const known = CONFIG_KEYS[platform];
   if (!known) return;
 
-  const idField = platform === "FACEBOOK" ? "pageId" : "connectionId";
+  const idField = platform === 'FACEBOOK' ? 'pageId' : 'connectionId';
 
   for (const key of Object.keys(config)) {
     if (known.includes(key)) continue;
@@ -306,18 +282,15 @@ export function assertConfigKeys(platform: PlatformType, config: object, context
     if (key === idField) {
       throw new CliError(`${context}${platform} config key "${key}" is filled in from the account; leave it out.`, {
         exitCode: ExitCode.VALIDATION,
-        hint: "Pick the account with --account <id> instead",
+        hint: 'Pick the account with --account <id> instead',
       });
     }
 
     const suggestion = closestConfigKey(key, known);
-    throw new CliError(
-      `${context}Unknown ${platform} config key "${key}".${suggestion ? ` Did you mean "${suggestion}"?` : ""}`,
-      {
-        exitCode: ExitCode.VALIDATION,
-        hint: `${platform} config keys: ${known.join(", ")}`,
-      },
-    );
+    throw new CliError(`${context}Unknown ${platform} config key "${key}".${suggestion ? ` Did you mean "${suggestion}"?` : ''}`, {
+      exitCode: ExitCode.VALIDATION,
+      hint: `${platform} config keys: ${known.join(', ')}`,
+    });
   }
 }
 
@@ -327,73 +300,73 @@ export const RECURRENCE_MIN_OCCURRENCES = 2;
 export const RECURRENCE_MAX_OCCURRENCES = 365;
 
 const PLATFORM_ALIASES: Record<string, PlatformType> = {
-  x: "TWITTER",
-  fb: "FACEBOOK",
-  ig: "INSTAGRAM",
-  li: "LINKEDIN",
-  yt: "YOUTUBE",
-  tt: "TIKTOK",
-  tg: "TELEGRAM",
-  tb: "TUMBLR",
-  wp: "WORDPRESS",
-  gbp: "GOOGLE_BUSINESS",
-  googlebusiness: "GOOGLE_BUSINESS",
-  "google-business": "GOOGLE_BUSINESS",
+  x: 'TWITTER',
+  fb: 'FACEBOOK',
+  ig: 'INSTAGRAM',
+  li: 'LINKEDIN',
+  yt: 'YOUTUBE',
+  tt: 'TIKTOK',
+  tg: 'TELEGRAM',
+  tb: 'TUMBLR',
+  wp: 'WORDPRESS',
+  gbp: 'GOOGLE_BUSINESS',
+  googlebusiness: 'GOOGLE_BUSINESS',
+  'google-business': 'GOOGLE_BUSINESS',
 };
 
-const SCALAR_KEYS = new Map<string, keyof PostInput | keyof RecurrenceInput | "documentTitle">([
-  ["keeplinks", "twitterKeepLinks"],
-  ["twitterkeeplinks", "twitterKeepLinks"],
-  ["labels", "labels"],
-  ["label", "labels"],
-  ["labelids", "labels"],
-  ["queue", "queueId"],
-  ["queueid", "queueId"],
-  ["queueposition", "queuePosition"],
-  ["publishmanually", "publishManually"],
-  ["publishmanuallyaccountids", "publishManually"],
-  ["text", "text"],
-  ["platforms", "platforms"],
-  ["platform", "platforms"],
-  ["accounts", "accounts"],
-  ["account", "accounts"],
-  ["connections", "accounts"],
-  ["pages", "accounts"],
-  ["page", "accounts"],
-  ["type", "contentType"],
-  ["contenttype", "contentType"],
-  ["at", "at"],
-  ["schedule", "at"],
-  ["scheduledat", "at"],
-  ["timezone", "timezone"],
-  ["tz", "timezone"],
-  ["media", "media"],
-  ["mediaurls", "media"],
-  ["alt", "alt"],
-  ["alts", "alt"],
-  ["alttext", "alt"],
-  ["alttexts", "alt"],
-  ["mediaalttexts", "alt"],
-  ["thumbnail", "thumbnail"],
-  ["thumbnailurl", "thumbnail"],
-  ["thumbnailms", "thumbnailMs"],
-  ["thumbnailtimestampms", "thumbnailMs"],
-  ["draft", "draft"],
-  ["saveasdraft", "draft"],
-  ["documenttitle", "documentTitle"],
-  ["document-title", "documentTitle"],
-  ["document_title", "documentTitle"],
-  ["linkedindocumenttitle", "documentTitle"],
-  ["repeat", "frequency"],
-  ["frequency", "frequency"],
-  ["every", "interval"],
-  ["interval", "interval"],
-  ["on", "weekdays"],
-  ["weekdays", "weekdays"],
-  ["until", "endsOn"],
-  ["endson", "endsOn"],
-  ["count", "maxOccurrences"],
-  ["maxoccurrences", "maxOccurrences"],
+const SCALAR_KEYS = new Map<string, keyof PostInput | keyof RecurrenceInput | 'documentTitle'>([
+  ['keeplinks', 'twitterKeepLinks'],
+  ['twitterkeeplinks', 'twitterKeepLinks'],
+  ['labels', 'labels'],
+  ['label', 'labels'],
+  ['labelids', 'labels'],
+  ['queue', 'queueId'],
+  ['queueid', 'queueId'],
+  ['queueposition', 'queuePosition'],
+  ['publishmanually', 'publishManually'],
+  ['publishmanuallyaccountids', 'publishManually'],
+  ['text', 'text'],
+  ['platforms', 'platforms'],
+  ['platform', 'platforms'],
+  ['accounts', 'accounts'],
+  ['account', 'accounts'],
+  ['connections', 'accounts'],
+  ['pages', 'accounts'],
+  ['page', 'accounts'],
+  ['type', 'contentType'],
+  ['contenttype', 'contentType'],
+  ['at', 'at'],
+  ['schedule', 'at'],
+  ['scheduledat', 'at'],
+  ['timezone', 'timezone'],
+  ['tz', 'timezone'],
+  ['media', 'media'],
+  ['mediaurls', 'media'],
+  ['alt', 'alt'],
+  ['alts', 'alt'],
+  ['alttext', 'alt'],
+  ['alttexts', 'alt'],
+  ['mediaalttexts', 'alt'],
+  ['thumbnail', 'thumbnail'],
+  ['thumbnailurl', 'thumbnail'],
+  ['thumbnailms', 'thumbnailMs'],
+  ['thumbnailtimestampms', 'thumbnailMs'],
+  ['draft', 'draft'],
+  ['saveasdraft', 'draft'],
+  ['documenttitle', 'documentTitle'],
+  ['document-title', 'documentTitle'],
+  ['document_title', 'documentTitle'],
+  ['linkedindocumenttitle', 'documentTitle'],
+  ['repeat', 'frequency'],
+  ['frequency', 'frequency'],
+  ['every', 'interval'],
+  ['interval', 'interval'],
+  ['on', 'weekdays'],
+  ['weekdays', 'weekdays'],
+  ['until', 'endsOn'],
+  ['endson', 'endsOn'],
+  ['count', 'maxOccurrences'],
+  ['maxoccurrences', 'maxOccurrences'],
 ]);
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -401,10 +374,10 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2
 const NUMBER = /^-?\d+(\.\d+)?$/;
 const KEY_LINE = /^([A-Za-z0-9_.-]+)\s*:\s*(.*)$/;
 const LIST_ITEM_KEY = /^[A-Za-z0-9_.-]+\s*:(\s|$)/;
-const BLOCK_LIST_KEYS: readonly string[] = ["carouselCards", "userTags"];
-const THREAD_KEYS: readonly string[] = ["thread", "threadreplies", "replies"];
+const BLOCK_LIST_KEYS: readonly string[] = ['carouselCards', 'userTags'];
+const THREAD_KEYS: readonly string[] = ['thread', 'threadreplies', 'replies'];
 const THREAD_ITEM_KEY = /^(text|media|mediaurls|images)\s*:(\s|$)/i;
-const BLOCK_SCALAR_STYLES: readonly string[] = ["|", "|-", ">", ">-"];
+const BLOCK_SCALAR_STYLES: readonly string[] = ['|', '|-', '>', '>-'];
 
 export function normalizePlatformName(value: string): PlatformType {
   const raw = value.trim();
@@ -412,10 +385,7 @@ export function normalizePlatformName(value: string): PlatformType {
   const platform = alias ?? (raw.toUpperCase() as PlatformType);
 
   if (!(PLATFORM_TYPES as readonly string[]).includes(platform)) {
-    throw new CliError(
-      `Unknown platform "${value}". Expected one of: ${PLATFORM_TYPES.join(", ")}.`,
-      { exitCode: ExitCode.USAGE },
-    );
+    throw new CliError(`Unknown platform "${value}". Expected one of: ${PLATFORM_TYPES.join(', ')}.`, { exitCode: ExitCode.USAGE });
   }
 
   return platform;
@@ -425,10 +395,7 @@ export function normalizeContentType(value: string): ContentType {
   const contentType = value.trim().toUpperCase() as ContentType;
 
   if (!(CONTENT_TYPES as readonly string[]).includes(contentType)) {
-    throw new CliError(
-      `Unknown content type "${value}". Expected one of: ${CONTENT_TYPES.join(", ")}.`,
-      { exitCode: ExitCode.USAGE },
-    );
+    throw new CliError(`Unknown content type "${value}". Expected one of: ${CONTENT_TYPES.join(', ')}.`, { exitCode: ExitCode.USAGE });
   }
 
   return contentType;
@@ -438,10 +405,7 @@ export function normalizeFrequency(value: string): RecurrenceFrequency {
   const frequency = value.trim().toUpperCase() as RecurrenceFrequency;
 
   if (!(RECURRENCE_FREQUENCIES as readonly string[]).includes(frequency)) {
-    throw new CliError(
-      `Unknown repeat frequency "${value}". Expected one of: ${RECURRENCE_FREQUENCIES.join(", ")}.`,
-      { exitCode: ExitCode.USAGE },
-    );
+    throw new CliError(`Unknown repeat frequency "${value}". Expected one of: ${RECURRENCE_FREQUENCIES.join(', ')}.`, { exitCode: ExitCode.USAGE });
   }
 
   return frequency;
@@ -452,48 +416,39 @@ export function normalizeWeekday(value: string): Weekday {
   const weekday = WEEKDAYS.find((day) => day === raw || (raw.length === 3 && day.startsWith(raw)));
 
   if (!weekday) {
-    throw new CliError(
-      `Unknown weekday "${value}". Expected one of: ${WEEKDAYS.join(", ")}, or their first three letters.`,
-      { exitCode: ExitCode.USAGE },
-    );
+    throw new CliError(`Unknown weekday "${value}". Expected one of: ${WEEKDAYS.join(', ')}, or their first three letters.`, {
+      exitCode: ExitCode.USAGE,
+    });
   }
 
   return weekday;
 }
 
-function pickEnum<T extends string>(
-  value: string,
-  allowed: readonly T[],
-  label: string,
-  exitCode: ExitCodeValue,
-): T {
-  const normalized = value.trim().toUpperCase().replace(/[\s-]+/g, "_");
+function pickEnum<T extends string>(value: string, allowed: readonly T[], label: string, exitCode: ExitCodeValue): T {
+  const normalized = value
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
   const match = allowed.find((candidate) => candidate.toUpperCase() === normalized);
   if (!match) {
-    throw new CliError(`Unknown ${label} "${value}". Expected one of: ${allowed.join(", ")}.`, { exitCode });
+    throw new CliError(`Unknown ${label} "${value}". Expected one of: ${allowed.join(', ')}.`, { exitCode });
   }
   return match;
 }
 
 export const normalizeAspectRatio = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): MediaAspectRatio =>
-  pickEnum(value, MEDIA_ASPECT_RATIOS, "aspect ratio", exitCode);
+  pickEnum(value, MEDIA_ASPECT_RATIOS, 'aspect ratio', exitCode);
 
 export const normalizeWordPressStatus = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): WordPressPostStatus =>
-  pickEnum(value, WORDPRESS_POST_STATUSES, "WordPress status", exitCode);
+  pickEnum(value, WORDPRESS_POST_STATUSES, 'WordPress status', exitCode);
 
 export const normalizeQueuePosition = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): PostingQueuePosition =>
-  pickEnum(value, POSTING_QUEUE_POSITIONS, "queue position", exitCode);
+  pickEnum(value, POSTING_QUEUE_POSITIONS, 'queue position', exitCode);
 
 export const normalizeAspectRatioFit = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): MediaAspectRatioFit =>
-  pickEnum(value, MEDIA_ASPECT_RATIO_FITS, "fit", exitCode);
+  pickEnum(value, MEDIA_ASPECT_RATIO_FITS, 'fit', exitCode);
 
-export function assertWholeNumberInRange(
-  value: number,
-  label: string,
-  min: number,
-  max: number,
-  exitCode: ExitCodeValue,
-): number {
+export function assertWholeNumberInRange(value: number, label: string, min: number, max: number, exitCode: ExitCodeValue): number {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new CliError(`${label} must be a whole number from ${min} to ${max}.`, { exitCode });
   }
@@ -514,11 +469,11 @@ export function assertCalendarDate(value: string, label: string, exitCode: ExitC
 
 const indentOf = (line: string): number => line.length - line.trimStart().length;
 
-const isBlank = (line: string): boolean => line.trim() === "" || line.trim().startsWith("#");
+const isBlank = (line: string): boolean => line.trim() === '' || line.trim().startsWith('#');
 
 function splitInline(body: string): string[] {
   const parts: string[] = [];
-  let current = "";
+  let current = '';
   let quote: string | null = null;
   let depth = 0;
 
@@ -533,18 +488,18 @@ function splitInline(body: string): string[] {
       current += char;
       continue;
     }
-    if (char === "[") depth += 1;
-    if (char === "]") depth -= 1;
-    if (char === "," && depth === 0) {
+    if (char === '[') depth += 1;
+    if (char === ']') depth -= 1;
+    if (char === ',' && depth === 0) {
       parts.push(current);
-      current = "";
+      current = '';
       continue;
     }
     current += char;
   }
 
-  if (current.trim() !== "" || parts.length > 0) parts.push(current);
-  return parts.map((part) => part.trim()).filter((part) => part !== "");
+  if (current.trim() !== '' || parts.length > 0) parts.push(current);
+  return parts.map((part) => part.trim()).filter((part) => part !== '');
 }
 
 function stripComment(raw: string): string {
@@ -560,7 +515,7 @@ function stripComment(raw: string): string {
       quote = char;
       continue;
     }
-    if (char === "#" && (index === 0 || raw[index - 1] === " ")) {
+    if (char === '#' && (index === 0 || raw[index - 1] === ' ')) {
       return raw.slice(0, index);
     }
   }
@@ -575,9 +530,9 @@ function unquote(raw: string): string {
   if (quote === "'") return inner.replace(/''/g, "'");
 
   return inner.replace(/\\(["\\ntr])/g, (_match, escaped: string) => {
-    if (escaped === "n") return "\n";
-    if (escaped === "t") return "\t";
-    if (escaped === "r") return "\r";
+    if (escaped === 'n') return '\n';
+    if (escaped === 't') return '\t';
+    if (escaped === 'r') return '\r';
     return escaped;
   });
 }
@@ -585,23 +540,20 @@ function unquote(raw: string): string {
 export function parseScalar(raw: string): FrontmatterValue {
   const value = stripComment(raw).trim();
 
-  if (value === "") return null;
+  if (value === '') return null;
 
-  if (
-    (value.startsWith('"') && value.endsWith('"') && value.length > 1) ||
-    (value.startsWith("'") && value.endsWith("'") && value.length > 1)
-  ) {
+  if ((value.startsWith('"') && value.endsWith('"') && value.length > 1) || (value.startsWith("'") && value.endsWith("'") && value.length > 1)) {
     return unquote(value);
   }
 
-  if (value.startsWith("[") && value.endsWith("]")) {
+  if (value.startsWith('[') && value.endsWith(']')) {
     return splitInline(value.slice(1, -1)).map((item) => parseScalar(item));
   }
 
   const lower = value.toLowerCase();
-  if (lower === "true" || lower === "yes" || lower === "on") return true;
-  if (lower === "false" || lower === "no" || lower === "off") return false;
-  if (lower === "null" || lower === "~") return null;
+  if (lower === 'true' || lower === 'yes' || lower === 'on') return true;
+  if (lower === 'false' || lower === 'no' || lower === 'off') return false;
+  if (lower === 'null' || lower === '~') return null;
 
   if (ISO_DATE.test(value)) return value;
   if (NUMBER.test(value)) return Number(value);
@@ -615,9 +567,9 @@ function parseBlockScalar(lines: string[], start: number, style: string): { valu
   let baseIndent: number | null = null;
 
   while (index < lines.length) {
-    const line = lines[index] ?? "";
-    if (line.trim() === "") {
-      collected.push("");
+    const line = lines[index] ?? '';
+    if (line.trim() === '') {
+      collected.push('');
       index += 1;
       continue;
     }
@@ -628,24 +580,24 @@ function parseBlockScalar(lines: string[], start: number, style: string): { valu
     index += 1;
   }
 
-  while (collected.length > 0 && collected[collected.length - 1] === "") collected.pop();
+  while (collected.length > 0 && collected[collected.length - 1] === '') collected.pop();
 
-  const folded = style.startsWith(">")
+  const folded = style.startsWith('>')
     ? collected.reduce((accumulator: string[], line) => {
-        if (line === "") {
-          accumulator.push("");
+        if (line === '') {
+          accumulator.push('');
           return accumulator;
         }
         const last = accumulator[accumulator.length - 1];
-        if (last === undefined || last === "") accumulator.push(line);
+        if (last === undefined || last === '') accumulator.push(line);
         else accumulator[accumulator.length - 1] = `${last} ${line}`;
         return accumulator;
       }, [])
     : collected;
 
-  const text = folded.join("\n");
+  const text = folded.join('\n');
 
-  return { value: style.endsWith("-") ? text : `${text}\n`, next: index };
+  return { value: style.endsWith('-') ? text : `${text}\n`, next: index };
 }
 
 function parseMap(lines: string[], start: number, baseIndent: number): { value: FrontmatterMap; next: number } {
@@ -653,7 +605,7 @@ function parseMap(lines: string[], start: number, baseIndent: number): { value: 
   let index = start;
 
   while (index < lines.length) {
-    const line = lines[index] ?? "";
+    const line = lines[index] ?? '';
 
     if (isBlank(line)) {
       index += 1;
@@ -670,7 +622,7 @@ function parseMap(lines: string[], start: number, baseIndent: number): { value: 
       });
     }
 
-    const [, key, rest = ""] = match;
+    const [, key, rest = ''] = match;
     index += 1;
 
     const trimmedRest = rest.trim();
@@ -682,13 +634,13 @@ function parseMap(lines: string[], start: number, baseIndent: number): { value: 
       continue;
     }
 
-    if (trimmedRest !== "") {
+    if (trimmedRest !== '') {
       map[key] = parseScalar(trimmedRest);
       continue;
     }
 
     let lookahead = index;
-    while (lookahead < lines.length && isBlank(lines[lookahead] ?? "")) lookahead += 1;
+    while (lookahead < lines.length && isBlank(lines[lookahead] ?? '')) lookahead += 1;
 
     const child = lines[lookahead];
     if (child === undefined || indentOf(child) <= indent) {
@@ -698,30 +650,28 @@ function parseMap(lines: string[], start: number, baseIndent: number): { value: 
 
     const childIndent = indentOf(child);
 
-    if (child.trim().startsWith("- ") || child.trim() === "-") {
+    if (child.trim().startsWith('- ') || child.trim() === '-') {
       const items: FrontmatterValue[] = [];
       index = lookahead;
       while (index < lines.length) {
-        const item = lines[index] ?? "";
+        const item = lines[index] ?? '';
         if (isBlank(item)) {
           index += 1;
           continue;
         }
-        if (indentOf(item) < childIndent || !item.trim().startsWith("-")) break;
-        const entry = item.trim().replace(/^-\s*/, "");
+        if (indentOf(item) < childIndent || !item.trim().startsWith('-')) break;
+        const entry = item.trim().replace(/^-\s*/, '');
         if (BLOCK_SCALAR_STYLES.includes(entry)) {
           const block = parseBlockScalar(lines, index + 1, entry);
           items.push(block.value);
           index = block.next;
           continue;
         }
-        const mapItem = BLOCK_LIST_KEYS.includes(key)
-          ? LIST_ITEM_KEY.test(entry)
-          : THREAD_KEYS.includes(squash(key)) && THREAD_ITEM_KEY.test(entry);
+        const mapItem = BLOCK_LIST_KEYS.includes(key) ? LIST_ITEM_KEY.test(entry) : THREAD_KEYS.includes(squash(key)) && THREAD_ITEM_KEY.test(entry);
         if (mapItem) {
           const entryIndent = indentOf(item) + item.trim().length - entry.length;
           const shifted = [...lines];
-          shifted[index] = `${" ".repeat(entryIndent)}${entry}`;
+          shifted[index] = `${' '.repeat(entryIndent)}${entry}`;
           const nested = parseMap(shifted, index, entryIndent);
           items.push(nested.value);
           index = nested.next;
@@ -743,29 +693,33 @@ function parseMap(lines: string[], start: number, baseIndent: number): { value: 
 }
 
 export function parseFrontmatter(source: string): Frontmatter {
-  const normalized = source.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+  const normalized = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 
   if (!/^---[ \t]*\n/.test(normalized)) {
     return { data: {}, body: normalized };
   }
 
-  const lines = normalized.split("\n");
+  const lines = normalized.split('\n');
   const end = lines.findIndex((line, index) => index > 0 && /^(---|\.\.\.)[ \t]*$/.test(line));
 
   if (end === -1) {
-    throw new CliError("Frontmatter opened with --- but never closed.", {
+    throw new CliError('Frontmatter opened with --- but never closed.', {
       exitCode: ExitCode.VALIDATION,
-      hint: "Close the block with a line containing only ---",
+      hint: 'Close the block with a line containing only ---',
     });
   }
 
   const { value } = parseMap(lines.slice(1, end), 0, 0);
 
-  return { data: value, body: lines.slice(end + 1).join("\n") };
+  return { data: value, body: lines.slice(end + 1).join('\n') };
 }
 
 const asStringList = (value: FrontmatterValue, key: string): string[] => {
-  if (typeof value === "string") return value.split(",").map((item) => item.trim()).filter(Boolean);
+  if (typeof value === 'string')
+    return value
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
   if (Array.isArray(value)) return value.map((item) => asString(item, key));
   throw new CliError(`Frontmatter key "${key}" must be a string or a list.`, {
     exitCode: ExitCode.VALIDATION,
@@ -773,29 +727,29 @@ const asStringList = (value: FrontmatterValue, key: string): string[] => {
 };
 
 const asString = (value: FrontmatterValue, key: string): string => {
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   throw new CliError(`Frontmatter key "${key}" must be a string.`, {
     exitCode: ExitCode.VALIDATION,
   });
 };
 
 const asBoolean = (value: FrontmatterValue, key: string): boolean => {
-  if (typeof value === "boolean") return value;
+  if (typeof value === 'boolean') return value;
   throw new CliError(`Frontmatter key "${key}" must be true or false.`, {
     exitCode: ExitCode.VALIDATION,
   });
 };
 
 const asNumber = (value: FrontmatterValue, key: string): number => {
-  if (typeof value === "number") return value;
+  if (typeof value === 'number') return value;
   throw new CliError(`Frontmatter key "${key}" must be a number.`, {
     exitCode: ExitCode.VALIDATION,
   });
 };
 
 const asMap = (value: FrontmatterValue, key: string): FrontmatterMap => {
-  if (value !== null && typeof value === "object" && !Array.isArray(value)) return value;
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) return value;
   throw new CliError(`Frontmatter key "${key}" must be a block of keys.`, {
     exitCode: ExitCode.VALIDATION,
   });
@@ -805,7 +759,7 @@ const asWeekdays = (value: FrontmatterValue, key: string): Weekday[] => {
   const items = Array.isArray(value) ? value.map((item) => asString(item, key)) : [asString(value, key)];
 
   return items.map((item) => {
-    if (item.includes(",")) {
+    if (item.includes(',')) {
       throw new CliError(`Frontmatter key "${key}" takes one weekday per list item, got "${item}".`, {
         exitCode: ExitCode.VALIDATION,
         hint: `Write a YAML list: ${key}: [MONDAY, THURSDAY]`,
@@ -825,45 +779,45 @@ function platformKey(key: string): PlatformType | undefined {
 
 const BLOCK_EXTRA_KEYS: Record<
   string,
-  | "firstComment"
-  | "firstCommentDelay"
-  | "firstCommentMedia"
-  | "thread"
-  | "thumbnailUrl"
-  | "thumbnailTimestampMs"
-  | "aspectRatio"
-  | "fit"
-  | "keepLinks"
-  | "media"
-  | "alt"
+  | 'firstComment'
+  | 'firstCommentDelay'
+  | 'firstCommentMedia'
+  | 'thread'
+  | 'thumbnailUrl'
+  | 'thumbnailTimestampMs'
+  | 'aspectRatio'
+  | 'fit'
+  | 'keepLinks'
+  | 'media'
+  | 'alt'
 > = {
-  firstcomment: "firstComment",
-  comment: "firstComment",
-  firstcommentdelay: "firstCommentDelay",
-  firstcommentdelayminutes: "firstCommentDelay",
-  commentdelay: "firstCommentDelay",
-  firstcommentmedia: "firstCommentMedia",
-  firstcommentimages: "firstCommentMedia",
-  commentmedia: "firstCommentMedia",
-  thread: "thread",
-  threadreplies: "thread",
-  replies: "thread",
-  thumbnail: "thumbnailUrl",
-  thumbnailurl: "thumbnailUrl",
-  thumbnailms: "thumbnailTimestampMs",
-  thumbnailtimestampms: "thumbnailTimestampMs",
-  aspect: "aspectRatio",
-  aspectratio: "aspectRatio",
-  fit: "fit",
-  aspectratiofit: "fit",
-  keeplinks: "keepLinks",
-  media: "media",
-  mediaurls: "media",
-  alt: "alt",
-  alts: "alt",
-  alttext: "alt",
-  alttexts: "alt",
-  mediaalttexts: "alt",
+  firstcomment: 'firstComment',
+  comment: 'firstComment',
+  firstcommentdelay: 'firstCommentDelay',
+  firstcommentdelayminutes: 'firstCommentDelay',
+  commentdelay: 'firstCommentDelay',
+  firstcommentmedia: 'firstCommentMedia',
+  firstcommentimages: 'firstCommentMedia',
+  commentmedia: 'firstCommentMedia',
+  thread: 'thread',
+  threadreplies: 'thread',
+  replies: 'thread',
+  thumbnail: 'thumbnailUrl',
+  thumbnailurl: 'thumbnailUrl',
+  thumbnailms: 'thumbnailTimestampMs',
+  thumbnailtimestampms: 'thumbnailTimestampMs',
+  aspect: 'aspectRatio',
+  aspectratio: 'aspectRatio',
+  fit: 'fit',
+  aspectratiofit: 'fit',
+  keeplinks: 'keepLinks',
+  media: 'media',
+  mediaurls: 'media',
+  alt: 'alt',
+  alts: 'alt',
+  alttext: 'alt',
+  alttexts: 'alt',
+  mediaalttexts: 'alt',
 };
 
 export function setFirstComment(input: PostInput, platform: PlatformType, text: string): void {
@@ -882,34 +836,32 @@ export function setThreadReplies(input: PostInput, platform: PlatformType, repli
   input.threadReplies = { ...input.threadReplies, [platform]: replies };
 }
 
-const THREAD_ITEM_MEDIA_KEYS: readonly string[] = ["media", "mediaurls", "images"];
+const THREAD_ITEM_MEDIA_KEYS: readonly string[] = ['media', 'mediaurls', 'images'];
 
 function asThreadReply(value: FrontmatterValue, key: string): ThreadReplyInput {
   if (value === null) {
     throw new CliError(`Frontmatter key "${key}" has an empty reply.`, {
       exitCode: ExitCode.VALIDATION,
-      hint: "Give each reply a text, or a block with text: and media:",
+      hint: 'Give each reply a text, or a block with text: and media:',
     });
   }
-  if (typeof value !== "object" || Array.isArray(value)) return { text: asString(value, key), media: [] };
+  if (typeof value !== 'object' || Array.isArray(value)) return { text: asString(value, key), media: [] };
 
-  const reply: ThreadReplyInput = { text: "", media: [] };
+  const reply: ThreadReplyInput = { text: '', media: [] };
   for (const [field, fieldValue] of Object.entries(value)) {
     const label = `${key}.${field}`;
     if (fieldValue === null) continue;
-    if (squash(field) === "text") {
+    if (squash(field) === 'text') {
       reply.text = asString(fieldValue, label);
       continue;
     }
     if (THREAD_ITEM_MEDIA_KEYS.includes(squash(field))) {
-      reply.media = Array.isArray(fieldValue)
-        ? fieldValue.map((item) => asString(item, label))
-        : [asString(fieldValue, label)];
+      reply.media = Array.isArray(fieldValue) ? fieldValue.map((item) => asString(item, label)) : [asString(fieldValue, label)];
       continue;
     }
     throw new CliError(`Unknown thread reply key "${label}".`, {
       exitCode: ExitCode.VALIDATION,
-      hint: "A reply takes text: and media: (a list of image paths or URLs)",
+      hint: 'A reply takes text: and media: (a list of image paths or URLs)',
     });
   }
   return reply;
@@ -946,12 +898,7 @@ export function setPlatformMedia(input: PostInput, platform: PlatformType, media
   };
 }
 
-function takePlatformExtras(
-  input: PostInput,
-  platform: PlatformType,
-  block: FrontmatterMap,
-  blockKey: string,
-): FrontmatterMap {
+function takePlatformExtras(input: PostInput, platform: PlatformType, block: FrontmatterMap, blockKey: string): FrontmatterMap {
   const config: FrontmatterMap = {};
 
   for (const [key, value] of Object.entries(block)) {
@@ -962,36 +909,32 @@ function takePlatformExtras(
       if (value !== null) config[key] = value;
       continue;
     }
-    if (extra === "firstComment") setFirstComment(input, platform, asString(value, label));
-    if (extra === "firstCommentDelay") setFirstCommentDelay(input, platform, asNumber(value, label));
-    if (extra === "firstCommentMedia") {
-      setFirstCommentMedia(
-        input,
-        platform,
-        Array.isArray(value) ? value.map((item) => asString(item, label)) : [asString(value, label)],
-      );
+    if (extra === 'firstComment') setFirstComment(input, platform, asString(value, label));
+    if (extra === 'firstCommentDelay') setFirstCommentDelay(input, platform, asNumber(value, label));
+    if (extra === 'firstCommentMedia') {
+      setFirstCommentMedia(input, platform, Array.isArray(value) ? value.map((item) => asString(item, label)) : [asString(value, label)]);
     }
-    if (extra === "thread") setThreadReplies(input, platform, asThreadReplies(value, label));
-    if (extra === "thumbnailUrl") setPlatformThumbnail(input, platform, { thumbnailUrl: asString(value, label) });
-    if (extra === "thumbnailTimestampMs") {
+    if (extra === 'thread') setThreadReplies(input, platform, asThreadReplies(value, label));
+    if (extra === 'thumbnailUrl') setPlatformThumbnail(input, platform, { thumbnailUrl: asString(value, label) });
+    if (extra === 'thumbnailTimestampMs') {
       setPlatformThumbnail(input, platform, { thumbnailTimestampMs: asMilliseconds(value, label) });
     }
-    if (extra === "aspectRatio") {
+    if (extra === 'aspectRatio') {
       setPlatformAspectRatio(input, platform, {
         aspectRatio: normalizeAspectRatio(asString(value, label), ExitCode.VALIDATION),
       });
     }
-    if (extra === "fit") {
+    if (extra === 'fit') {
       setPlatformAspectRatio(input, platform, { fit: normalizeAspectRatioFit(asString(value, label), ExitCode.VALIDATION) });
     }
-    if (extra === "media") setPlatformMedia(input, platform, { media: asStringList(value, label) });
-    if (extra === "alt") {
+    if (extra === 'media') setPlatformMedia(input, platform, { media: asStringList(value, label) });
+    if (extra === 'alt') {
       setPlatformMedia(input, platform, {
         alt: Array.isArray(value) ? value.map((item) => asString(item, label)) : [asString(value, label)],
       });
     }
-    if (extra === "keepLinks") {
-      if (platform !== "TWITTER") {
+    if (extra === 'keepLinks') {
+      if (platform !== 'TWITTER') {
         throw new CliError(`Frontmatter key "${label}" only applies to X (TWITTER).`, { exitCode: ExitCode.VALIDATION });
       }
       input.twitterKeepLinks = asBoolean(value, label);
@@ -1016,86 +959,80 @@ export function parsePostInput(source: string): PostInput {
   const input: PostInput = {};
   const text = body.trim();
 
-  if (text !== "") input.text = text;
+  if (text !== '') input.text = text;
 
   for (const [rawKey, value] of Object.entries(data)) {
     if (value === null) continue;
 
     const target = SCALAR_KEYS.get(rawKey.toLowerCase());
 
-    if (target === "text") {
+    if (target === 'text') {
       input.text = asString(value, rawKey);
       continue;
     }
-    if (target === "platforms") {
+    if (target === 'platforms') {
       input.platforms = asStringList(value, rawKey).map(normalizePlatformName);
       continue;
     }
-    if (target === "accounts") {
+    if (target === 'accounts') {
       input.accounts = [...(input.accounts ?? []), ...asStringList(value, rawKey)];
       continue;
     }
-    if (target === "contentType") {
+    if (target === 'contentType') {
       input.contentType = normalizeContentType(asString(value, rawKey));
       continue;
     }
-    if (target === "at") {
+    if (target === 'at') {
       input.at = asString(value, rawKey);
       continue;
     }
-    if (target === "timezone") {
+    if (target === 'timezone') {
       input.timezone = asString(value, rawKey);
       continue;
     }
-    if (target === "media") {
+    if (target === 'media') {
       input.media = asStringList(value, rawKey);
       continue;
     }
-    if (target === "alt") {
+    if (target === 'alt') {
       input.alt = Array.isArray(value) ? value.map((item) => asString(item, rawKey)) : [asString(value, rawKey)];
       continue;
     }
-    if (target === "thumbnail") {
+    if (target === 'thumbnail') {
       input.thumbnail = asString(value, rawKey);
       continue;
     }
-    if (target === "thumbnailMs") {
+    if (target === 'thumbnailMs') {
       input.thumbnailMs = asNumber(value, rawKey);
       continue;
     }
-    if (target === "draft") {
+    if (target === 'draft') {
       input.draft = asBoolean(value, rawKey);
       continue;
     }
-    if (target === "frequency") {
+    if (target === 'frequency') {
       input.recurrence = { ...input.recurrence, frequency: normalizeFrequency(asString(value, rawKey)) };
       continue;
     }
-    if (target === "interval") {
+    if (target === 'interval') {
       input.recurrence = {
         ...input.recurrence,
-        interval: assertWholeNumberInRange(
-          asNumber(value, rawKey),
-          `Frontmatter key "${rawKey}"`,
-          1,
-          RECURRENCE_MAX_INTERVAL,
-          ExitCode.VALIDATION,
-        ),
+        interval: assertWholeNumberInRange(asNumber(value, rawKey), `Frontmatter key "${rawKey}"`, 1, RECURRENCE_MAX_INTERVAL, ExitCode.VALIDATION),
       };
       continue;
     }
-    if (target === "weekdays") {
+    if (target === 'weekdays') {
       input.recurrence = { ...input.recurrence, weekdays: asWeekdays(value, rawKey) };
       continue;
     }
-    if (target === "endsOn") {
+    if (target === 'endsOn') {
       input.recurrence = {
         ...input.recurrence,
         endsOn: assertCalendarDate(asString(value, rawKey), `Frontmatter key "${rawKey}"`, ExitCode.VALIDATION),
       };
       continue;
     }
-    if (target === "maxOccurrences") {
+    if (target === 'maxOccurrences') {
       input.recurrence = {
         ...input.recurrence,
         maxOccurrences: assertWholeNumberInRange(
@@ -1103,32 +1040,32 @@ export function parsePostInput(source: string): PostInput {
           `Frontmatter key "${rawKey}"`,
           RECURRENCE_MIN_OCCURRENCES,
           RECURRENCE_MAX_OCCURRENCES,
-          ExitCode.VALIDATION,
+          ExitCode.VALIDATION
         ),
       };
       continue;
     }
-    if (target === "twitterKeepLinks") {
+    if (target === 'twitterKeepLinks') {
       input.twitterKeepLinks = asBoolean(value, rawKey);
       continue;
     }
-    if (target === "labels") {
+    if (target === 'labels') {
       input.labels = asStringList(value, rawKey);
       continue;
     }
-    if (target === "queueId") {
+    if (target === 'queueId') {
       input.queueId = asString(value, rawKey).trim();
       continue;
     }
-    if (target === "queuePosition") {
+    if (target === 'queuePosition') {
       input.queuePosition = normalizeQueuePosition(asString(value, rawKey), ExitCode.VALIDATION);
       continue;
     }
-    if (target === "publishManually") {
+    if (target === 'publishManually') {
       input.publishManually = asStringList(value, rawKey);
       continue;
     }
-    if (target === "documentTitle") {
+    if (target === 'documentTitle') {
       input.platformConfigs = {
         ...input.platformConfigs,
         LINKEDIN: { ...input.platformConfigs?.LINKEDIN, documentTitle: asString(value, rawKey) },
@@ -1141,11 +1078,11 @@ export function parsePostInput(source: string): PostInput {
     if (!platform) {
       throw new CliError(`Unknown frontmatter key "${rawKey}".`, {
         exitCode: ExitCode.VALIDATION,
-        hint: `Known keys: ${[...new Set(SCALAR_KEYS.keys())].join(", ")}, or a platform name`,
+        hint: `Known keys: ${[...new Set(SCALAR_KEYS.keys())].join(', ')}, or a platform name`,
       });
     }
 
-    if (typeof value === "string") {
+    if (typeof value === 'string') {
       input.platformTexts = { ...input.platformTexts, [platform]: value };
       continue;
     }
@@ -1211,7 +1148,7 @@ export function mergePostInput(base: PostInput, override: PostInput): PostInput 
     merged.threadReplies = { ...base.threadReplies, ...override.threadReplies };
   }
 
-  for (const key of ["platformThumbnails", "platformAspectRatios", "platformMedia"] as const) {
+  for (const key of ['platformThumbnails', 'platformAspectRatios', 'platformMedia'] as const) {
     if (!base[key] && !override[key]) continue;
     const combined: Record<string, object> = { ...base[key] };
     for (const [platform, entry] of Object.entries(override[key] ?? {})) {
@@ -1221,8 +1158,7 @@ export function mergePostInput(base: PostInput, override: PostInput): PostInput 
   }
 
   if (base.recurrence || override.recurrence) {
-    const overridesEnd =
-      override.recurrence?.endsOn !== undefined || override.recurrence?.maxOccurrences !== undefined;
+    const overridesEnd = override.recurrence?.endsOn !== undefined || override.recurrence?.maxOccurrences !== undefined;
     merged.recurrence = {
       ...base.recurrence,
       ...(overridesEnd ? { endsOn: undefined, maxOccurrences: undefined } : {}),
@@ -1240,20 +1176,20 @@ export async function readStdin(): Promise<string> {
     chunks.push(Buffer.from(chunk));
   }
 
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 export async function readSource(path: string): Promise<string> {
-  if (path === "-") {
+  if (path === '-') {
     const source = await readStdin();
-    if (source.trim() === "") {
-      throw new CliError("Nothing arrived on stdin.", { exitCode: ExitCode.USAGE });
+    if (source.trim() === '') {
+      throw new CliError('Nothing arrived on stdin.', { exitCode: ExitCode.USAGE });
     }
     return source;
   }
 
   try {
-    return await readFile(resolvePath(path), "utf8");
+    return await readFile(resolvePath(path), 'utf8');
   } catch (error) {
     throw new CliError(`Cannot read ${path}: ${(error as Error).message}`, {
       exitCode: ExitCode.USAGE,
@@ -1267,10 +1203,10 @@ export async function readPostInput(path: string): Promise<PostInput> {
 }
 
 export function inferContentType(mediaCount: number, mimeTypes: string[]): ContentType {
-  if (mediaCount === 0) return "TEXT";
-  if (mimeTypes.some(isDocumentMimeType)) return "DOCUMENT";
-  if (mediaCount > 1) return "CAROUSEL";
-  return mimeTypes[0]?.startsWith("video/") ? "VIDEO" : "IMAGE";
+  if (mediaCount === 0) return 'TEXT';
+  if (mimeTypes.some(isDocumentMimeType)) return 'DOCUMENT';
+  if (mediaCount > 1) return 'CAROUSEL';
+  return mimeTypes[0]?.startsWith('video/') ? 'VIDEO' : 'IMAGE';
 }
 
 export function inferContentTypeFromReferences(references: string[]): ContentType {
@@ -1324,10 +1260,9 @@ export async function inspectLocalMedia(reference: string): Promise<LocalMedia> 
   const limit = maxBytesFor(mimeType);
 
   if (size > limit) {
-    throw new CliError(
-      `${reference} is ${formatBytes(size)}, over the ${formatBytes(limit)} limit for ${mimeType}.`,
-      { exitCode: ExitCode.VALIDATION },
-    );
+    throw new CliError(`${reference} is ${formatBytes(size)}, over the ${formatBytes(limit)} limit for ${mimeType}.`, {
+      exitCode: ExitCode.VALIDATION,
+    });
   }
 
   return {
@@ -1336,7 +1271,7 @@ export async function inspectLocalMedia(reference: string): Promise<LocalMedia> 
     fileName: uploadFileName(basename(path), mimeType),
     mimeType,
     size,
-    hash: createHash("sha256").update(bytes).digest("hex"),
+    hash: createHash('sha256').update(bytes).digest('hex'),
   };
 }
 
@@ -1353,8 +1288,8 @@ async function putMedia(uploadUrl: string, media: LocalMedia): Promise<void> {
   let response: Response;
   try {
     response = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": media.mimeType },
+      method: 'PUT',
+      headers: { 'Content-Type': media.mimeType },
       body: new Uint8Array(bytes),
     });
   } catch (error) {
@@ -1365,10 +1300,7 @@ async function putMedia(uploadUrl: string, media: LocalMedia): Promise<void> {
   }
 
   if (!response.ok) {
-    throw new CliError(
-      `Upload of ${media.reference} was rejected with ${response.status} ${response.statusText}.`,
-      { exitCode: ExitCode.GENERIC },
-    );
+    throw new CliError(`Upload of ${media.reference} was rejected with ${response.status} ${response.statusText}.`, { exitCode: ExitCode.GENERIC });
   }
 }
 
@@ -1377,10 +1309,7 @@ export interface UploadMediaOptions {
   onUploaded?: (media: LocalMedia, publicUrl: string) => void;
 }
 
-export async function uploadLocalMedia(
-  references: string[],
-  options: UploadMediaOptions = {},
-): Promise<Map<string, string>> {
+export async function uploadLocalMedia(references: string[], options: UploadMediaOptions = {}): Promise<Map<string, string>> {
   const urls = new Map<string, string>();
   const locals = new Map<string, LocalMedia>();
 
@@ -1408,10 +1337,7 @@ export async function uploadLocalMedia(
     });
 
     if (minted.urls.length !== chunk.length) {
-      throw new CliError(
-        `Asked for ${chunk.length} upload URLs and got ${minted.urls.length}.`,
-        { exitCode: ExitCode.GENERIC },
-      );
+      throw new CliError(`Asked for ${chunk.length} upload URLs and got ${minted.urls.length}.`, { exitCode: ExitCode.GENERIC });
     }
 
     const concurrency = Math.max(1, options.concurrency ?? 4);
@@ -1454,24 +1380,18 @@ export interface TargetRouting {
   connectionsByPlatform: Map<PlatformType, string[]>;
 }
 
-function routeAccounts(
-  ids: string[],
-  platforms: PlatformType[],
-  accounts: SocialAccount[],
-): TargetRouting {
+function routeAccounts(ids: string[], platforms: PlatformType[], accounts: SocialAccount[]): TargetRouting {
   const targets: PostTargets = {};
   const connectionsByPlatform = new Map<PlatformType, string[]>();
   const resolved = [...platforms];
 
   for (const id of ids) {
-    const account = accounts.find(
-      (candidate) => candidate.id === id || candidate.pageId === id,
-    );
+    const account = accounts.find((candidate) => candidate.id === id || candidate.pageId === id);
 
     if (!account) {
       throw new CliError(`No connected account with id "${id}" in this workspace.`, {
         exitCode: ExitCode.NOT_FOUND,
-        hint: "List them with: adaptlypost accounts list",
+        hint: 'List them with: adaptlypost accounts list',
       });
     }
 
@@ -1490,11 +1410,7 @@ function routeAccounts(
   return { targets, platforms: resolved, connectionsByPlatform };
 }
 
-function publishManuallyTargets(
-  ids: readonly string[] | undefined,
-  routing: TargetRouting,
-  accounts: readonly SocialAccount[],
-): PostTargets {
+function publishManuallyTargets(ids: readonly string[] | undefined, routing: TargetRouting, accounts: readonly SocialAccount[]): PostTargets {
   if (!ids?.length) return {};
   const routed = [...routing.connectionsByPlatform.values()].flat();
   const resolved = ids.map((id) => {
@@ -1502,7 +1418,7 @@ function publishManuallyTargets(
     if (!account || !routed.includes(account.id)) {
       throw new CliError(`"${id}" is not an account of this post, so it cannot be posted by hand.`, {
         exitCode: ExitCode.VALIDATION,
-        hint: "Pass the same id to --account as well",
+        hint: 'Pass the same id to --account as well',
       });
     }
     return account.id;
@@ -1510,10 +1426,7 @@ function publishManuallyTargets(
   return { publishManuallyAccountIds: [...new Set(resolved)] };
 }
 
-export function buildConfigs(
-  input: PostInput,
-  routing: TargetRouting,
-): PostTargets {
+export function buildConfigs(input: PostInput, routing: TargetRouting): PostTargets {
   const configs: PostTargets = {};
 
   for (const [rawPlatform, config] of Object.entries(input.platformConfigs ?? {})) {
@@ -1523,23 +1436,18 @@ export function buildConfigs(
     if (!field) {
       throw new CliError(`${platform} has no per-platform config.`, {
         exitCode: ExitCode.VALIDATION,
-        hint: `Configs exist for: ${Object.keys(CONFIG_FIELD).join(", ")}`,
+        hint: `Configs exist for: ${Object.keys(CONFIG_FIELD).join(', ')}`,
       });
     }
 
     assertConfigKeys(platform, config);
     const normalized = normalizeConfig(platform, config);
 
-    const documentTitle = platform === "LINKEDIN" ? config.documentTitle : undefined;
-    if (
-      documentTitle !== undefined &&
-      documentTitle !== null &&
-      String(documentTitle).length > MAX_DOCUMENT_TITLE_LENGTH
-    ) {
-      throw new CliError(
-        `The LinkedIn document title is ${String(documentTitle).length} characters; the limit is ${MAX_DOCUMENT_TITLE_LENGTH}.`,
-        { exitCode: ExitCode.VALIDATION },
-      );
+    const documentTitle = platform === 'LINKEDIN' ? config.documentTitle : undefined;
+    if (typeof documentTitle === 'string' && documentTitle.length > MAX_DOCUMENT_TITLE_LENGTH) {
+      throw new CliError(`The LinkedIn document title is ${documentTitle.length} characters; the limit is ${MAX_DOCUMENT_TITLE_LENGTH}.`, {
+        exitCode: ExitCode.VALIDATION,
+      });
     }
 
     const connections = routing.connectionsByPlatform.get(platform) ?? [];
@@ -1552,7 +1460,7 @@ export function buildConfigs(
     }
 
     const entries = connections.map((connectionId) =>
-      platform === "FACEBOOK" ? { pageId: connectionId, ...normalized } : { connectionId, ...normalized },
+      platform === 'FACEBOOK' ? { pageId: connectionId, ...normalized } : { connectionId, ...normalized }
     );
 
     Object.assign(configs, { [field]: entries });
@@ -1565,33 +1473,29 @@ const INSTAGRAM_USERNAME = /^@?[A-Za-z0-9._]{1,30}$/;
 const FACEBOOK_PRESET_ID = /^\d{1,20}$/;
 const GOOGLE_BUSINESS_EVENT_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 
-const configError = (message: string, hint?: string): CliError =>
-  new CliError(message, { exitCode: ExitCode.VALIDATION, hint });
+const configError = (message: string, hint?: string): CliError => new CliError(message, { exitCode: ExitCode.VALIDATION, hint });
 
 function configString(value: FrontmatterValue | undefined, label: string): string | undefined {
   if (value === undefined || value === null) return undefined;
-  if (typeof value === "string") return value;
-  if (typeof value === "number" && Number.isSafeInteger(value)) return String(value);
-  if (typeof value === "number") throw configError(`${label} must be written in quotes, it is too long for a number.`);
-  if (typeof value === "boolean") return String(value);
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);
+  if (typeof value === 'number') throw configError(`${label} must be written in quotes, it is too long for a number.`);
+  if (typeof value === 'boolean') return String(value);
   throw configError(`${label} must be a string.`);
 }
 
 function configBoolean(value: FrontmatterValue | undefined, label: string): boolean | undefined {
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== "boolean") throw configError(`${label} must be true or false.`);
+  if (typeof value !== 'boolean') throw configError(`${label} must be true or false.`);
   return value;
 }
 
 function instagramUsername(value: FrontmatterValue | undefined, label: string): string {
-  const raw = configString(value, label)?.trim() ?? "";
+  const raw = configString(value, label)?.trim() ?? '';
   if (!INSTAGRAM_USERNAME.test(raw)) {
-    throw configError(
-      `"${raw}" is not an Instagram username.`,
-      "Use 1 to 30 letters, digits, dots or underscores, with or without a leading @",
-    );
+    throw configError(`"${raw}" is not an Instagram username.`, 'Use 1 to 30 letters, digits, dots or underscores, with or without a leading @');
   }
-  return raw.replace(/^@/, "");
+  return raw.replace(/^@/, '');
 }
 
 function normalizeCollaborators(value: FrontmatterValue | undefined): string[] | undefined {
@@ -1600,7 +1504,7 @@ function normalizeCollaborators(value: FrontmatterValue | undefined): string[] |
   const usernames: string[] = [];
 
   for (const entry of list) {
-    const username = instagramUsername(entry, "INSTAGRAM collaborators");
+    const username = instagramUsername(entry, 'INSTAGRAM collaborators');
     if (!usernames.some((known) => known.toLowerCase() === username.toLowerCase())) usernames.push(username);
   }
 
@@ -1612,11 +1516,11 @@ function normalizeCollaborators(value: FrontmatterValue | undefined): string[] |
 
 function normalizeTagPosition(value: FrontmatterValue | undefined, label: string): number | undefined {
   if (value === undefined || value === null) return undefined;
-  const position = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
-  if (typeof position !== "number" || !Number.isFinite(position) || position < 0 || position > 1) {
+  const position = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (typeof position !== 'number' || !Number.isFinite(position) || position < 0 || position > 1) {
     throw configError(
       `${label} must be a number from 0 to 1, got ${JSON.stringify(value)}.`,
-      "Measure from the top-left corner: x from left to right, y from top to bottom",
+      'Measure from the top-left corner: x from left to right, y from top to bottom'
     );
   }
   return position;
@@ -1629,8 +1533,8 @@ function normalizeUserTags(value: FrontmatterValue | undefined): FrontmatterMap[
 
   for (const [index, entry] of list.entries()) {
     const label = `INSTAGRAM userTags tag ${index + 1}`;
-    const tag = typeof entry === "string" ? { username: entry } : entry;
-    if (tag === null || typeof tag !== "object" || Array.isArray(tag)) {
+    const tag = typeof entry === 'string' ? { username: entry } : entry;
+    if (tag === null || typeof tag !== 'object' || Array.isArray(tag)) {
       throw configError(`${label} must be a username or a block with username, x and y.`);
     }
 
@@ -1638,8 +1542,8 @@ function normalizeUserTags(value: FrontmatterValue | undefined): FrontmatterMap[
       if (!(INSTAGRAM_USER_TAG_KEYS as readonly string[]).includes(key)) {
         const suggestion = closestConfigKey(key, INSTAGRAM_USER_TAG_KEYS);
         throw configError(
-          `Unknown ${label} key "${key}".${suggestion ? ` Did you mean "${suggestion}"?` : ""}`,
-          `tag keys: ${INSTAGRAM_USER_TAG_KEYS.join(", ")}`,
+          `Unknown ${label} key "${key}".${suggestion ? ` Did you mean "${suggestion}"?` : ''}`,
+          `tag keys: ${INSTAGRAM_USER_TAG_KEYS.join(', ')}`
         );
       }
     }
@@ -1648,9 +1552,9 @@ function normalizeUserTags(value: FrontmatterValue | undefined): FrontmatterMap[
     const x = normalizeTagPosition(tag.x, `${label} x`);
     const y = normalizeTagPosition(tag.y, `${label} y`);
     if ((x === undefined) !== (y === undefined)) {
-      throw configError(`${label} has only one of x and y.`, "Give both, or neither on a story or a video");
+      throw configError(`${label} has only one of x and y.`, 'Give both, or neither on a story or a video');
     }
-    if (!tags.some((known) => String(known.username).toLowerCase() === username.toLowerCase())) {
+    if (!tags.some((known) => typeof known.username === 'string' && known.username.toLowerCase() === username.toLowerCase())) {
       tags.push(definedEntries({ username, x, y }));
     }
   }
@@ -1663,43 +1567,37 @@ function normalizeUserTags(value: FrontmatterValue | undefined): FrontmatterMap[
 
 function normalizeAudioVolume(value: FrontmatterValue | undefined, label: string): number | undefined {
   if (value === undefined || value === null) return undefined;
-  return assertWholeNumberInRange(
-    Number(value),
-    label,
-    INSTAGRAM_AUDIO_VOLUME_MIN,
-    INSTAGRAM_AUDIO_VOLUME_MAX,
-    ExitCode.VALIDATION,
-  );
+  return assertWholeNumberInRange(Number(value), label, INSTAGRAM_AUDIO_VOLUME_MIN, INSTAGRAM_AUDIO_VOLUME_MAX, ExitCode.VALIDATION);
 }
 
 function normalizeInstagramAudio(value: FrontmatterValue | undefined): FrontmatterMap | undefined {
   if (value === undefined || value === null) return undefined;
-  const audio = typeof value === "string" ? { audioId: value } : value;
-  if (typeof audio !== "object" || Array.isArray(audio)) {
-    throw configError("INSTAGRAM audio must be an audio id or a block with audioId.");
+  const audio = typeof value === 'string' ? { audioId: value } : value;
+  if (typeof audio !== 'object' || Array.isArray(audio)) {
+    throw configError('INSTAGRAM audio must be an audio id or a block with audioId.');
   }
 
   for (const key of Object.keys(audio)) {
     if (!(INSTAGRAM_AUDIO_KEYS as readonly string[]).includes(key)) {
       const suggestion = closestConfigKey(key, INSTAGRAM_AUDIO_KEYS);
       throw configError(
-        `Unknown INSTAGRAM audio key "${key}".${suggestion ? ` Did you mean "${suggestion}"?` : ""}`,
-        `audio keys: ${INSTAGRAM_AUDIO_KEYS.join(", ")}`,
+        `Unknown INSTAGRAM audio key "${key}".${suggestion ? ` Did you mean "${suggestion}"?` : ''}`,
+        `audio keys: ${INSTAGRAM_AUDIO_KEYS.join(', ')}`
       );
     }
   }
 
-  const audioId = configString(audio.audioId, "INSTAGRAM audio.audioId")?.trim();
+  const audioId = configString(audio.audioId, 'INSTAGRAM audio.audioId')?.trim();
   if (!audioId) {
-    throw configError("INSTAGRAM audio needs an audioId.", "Find one with: adaptlypost accounts instagram-audio <id>");
+    throw configError('INSTAGRAM audio needs an audioId.', 'Find one with: adaptlypost accounts instagram-audio <id>');
   }
 
   return definedEntries({
     audioId,
-    title: configString(audio.title, "INSTAGRAM audio.title"),
-    artist: configString(audio.artist, "INSTAGRAM audio.artist"),
-    audioVolume: normalizeAudioVolume(audio.audioVolume, "INSTAGRAM audio.audioVolume"),
-    videoVolume: normalizeAudioVolume(audio.videoVolume, "INSTAGRAM audio.videoVolume"),
+    title: configString(audio.title, 'INSTAGRAM audio.title'),
+    artist: configString(audio.artist, 'INSTAGRAM audio.artist'),
+    audioVolume: normalizeAudioVolume(audio.audioVolume, 'INSTAGRAM audio.audioVolume'),
+    videoVolume: normalizeAudioVolume(audio.videoVolume, 'INSTAGRAM audio.videoVolume'),
   });
 }
 
@@ -1710,14 +1608,14 @@ function normalizeCarouselCards(value: FrontmatterValue | undefined): Frontmatte
   if (list.length > FACEBOOK_CAROUSEL_CARDS_MAX) {
     throw configError(
       `A Facebook carousel takes up to ${FACEBOOK_CAROUSEL_CARDS_MAX} cards, got ${list.length}.`,
-      "Give one card per image, 2 to 5 images",
+      'Give one card per image, 2 to 5 images'
     );
   }
 
   return list.map((entry, index) => {
     const label = `FACEBOOK carouselCards card ${index + 1}`;
-    const card = typeof entry === "string" ? { link: entry } : entry;
-    if (card === null || typeof card !== "object" || Array.isArray(card)) {
+    const card = typeof entry === 'string' ? { link: entry } : entry;
+    if (card === null || typeof card !== 'object' || Array.isArray(card)) {
       throw configError(`${label} must be a link or a block with link, title and description.`);
     }
 
@@ -1725,14 +1623,14 @@ function normalizeCarouselCards(value: FrontmatterValue | undefined): Frontmatte
       if (!(FACEBOOK_CARD_KEYS as readonly string[]).includes(key)) {
         const suggestion = closestConfigKey(key, FACEBOOK_CARD_KEYS);
         throw configError(
-          `Unknown ${label} key "${key}".${suggestion ? ` Did you mean "${suggestion}"?` : ""}`,
-          `card keys: ${FACEBOOK_CARD_KEYS.join(", ")}`,
+          `Unknown ${label} key "${key}".${suggestion ? ` Did you mean "${suggestion}"?` : ''}`,
+          `card keys: ${FACEBOOK_CARD_KEYS.join(', ')}`
         );
       }
     }
 
     const link = configString(card.link, `${label} link`)?.trim();
-    if (!link) throw configError(`${label} needs a link.`, "Every card opens its own link, for example https://acme.example/shoes");
+    if (!link) throw configError(`${label} needs a link.`, 'Every card opens its own link, for example https://acme.example/shoes');
 
     return definedEntries({
       link,
@@ -1743,59 +1641,55 @@ function normalizeCarouselCards(value: FrontmatterValue | undefined): Frontmatte
 }
 
 function definedEntries(entries: Record<string, FrontmatterValue | undefined>): FrontmatterMap {
-  return Object.fromEntries(
-    Object.entries(entries).filter((entry): entry is [string, FrontmatterValue] => entry[1] !== undefined),
-  );
+  return Object.fromEntries(Object.entries(entries).filter((entry): entry is [string, FrontmatterValue] => entry[1] !== undefined));
 }
 
 function normalizeGoogleBusinessConfig(config: FrontmatterMap): FrontmatterMap {
   const topicType = pickEnum(
-    configString(config.topicType, "GOOGLE_BUSINESS topicType") ?? "STANDARD",
+    configString(config.topicType, 'GOOGLE_BUSINESS topicType') ?? 'STANDARD',
     GOOGLE_BUSINESS_TOPIC_TYPES,
-    "Google Business topic type",
-    ExitCode.VALIDATION,
+    'Google Business topic type',
+    ExitCode.VALIDATION
   );
-  const rawCta = configString(config.callToActionType, "GOOGLE_BUSINESS callToActionType");
+  const rawCta = configString(config.callToActionType, 'GOOGLE_BUSINESS callToActionType');
   const callToActionType =
-    rawCta === undefined
-      ? undefined
-      : pickEnum(rawCta, GOOGLE_BUSINESS_CALL_TO_ACTION_TYPES, "Google Business call to action", ExitCode.VALIDATION);
+    rawCta === undefined ? undefined : pickEnum(rawCta, GOOGLE_BUSINESS_CALL_TO_ACTION_TYPES, 'Google Business call to action', ExitCode.VALIDATION);
 
   const normalized = definedEntries({
     topicType,
     callToActionType,
-    callToActionUrl: configString(config.callToActionUrl, "GOOGLE_BUSINESS callToActionUrl"),
-    eventTitle: configString(config.eventTitle, "GOOGLE_BUSINESS eventTitle"),
-    eventStart: configString(config.eventStart, "GOOGLE_BUSINESS eventStart"),
-    eventEnd: configString(config.eventEnd, "GOOGLE_BUSINESS eventEnd"),
-    offerCouponCode: configString(config.offerCouponCode, "GOOGLE_BUSINESS offerCouponCode"),
-    offerRedeemUrl: configString(config.offerRedeemUrl, "GOOGLE_BUSINESS offerRedeemUrl"),
-    offerTerms: configString(config.offerTerms, "GOOGLE_BUSINESS offerTerms"),
+    callToActionUrl: configString(config.callToActionUrl, 'GOOGLE_BUSINESS callToActionUrl'),
+    eventTitle: configString(config.eventTitle, 'GOOGLE_BUSINESS eventTitle'),
+    eventStart: configString(config.eventStart, 'GOOGLE_BUSINESS eventStart'),
+    eventEnd: configString(config.eventEnd, 'GOOGLE_BUSINESS eventEnd'),
+    offerCouponCode: configString(config.offerCouponCode, 'GOOGLE_BUSINESS offerCouponCode'),
+    offerRedeemUrl: configString(config.offerRedeemUrl, 'GOOGLE_BUSINESS offerRedeemUrl'),
+    offerTerms: configString(config.offerTerms, 'GOOGLE_BUSINESS offerTerms'),
   });
 
-  if (callToActionType && callToActionType !== "CALL" && !normalized.callToActionUrl) {
+  if (callToActionType && callToActionType !== 'CALL' && !normalized.callToActionUrl) {
     throw configError(
       `A ${callToActionType} button on Google Business Profile needs a link.`,
-      "Add --gbp-cta-url <url>, or use CALL to dial the phone number on the profile",
+      'Add --gbp-cta-url <url>, or use CALL to dial the phone number on the profile'
     );
   }
 
-  if (topicType !== "STANDARD") {
-    const missing = (["eventTitle", "eventStart", "eventEnd"] as const).filter((key) => !normalized[key]);
+  if (topicType !== 'STANDARD') {
+    const missing = (['eventTitle', 'eventStart', 'eventEnd'] as const).filter((key) => !normalized[key]);
     if (missing.length > 0) {
       throw configError(
-        `A Google Business ${topicType} post needs ${missing.join(", ")}.`,
-        "Pass --gbp-event-title, --gbp-event-start and --gbp-event-end",
+        `A Google Business ${topicType} post needs ${missing.join(', ')}.`,
+        'Pass --gbp-event-title, --gbp-event-start and --gbp-event-end'
       );
     }
   }
 
-  for (const key of ["eventStart", "eventEnd"] as const) {
+  for (const key of ['eventStart', 'eventEnd'] as const) {
     const value = normalized[key];
-    if (typeof value === "string" && !GOOGLE_BUSINESS_EVENT_DATE.test(value)) {
+    if (typeof value === 'string' && !GOOGLE_BUSINESS_EVENT_DATE.test(value)) {
       throw configError(
         `Google Business ${key} must be YYYY-MM-DD or YYYY-MM-DDTHH:mm, got "${value}".`,
-        "Use the business's local time, with no offset",
+        "Use the business's local time, with no offset"
       );
     }
   }
@@ -1812,15 +1706,15 @@ function normalizeTumblrTags(value: FrontmatterValue | undefined): string[] | un
     if (entry === null) {
       throw configError(`TUMBLR tag ${index + 1} is empty.`, 'Quote a tag that starts with #, as in "#art"');
     }
-    const raw = configString(entry, `TUMBLR tag ${index + 1}`) ?? "";
-    if (raw.includes(",")) {
+    const raw = configString(entry, `TUMBLR tag ${index + 1}`) ?? '';
+    if (raw.includes(',')) {
       throw configError(
         `The Tumblr tag "${raw}" has a comma.`,
-        "Tumblr splits tags on commas. Give each tag its own --tumblr-tag, or its own list item",
+        'Tumblr splits tags on commas. Give each tag its own --tumblr-tag, or its own list item'
       );
     }
-    const tag = raw.trim().replace(/^#+/, "").trim();
-    if (tag === "") continue;
+    const tag = raw.trim().replace(/^#+/, '').trim();
+    if (tag === '') continue;
     if (tag.length > TUMBLR_TAG_MAX_LENGTH) {
       throw configError(`The Tumblr tag "${tag}" is ${tag.length} characters; the limit is ${TUMBLR_TAG_MAX_LENGTH}.`);
     }
@@ -1843,7 +1737,7 @@ function tumblrText(value: FrontmatterValue | undefined, key: string, limit: num
 }
 
 function normalizeThreadsTopicTag(value: FrontmatterValue | undefined): string | undefined {
-  const topic = configString(value, "THREADS topicTag")?.trim();
+  const topic = configString(value, 'THREADS topicTag')?.trim();
   if (!topic) return undefined;
   if (topic.length > THREADS_TOPIC_TAG_MAX_LENGTH) {
     throw configError(`The Threads topic is ${topic.length} characters; the limit is ${THREADS_TOPIC_TAG_MAX_LENGTH}.`);
@@ -1855,14 +1749,11 @@ function normalizeThreadsTopicTag(value: FrontmatterValue | undefined): string |
 }
 
 function normalizeRedditSubreddit(value: FrontmatterValue | undefined): string | undefined {
-  const raw = configString(value, "REDDIT subreddit")?.trim();
+  const raw = configString(value, 'REDDIT subreddit')?.trim();
   if (!raw) return undefined;
-  const name = raw.replace(/^\/?r\//i, "");
+  const name = raw.replace(/^\/?r\//i, '');
   if (!REDDIT_SUBREDDIT_PATTERN.test(name)) {
-    throw configError(
-      `"${raw}" is not a subreddit name.`,
-      "Give the name without r/: 2 to 21 letters, digits or underscores, as in SaaS",
-    );
+    throw configError(`"${raw}" is not a subreddit name.`, 'Give the name without r/: 2 to 21 letters, digits or underscores, as in SaaS');
   }
   return name;
 }
@@ -1879,24 +1770,24 @@ function normalizeHttpLink(value: FrontmatterValue | undefined, name: string, ma
 }
 
 function normalizeRedditConfig(config: FrontmatterMap): FrontmatterMap {
-  const title = configString(config.title, "REDDIT title")?.trim() || undefined;
+  const title = configString(config.title, 'REDDIT title')?.trim() || undefined;
   if (title !== undefined && title.length > REDDIT_TITLE_MAX_LENGTH) {
     throw configError(`The Reddit title is ${title.length} characters; the limit is ${REDDIT_TITLE_MAX_LENGTH}.`);
   }
   return definedEntries({
     subreddit: normalizeRedditSubreddit(config.subreddit),
     title,
-    flairId: configString(config.flairId, "REDDIT flairId")?.trim() || undefined,
-    link: normalizeHttpLink(config.link, "Reddit", REDDIT_LINK_MAX_LENGTH),
-    nsfw: configBoolean(config.nsfw, "REDDIT nsfw"),
+    flairId: configString(config.flairId, 'REDDIT flairId')?.trim() || undefined,
+    link: normalizeHttpLink(config.link, 'Reddit', REDDIT_LINK_MAX_LENGTH),
+    nsfw: configBoolean(config.nsfw, 'REDDIT nsfw'),
   });
 }
 
 function normalizeTumblrConfig(config: FrontmatterMap): FrontmatterMap {
   return definedEntries({
     tags: normalizeTumblrTags(config.tags),
-    title: tumblrText(config.title, "title", TUMBLR_TITLE_MAX_LENGTH),
-    sourceUrl: tumblrText(config.sourceUrl, "sourceUrl", TUMBLR_SOURCE_URL_MAX_LENGTH),
+    title: tumblrText(config.title, 'title', TUMBLR_TITLE_MAX_LENGTH),
+    sourceUrl: tumblrText(config.sourceUrl, 'sourceUrl', TUMBLR_SOURCE_URL_MAX_LENGTH),
   });
 }
 
@@ -1906,11 +1797,11 @@ function normalizeWordPressCategoryIds(value: FrontmatterValue | undefined): num
   const ids: number[] = [];
 
   for (const [index, entry] of list.entries()) {
-    const raw = typeof entry === "number" ? String(entry) : configString(entry, `WORDPRESS category ${index + 1}`)?.trim() ?? "";
+    const raw = typeof entry === 'number' ? String(entry) : (configString(entry, `WORDPRESS category ${index + 1}`)?.trim() ?? '');
     if (!/^\d+$/.test(raw) || Number(raw) < 1 || !Number.isSafeInteger(Number(raw))) {
       throw configError(
         `WordPress category ids are whole numbers from 1 up, got "${raw}".`,
-        "List the site's categories with: adaptlypost accounts wordpress-categories <accountId>",
+        "List the site's categories with: adaptlypost accounts wordpress-categories <accountId>"
       );
     }
     const id = Number(raw);
@@ -1929,8 +1820,8 @@ function normalizeWordPressTags(value: FrontmatterValue | undefined): string[] |
   const tags: string[] = [];
 
   for (const [index, entry] of list.entries()) {
-    const tag = (configString(entry, `WORDPRESS tag ${index + 1}`) ?? "").trim();
-    if (tag === "") continue;
+    const tag = (configString(entry, `WORDPRESS tag ${index + 1}`) ?? '').trim();
+    if (tag === '') continue;
     if (tag.length > WORDPRESS_TAG_MAX_LENGTH) {
       throw configError(`The WordPress tag "${tag}" is ${tag.length} characters; the limit is ${WORDPRESS_TAG_MAX_LENGTH}.`);
     }
@@ -1954,11 +1845,11 @@ function wordpressText(value: FrontmatterValue | undefined, key: string, limit: 
 
 function normalizeWordPressConfig(config: FrontmatterMap): FrontmatterMap {
   return definedEntries({
-    title: wordpressText(config.title, "title", WORDPRESS_TITLE_MAX_LENGTH),
-    excerpt: wordpressText(config.excerpt, "excerpt", WORDPRESS_EXCERPT_MAX_LENGTH),
+    title: wordpressText(config.title, 'title', WORDPRESS_TITLE_MAX_LENGTH),
+    excerpt: wordpressText(config.excerpt, 'excerpt', WORDPRESS_EXCERPT_MAX_LENGTH),
     categoryIds: normalizeWordPressCategoryIds(config.categoryIds),
     tags: normalizeWordPressTags(config.tags),
-    status: optionalWordPressStatus(configString(config.status, "WORDPRESS status")),
+    status: optionalWordPressStatus(configString(config.status, 'WORDPRESS status')),
   });
 }
 
@@ -1967,32 +1858,27 @@ const optionalWordPressStatus = (value: string | undefined): WordPressPostStatus
 
 function normalizeYouTubeAudioLanguage(value: FrontmatterValue | undefined): string | null | undefined {
   if (value === null) return null;
-  const language = configString(value, "YOUTUBE defaultAudioLanguage")?.trim();
+  const language = configString(value, 'YOUTUBE defaultAudioLanguage')?.trim();
   if (language === undefined) return undefined;
   if (language.length > YOUTUBE_AUDIO_LANGUAGE_MAX_LENGTH || !YOUTUBE_AUDIO_LANGUAGE_PATTERN.test(language)) {
-    throw configError(
-      `"${language}" is not a language tag YouTube takes.`,
-      "Use a BCP-47 tag such as en, pt-BR or es-419",
-    );
+    throw configError(`"${language}" is not a language tag YouTube takes.`, 'Use a BCP-47 tag such as en, pt-BR or es-419');
   }
   return language;
 }
 
 function normalizePinterestName(
   value: FrontmatterValue | undefined,
-  key: "boardName" | "boardSectionName",
-  noun: "board" | "board section",
+  key: 'boardName' | 'boardSectionName',
+  noun: 'board' | 'board section'
 ): string | undefined {
   const raw = configString(value, `PINTEREST ${key}`);
   if (raw === undefined) return undefined;
   const name = raw.trim();
-  if (name === "") {
+  if (name === '') {
     throw configError(`The Pinterest ${noun} name is empty.`, `Give the ${noun}'s name, or leave ${key} out`);
   }
   if (name.length > PINTEREST_BOARD_NAME_MAX_LENGTH) {
-    throw configError(
-      `The Pinterest ${noun} name is ${name.length} characters; the limit is ${PINTEREST_BOARD_NAME_MAX_LENGTH}.`,
-    );
+    throw configError(`The Pinterest ${noun} name is ${name.length} characters; the limit is ${PINTEREST_BOARD_NAME_MAX_LENGTH}.`);
   }
   return name;
 }
@@ -2001,10 +1887,7 @@ function normalizePinterestName(
 export function pickPinterestBoard(boards: readonly PinterestBoard[], name: string, accountId: string): PinterestBoard {
   const wanted = name.trim();
   const exact = boards.filter((board) => board.name.trim() === wanted);
-  const matches =
-    exact.length > 0
-      ? exact
-      : boards.filter((board) => board.name.trim().toLowerCase() === wanted.toLowerCase());
+  const matches = exact.length > 0 ? exact : boards.filter((board) => board.name.trim().toLowerCase() === wanted.toLowerCase());
 
   const [only] = matches;
   if (matches.length === 1 && only) return only;
@@ -2012,94 +1895,94 @@ export function pickPinterestBoard(boards: readonly PinterestBoard[], name: stri
   if (matches.length === 0) {
     throw configError(
       `No board named "${wanted}" on this Pinterest account.`,
-      `List its boards with: adaptlypost accounts pinterest-boards ${accountId}`,
+      `List its boards with: adaptlypost accounts pinterest-boards ${accountId}`
     );
   }
 
   throw configError(
-    `${matches.length} boards on this Pinterest account are named "${wanted}". Pass boardId instead, one of: ${matches.map((board) => board.id).join(", ")}`,
-    "Pick one with --pinterest-board <id>",
+    `${matches.length} boards on this Pinterest account are named "${wanted}". Pass boardId instead, one of: ${matches.map((board) => board.id).join(', ')}`,
+    'Pick one with --pinterest-board <id>'
   );
 }
 
 export function normalizeConfig(platform: PlatformType, config: FrontmatterMap): FrontmatterMap {
-  if (platform === "GOOGLE_BUSINESS") return normalizeGoogleBusinessConfig(config);
-  if (platform === "TUMBLR") return normalizeTumblrConfig(config);
-  if (platform === "REDDIT") return normalizeRedditConfig(config);
-  if (platform === "WORDPRESS") return normalizeWordPressConfig(config);
+  if (platform === 'GOOGLE_BUSINESS') return normalizeGoogleBusinessConfig(config);
+  if (platform === 'TUMBLR') return normalizeTumblrConfig(config);
+  if (platform === 'REDDIT') return normalizeRedditConfig(config);
+  if (platform === 'WORDPRESS') return normalizeWordPressConfig(config);
 
-  if (platform === "INSTAGRAM") {
+  if (platform === 'INSTAGRAM') {
     return definedEntries({
       ...config,
-      shareToStory: configBoolean(config.shareToStory, "INSTAGRAM shareToStory"),
+      shareToStory: configBoolean(config.shareToStory, 'INSTAGRAM shareToStory'),
       collaborators: normalizeCollaborators(config.collaborators),
       userTags: normalizeUserTags(config.userTags),
-      aiGenerated: configBoolean(config.aiGenerated, "INSTAGRAM aiGenerated"),
+      aiGenerated: configBoolean(config.aiGenerated, 'INSTAGRAM aiGenerated'),
       audio: normalizeInstagramAudio(config.audio),
     });
   }
 
-  if (platform === "YOUTUBE") {
+  if (platform === 'YOUTUBE') {
     return definedEntries({
       ...config,
-      aiGenerated: configBoolean(config.aiGenerated, "YOUTUBE aiGenerated"),
+      aiGenerated: configBoolean(config.aiGenerated, 'YOUTUBE aiGenerated'),
       defaultAudioLanguage: normalizeYouTubeAudioLanguage(config.defaultAudioLanguage),
-      scheduleOnYouTube: configBoolean(config.scheduleOnYouTube, "YOUTUBE scheduleOnYouTube"),
+      scheduleOnYouTube: configBoolean(config.scheduleOnYouTube, 'YOUTUBE scheduleOnYouTube'),
     });
   }
 
-  if (platform === "FACEBOOK") {
-    const textFormatPresetId = configString(config.textFormatPresetId, "FACEBOOK textFormatPresetId")?.trim();
+  if (platform === 'FACEBOOK') {
+    const textFormatPresetId = configString(config.textFormatPresetId, 'FACEBOOK textFormatPresetId')?.trim();
     if (textFormatPresetId !== undefined && !FACEBOOK_PRESET_ID.test(textFormatPresetId)) {
       throw configError(
         `Facebook text background id must be 1 to 20 digits, got "${textFormatPresetId}".`,
-        "For example 106018623298955 (solid purple)",
+        'For example 106018623298955 (solid purple)'
       );
     }
     const carouselCards = normalizeCarouselCards(config.carouselCards);
-    const rawLayout = configString(config.imageLayout, "FACEBOOK imageLayout");
+    const rawLayout = configString(config.imageLayout, 'FACEBOOK imageLayout');
     const imageLayout =
       rawLayout === undefined
         ? carouselCards?.length
-          ? "CAROUSEL"
+          ? 'CAROUSEL'
           : undefined
-        : pickEnum(rawLayout, FACEBOOK_IMAGE_LAYOUTS, "Facebook image layout", ExitCode.VALIDATION);
-    if (imageLayout === "GRID" && carouselCards?.length) {
+        : pickEnum(rawLayout, FACEBOOK_IMAGE_LAYOUTS, 'Facebook image layout', ExitCode.VALIDATION);
+    if (imageLayout === 'GRID' && carouselCards?.length) {
       throw configError(
-        "Facebook carousel cards need imageLayout CAROUSEL, not GRID.",
-        "Drop the cards for a photo grid, or set imageLayout to CAROUSEL",
+        'Facebook carousel cards need imageLayout CAROUSEL, not GRID.',
+        'Drop the cards for a photo grid, or set imageLayout to CAROUSEL'
       );
     }
     return definedEntries({
       ...config,
-      shareToStory: configBoolean(config.shareToStory, "FACEBOOK shareToStory"),
+      shareToStory: configBoolean(config.shareToStory, 'FACEBOOK shareToStory'),
       textFormatPresetId,
       imageLayout,
       carouselCards,
-      aiGenerated: configBoolean(config.aiGenerated, "FACEBOOK aiGenerated"),
-      link: normalizeHttpLink(config.link, "Facebook", LINK_CARD_MAX_LENGTH),
+      aiGenerated: configBoolean(config.aiGenerated, 'FACEBOOK aiGenerated'),
+      link: normalizeHttpLink(config.link, 'Facebook', LINK_CARD_MAX_LENGTH),
     });
   }
 
-  if (platform === "LINKEDIN") {
-    return definedEntries({ ...config, link: normalizeHttpLink(config.link, "LinkedIn", LINK_CARD_MAX_LENGTH) });
+  if (platform === 'LINKEDIN') {
+    return definedEntries({ ...config, link: normalizeHttpLink(config.link, 'LinkedIn', LINK_CARD_MAX_LENGTH) });
   }
 
-  if (platform === "PINTEREST") {
-    const boardId = configString(config.boardId, "PINTEREST boardId")?.trim() || undefined;
-    const boardName = normalizePinterestName(config.boardName, "boardName", "board");
+  if (platform === 'PINTEREST') {
+    const boardId = configString(config.boardId, 'PINTEREST boardId')?.trim() || undefined;
+    const boardName = normalizePinterestName(config.boardName, 'boardName', 'board');
     if (boardId !== undefined && boardName !== undefined) {
       throw configError(
-        "Pass boardId or boardName for a Pinterest account, not both.",
-        "Keep boardId to pick the board by id, or boardName to pick it by name",
+        'Pass boardId or boardName for a Pinterest account, not both.',
+        'Keep boardId to pick the board by id, or boardName to pick it by name'
       );
     }
-    const boardSectionId = configString(config.boardSectionId, "PINTEREST boardSectionId")?.trim() || undefined;
-    const boardSectionName = normalizePinterestName(config.boardSectionName, "boardSectionName", "board section");
+    const boardSectionId = configString(config.boardSectionId, 'PINTEREST boardSectionId')?.trim() || undefined;
+    const boardSectionName = normalizePinterestName(config.boardSectionName, 'boardSectionName', 'board section');
     if (boardSectionId !== undefined && boardSectionName !== undefined) {
       throw configError(
-        "Pass boardSectionId or boardSectionName for a Pinterest account, not both.",
-        "Keep boardSectionId to pick the section by id, or boardSectionName to pick it by name",
+        'Pass boardSectionId or boardSectionName for a Pinterest account, not both.',
+        'Keep boardSectionId to pick the section by id, or boardSectionName to pick it by name'
       );
     }
     return definedEntries({
@@ -2108,21 +1991,21 @@ export function normalizeConfig(platform: PlatformType, config: FrontmatterMap):
       boardName,
       boardSectionId,
       boardSectionName,
-      aiGenerated: configBoolean(config.aiGenerated, "PINTEREST aiGenerated"),
-      aiGeneratedPerson: configBoolean(config.aiGeneratedPerson, "PINTEREST aiGeneratedPerson"),
+      aiGenerated: configBoolean(config.aiGenerated, 'PINTEREST aiGenerated'),
+      aiGeneratedPerson: configBoolean(config.aiGeneratedPerson, 'PINTEREST aiGeneratedPerson'),
     });
   }
 
-  if (platform === "THREADS") {
+  if (platform === 'THREADS') {
     return definedEntries({
       ...config,
-      aiGenerated: configBoolean(config.aiGenerated, "THREADS aiGenerated"),
+      aiGenerated: configBoolean(config.aiGenerated, 'THREADS aiGenerated'),
       topicTag: normalizeThreadsTopicTag(config.topicTag),
     });
   }
 
-  if (platform === "TWITTER") {
-    return definedEntries({ ...config, aiGenerated: configBoolean(config.aiGenerated, "TWITTER aiGenerated") });
+  if (platform === 'TWITTER') {
+    return definedEntries({ ...config, aiGenerated: configBoolean(config.aiGenerated, 'TWITTER aiGenerated') });
   }
 
   return config;
@@ -2131,7 +2014,7 @@ export function normalizeConfig(platform: PlatformType, config: FrontmatterMap):
 const extraError = (context: string, message: string, hint?: string): CliError =>
   new CliError(`${context}${message}`, { exitCode: ExitCode.VALIDATION, hint });
 
-const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const graphemeCount = (text: string): number => [...graphemeSegmenter.segment(text)].length;
 
@@ -2139,10 +2022,10 @@ function buildThreadReplies(
   platform: PlatformType,
   replies: readonly ThreadReplyInput[],
   firstCommentPlatforms: readonly string[],
-  context: string,
+  context: string
 ): PlatformThreadReplies {
   if (!(THREAD_PLATFORMS as readonly string[]).includes(platform)) {
-    throw extraError(context, `${platform} has no threads.`, `Threads work on ${THREAD_PLATFORMS.join(", ")}`);
+    throw extraError(context, `${platform} has no threads.`, `Threads work on ${THREAD_PLATFORMS.join(', ')}`);
   }
   if (replies.length > THREAD_MAX_REPLIES) {
     throw extraError(context, `The ${platform} thread has ${replies.length} replies; the limit is ${THREAD_MAX_REPLIES}.`);
@@ -2151,7 +2034,7 @@ function buildThreadReplies(
     throw extraError(
       context,
       `${platform} has both a first comment and a thread.`,
-      "Drop the first comment, or make it the first reply of the thread",
+      'Drop the first comment, or make it the first reply of the thread'
     );
   }
 
@@ -2159,16 +2042,16 @@ function buildThreadReplies(
   const texts = replies.map(({ text, media }, index) => {
     const position = `Reply ${index + 1} of the ${platform} thread`;
     const trimmed = text.trim();
-    if (trimmed === "" && media.length === 0) throw extraError(context, `${position} has neither text nor images.`);
+    if (trimmed === '' && media.length === 0) throw extraError(context, `${position} has neither text nor images.`);
     if (limit !== undefined && graphemeCount(trimmed) > limit) {
       throw extraError(context, `${position} is ${graphemeCount(trimmed)} characters; the limit is ${limit}.`);
     }
     if (media.length > THREAD_REPLY_MAX_IMAGES) {
       throw extraError(context, `${position} has ${media.length} images; the limit is ${THREAD_REPLY_MAX_IMAGES}.`);
     }
-    const notImage = media.find((reference) => !guessMimeType(reference).startsWith("image/"));
+    const notImage = media.find((reference) => !guessMimeType(reference).startsWith('image/'));
     if (notImage !== undefined) {
-      throw extraError(context, `${position} can only carry images, not ${notImage}.`, "Use JPEG, PNG, GIF or WebP images");
+      throw extraError(context, `${position} can only carry images, not ${notImage}.`, 'Use JPEG, PNG, GIF or WebP images');
     }
     return trimmed;
   });
@@ -2178,22 +2061,24 @@ function buildThreadReplies(
 }
 
 function firstCommentImages(platform: PlatformType, media: readonly string[], context: string): string[] {
-  const references = media.map((reference) => reference.trim()).filter((reference) => reference !== "");
+  const references = media.map((reference) => reference.trim()).filter((reference) => reference !== '');
   if (references.length === 0) return [];
   const limit = FIRST_COMMENT_MAX_IMAGES[platform];
   if (limit === undefined) {
     throw extraError(
       context,
       `${platform} first comments take no images.`,
-      `Images work on ${Object.entries(FIRST_COMMENT_MAX_IMAGES).map(([name, max]) => `${name} (${max})`).join(", ")}`,
+      `Images work on ${Object.entries(FIRST_COMMENT_MAX_IMAGES)
+        .map(([name, max]) => `${name} (${max})`)
+        .join(', ')}`
     );
   }
   if (references.length > limit) {
     throw extraError(context, `The ${platform} first comment has ${references.length} images; the limit is ${limit}.`);
   }
-  const notImage = references.find((reference) => !guessMimeType(reference).startsWith("image/"));
+  const notImage = references.find((reference) => !guessMimeType(reference).startsWith('image/'));
   if (notImage !== undefined) {
-    throw extraError(context, `A first comment can only carry images, not ${notImage}.`, "Use JPEG, PNG, GIF or WebP images");
+    throw extraError(context, `A first comment can only carry images, not ${notImage}.`, 'Use JPEG, PNG, GIF or WebP images');
   }
   return references;
 }
@@ -2201,34 +2086,20 @@ function firstCommentImages(platform: PlatformType, media: readonly string[], co
 export const firstCommentMediaReferences = (entries: readonly PlatformFirstComment[] = []): string[] =>
   entries.flatMap((entry) => entry.mediaUrls ?? []);
 
-export const withFirstCommentMediaUrls = (
-  entries: readonly PlatformFirstComment[],
-  urls: ReadonlyMap<string, string>,
-): PlatformFirstComment[] =>
-  entries.map((entry) =>
-    entry.mediaUrls ? { ...entry, mediaUrls: entry.mediaUrls.map((reference) => urls.get(reference) ?? reference) } : entry,
-  );
+export const withFirstCommentMediaUrls = (entries: readonly PlatformFirstComment[], urls: ReadonlyMap<string, string>): PlatformFirstComment[] =>
+  entries.map((entry) => (entry.mediaUrls ? { ...entry, mediaUrls: entry.mediaUrls.map((reference) => urls.get(reference) ?? reference) } : entry));
 
 export const threadReplyMediaReferences = (entries: readonly PlatformThreadReplies[] = []): string[] =>
   entries.flatMap((entry) => entry.mediaUrls?.flat() ?? []);
 
-export const withThreadReplyMediaUrls = (
-  entries: readonly PlatformThreadReplies[],
-  urls: ReadonlyMap<string, string>,
-): PlatformThreadReplies[] =>
+export const withThreadReplyMediaUrls = (entries: readonly PlatformThreadReplies[], urls: ReadonlyMap<string, string>): PlatformThreadReplies[] =>
   entries.map((entry) =>
-    entry.mediaUrls
-      ? { ...entry, mediaUrls: entry.mediaUrls.map((media) => media.map((reference) => urls.get(reference) ?? reference)) }
-      : entry,
+    entry.mediaUrls ? { ...entry, mediaUrls: entry.mediaUrls.map((media) => media.map((reference) => urls.get(reference) ?? reference)) } : entry
   );
 
-export const platformMediaReferences = (entries: readonly PlatformMedia[] = []): string[] =>
-  entries.flatMap((entry) => entry.mediaUrls);
+export const platformMediaReferences = (entries: readonly PlatformMedia[] = []): string[] => entries.flatMap((entry) => entry.mediaUrls);
 
-export const withPlatformMediaUrls = (
-  entries: readonly PlatformMedia[],
-  urls: ReadonlyMap<string, string>,
-): PlatformMedia[] =>
+export const withPlatformMediaUrls = (entries: readonly PlatformMedia[], urls: ReadonlyMap<string, string>): PlatformMedia[] =>
   entries.map((entry) => ({ ...entry, mediaUrls: entry.mediaUrls.map((reference) => urls.get(reference) ?? reference) }));
 
 function buildPlatformMedia(platform: PlatformType, entry: PlatformMediaInput, context: string): PlatformMedia | undefined {
@@ -2238,20 +2109,24 @@ function buildPlatformMedia(platform: PlatformType, entry: PlatformMediaInput, c
     if (alt.length === 0) return undefined;
     throw extraError(context, `${platform} has alt text but no media of its own.`, `Give ${platform} its own media, or drop its alt text`);
   }
-  if (media.some((reference) => reference.trim() === "")) {
+  if (media.some((reference) => reference.trim() === '')) {
     throw extraError(context, `${platform} has an empty media entry.`);
   }
   if (media.some((reference) => /^data:/i.test(reference.trim()))) {
-    throw extraError(context, `${platform} media cannot be a data URI.`, "Pass a file path or an https URL");
+    throw extraError(context, `${platform} media cannot be a data URI.`, 'Pass a file path or an https URL');
   }
   if (alt.length > media.length) {
-    throw extraError(context, `${platform} has ${alt.length} alt texts for ${media.length} media file(s).`, "Give one alt text per file, in the same order");
+    throw extraError(
+      context,
+      `${platform} has ${alt.length} alt texts for ${media.length} media file(s).`,
+      'Give one alt text per file, in the same order'
+    );
   }
   const tooLong = alt.findIndex((text) => text.length > MEDIA_ALT_TEXT_MAX_LENGTH);
   if (tooLong !== -1) {
     throw extraError(
       context,
-      `Alt text ${tooLong + 1} of ${platform} is ${alt[tooLong]?.length} characters; the limit is ${MEDIA_ALT_TEXT_MAX_LENGTH}.`,
+      `Alt text ${tooLong + 1} of ${platform} is ${alt[tooLong]?.length} characters; the limit is ${MEDIA_ALT_TEXT_MAX_LENGTH}.`
     );
   }
   return {
@@ -2262,21 +2137,17 @@ function buildPlatformMedia(platform: PlatformType, entry: PlatformMediaInput, c
 }
 
 /** Builds firstComments, threadReplies, platformThumbnails, platformAspectRatios and platformMedia, refusing what the API would 400 on. */
-export function buildPlatformExtras(input: PostInput, context = ""): PlatformExtras {
+export function buildPlatformExtras(input: PostInput, context = ''): PlatformExtras {
   const extras: PlatformExtras = {};
 
   for (const [rawPlatform, rawText] of Object.entries(input.firstComments ?? {})) {
     const platform = rawPlatform as PlatformType;
     const limit = FIRST_COMMENT_MAX_LENGTH[platform];
-    const text = (rawText ?? "").trim();
+    const text = (rawText ?? '').trim();
     if (limit === undefined) {
-      throw extraError(
-        context,
-        `${platform} has no first comment.`,
-        `First comments work on ${Object.keys(FIRST_COMMENT_MAX_LENGTH).join(", ")}`,
-      );
+      throw extraError(context, `${platform} has no first comment.`, `First comments work on ${Object.keys(FIRST_COMMENT_MAX_LENGTH).join(', ')}`);
     }
-    if (text === "") throw extraError(context, `The ${platform} first comment is empty.`);
+    if (text === '') throw extraError(context, `The ${platform} first comment is empty.`);
     if (text.length > limit) {
       throw extraError(context, `The ${platform} first comment is ${text.length} characters; the limit is ${limit}.`);
     }
@@ -2298,7 +2169,7 @@ export function buildPlatformExtras(input: PostInput, context = ""): PlatformExt
       throw extraError(
         context,
         `${platform} has first comment images but no first comment.`,
-        `A first comment needs text too: add --first-comment "${platform}=…"`,
+        `A first comment needs text too: add --first-comment "${platform}=…"`
       );
     }
   }
@@ -2306,21 +2177,12 @@ export function buildPlatformExtras(input: PostInput, context = ""): PlatformExt
   for (const [rawPlatform, delayMinutes] of Object.entries(input.firstCommentDelays ?? {})) {
     const platform = rawPlatform as PlatformType;
     if (input.firstComments?.[platform] === undefined) {
-      throw extraError(
-        context,
-        `${platform} has a first comment delay but no first comment.`,
-        "Set the delay next to the comment it applies to",
-      );
+      throw extraError(context, `${platform} has a first comment delay but no first comment.`, 'Set the delay next to the comment it applies to');
     }
-    if (
-      delayMinutes === undefined ||
-      !Number.isInteger(delayMinutes) ||
-      delayMinutes < 0 ||
-      delayMinutes > FIRST_COMMENT_MAX_DELAY_MINUTES
-    ) {
+    if (delayMinutes === undefined || !Number.isInteger(delayMinutes) || delayMinutes < 0 || delayMinutes > FIRST_COMMENT_MAX_DELAY_MINUTES) {
       throw extraError(
         context,
-        `The ${platform} first comment delay must be a whole number of minutes from 0 to ${FIRST_COMMENT_MAX_DELAY_MINUTES} (7 days).`,
+        `The ${platform} first comment delay must be a whole number of minutes from 0 to ${FIRST_COMMENT_MAX_DELAY_MINUTES} (7 days).`
       );
     }
   }
@@ -2341,24 +2203,24 @@ export function buildPlatformExtras(input: PostInput, context = ""): PlatformExt
       throw extraError(
         context,
         `${platform} takes no thumbnail.`,
-        `Per-platform thumbnails work on ${Object.keys(THUMBNAIL_KIND_BY_PLATFORM).join(", ")}`,
+        `Per-platform thumbnails work on ${Object.keys(THUMBNAIL_KIND_BY_PLATFORM).join(', ')}`
       );
     }
     if (thumbnailUrl === undefined && thumbnailTimestampMs === undefined) {
       throw extraError(context, `The ${platform} thumbnail needs an image or a frame.`);
     }
-    if (kind === "frame" && thumbnailUrl !== undefined) {
-      throw extraError(context, `${platform} takes a video frame as its thumbnail, not an image.`, "Pass the frame in milliseconds instead");
+    if (kind === 'frame' && thumbnailUrl !== undefined) {
+      throw extraError(context, `${platform} takes a video frame as its thumbnail, not an image.`, 'Pass the frame in milliseconds instead');
     }
-    if (kind === "image" && thumbnailUrl === undefined) {
-      throw extraError(context, `${platform} takes an image as its thumbnail, not a video frame.`, "Pass an https URL instead");
+    if (kind === 'image' && thumbnailUrl === undefined) {
+      throw extraError(context, `${platform} takes an image as its thumbnail, not a video frame.`, 'Pass an https URL instead');
     }
     extras.platformThumbnails = [
       ...(extras.platformThumbnails ?? []),
       {
         platform,
         ...(thumbnailUrl !== undefined ? { thumbnailUrl } : {}),
-        ...(thumbnailTimestampMs !== undefined && kind !== "image" ? { thumbnailTimestampMs } : {}),
+        ...(thumbnailTimestampMs !== undefined && kind !== 'image' ? { thumbnailTimestampMs } : {}),
       },
     ];
   }
@@ -2370,14 +2232,14 @@ export function buildPlatformExtras(input: PostInput, context = ""): PlatformExt
       throw extraError(
         context,
         `${platform} has no aspect ratio choice.`,
-        `Aspect ratios work on ${Object.keys(ASPECT_RATIOS_BY_PLATFORM).join(", ")}`,
+        `Aspect ratios work on ${Object.keys(ASPECT_RATIOS_BY_PLATFORM).join(', ')}`
       );
     }
     if (!aspect?.aspectRatio) {
       throw extraError(context, `A ${platform} fit needs an aspect ratio for ${platform} too.`);
     }
     if (!allowed.includes(aspect.aspectRatio)) {
-      throw extraError(context, `${platform} takes ${allowed.join(", ")}, not ${aspect.aspectRatio}.`);
+      throw extraError(context, `${platform} takes ${allowed.join(', ')}, not ${aspect.aspectRatio}.`);
     }
     extras.platformAspectRatios = [
       ...(extras.platformAspectRatios ?? []),
@@ -2393,30 +2255,30 @@ export function buildPlatformExtras(input: PostInput, context = ""): PlatformExt
   return extras;
 }
 
-type MediaKind = "image" | "video" | "document";
+type MediaKind = 'image' | 'video' | 'document';
 
 const MEDIA_KIND_BY_CONTENT_TYPE: Partial<Record<ContentType, MediaKind>> = {
-  IMAGE: "image",
-  VIDEO: "video",
-  DOCUMENT: "document",
+  IMAGE: 'image',
+  VIDEO: 'video',
+  DOCUMENT: 'document',
 };
 
 function knownMediaKind(reference: string): MediaKind | undefined {
   const mimeType = guessMimeType(reference);
-  if (isImageOrVideoReference(reference)) return mimeType.startsWith("video/") ? "video" : "image";
-  return isDocumentMimeType(mimeType) ? "document" : undefined;
+  if (isImageOrVideoReference(reference)) return mimeType.startsWith('video/') ? 'video' : 'image';
+  return isDocumentMimeType(mimeType) ? 'document' : undefined;
 }
 
 function assertPlatformMediaFitsPost(entry: PlatformMedia, contentType: ContentType, context: string): void {
   const { platform, mediaUrls } = entry;
-  if (contentType === "TEXT") {
+  if (contentType === 'TEXT') {
     throw extraError(context, `A TEXT post takes no media, so ${platform} cannot have its own.`);
   }
-  if (contentType === "CAROUSEL") {
+  if (contentType === 'CAROUSEL') {
     if (mediaUrls.length < 2) {
       throw extraError(context, `${platform} media for a CAROUSEL post needs two or more items, got ${mediaUrls.length}.`);
     }
-    const document = mediaUrls.find((reference) => knownMediaKind(reference) === "document");
+    const document = mediaUrls.find((reference) => knownMediaKind(reference) === 'document');
     if (document !== undefined) throw extraError(context, `A CAROUSEL takes images and videos, not ${document}.`);
     return;
   }
@@ -2424,7 +2286,7 @@ function assertPlatformMediaFitsPost(entry: PlatformMedia, contentType: ContentT
   if (mediaUrls.length !== 1) {
     throw extraError(context, `${platform} media for a ${contentType} post needs exactly one ${expected}, got ${mediaUrls.length} items.`);
   }
-  const kind = knownMediaKind(mediaUrls[0] ?? "");
+  const kind = knownMediaKind(mediaUrls[0] ?? '');
   if (kind !== undefined && kind !== expected) {
     throw extraError(context, `${platform} media for a ${contentType} post must be a ${expected}, not a ${kind}.`);
   }
@@ -2434,13 +2296,13 @@ export function assertExtrasFitPost(
   extras: PlatformExtras,
   contentType: ContentType,
   platforms: readonly PlatformType[] | undefined,
-  context = "",
+  context = ''
 ): void {
-  if (extras.platformThumbnails?.length && contentType !== "VIDEO") {
-    throw extraError(context, "Per-platform thumbnails only apply to VIDEO posts.");
+  if (extras.platformThumbnails?.length && contentType !== 'VIDEO') {
+    throw extraError(context, 'Per-platform thumbnails only apply to VIDEO posts.');
   }
-  if (extras.platformAspectRatios?.length && contentType !== "IMAGE" && contentType !== "CAROUSEL") {
-    throw extraError(context, "Per-platform aspect ratios only apply to IMAGE and CAROUSEL posts.");
+  if (extras.platformAspectRatios?.length && contentType !== 'IMAGE' && contentType !== 'CAROUSEL') {
+    throw extraError(context, 'Per-platform aspect ratios only apply to IMAGE and CAROUSEL posts.');
   }
   for (const entry of extras.platformMedia ?? []) assertPlatformMediaFitsPost(entry, contentType, context);
   if (!platforms) return;
@@ -2453,123 +2315,121 @@ export function assertExtrasFitPost(
   ];
   const stray = entries.find((entry) => !platforms.includes(entry.platform));
   if (stray) {
-    throw extraError(context, `This post does not go to ${stray.platform}, so its ${stray.platform} options cannot be sent.`, `Add a ${stray.platform} account with --account <id>`);
+    throw extraError(
+      context,
+      `This post does not go to ${stray.platform}, so its ${stray.platform} options cannot be sent.`,
+      `Add a ${stray.platform} account with --account <id>`
+    );
   }
 }
 
 function validateRequiredConfigs(body: CreatePostRequest | UpdatePostRequest): void {
   const platforms = body.platforms ?? [];
 
-  if (platforms.includes("REDDIT")) {
+  if (platforms.includes('REDDIT')) {
     const configs = body.redditConfigs ?? [];
     if (configs.length === 0 || configs.some((config) => !config.subreddit)) {
-      throw new CliError("Reddit needs a subreddit.", {
+      throw new CliError('Reddit needs a subreddit.', {
         exitCode: ExitCode.VALIDATION,
         hint: "Add --reddit-subreddit <name>. List an account's subreddits with: adaptlypost accounts reddit-subreddits <id>",
       });
     }
     if (configs.some((config) => !config.title)) {
-      throw new CliError("Reddit needs a title.", {
+      throw new CliError('Reddit needs a title.', {
         exitCode: ExitCode.VALIDATION,
         hint: `Add --reddit-title <title>, up to ${REDDIT_TITLE_MAX_LENGTH} characters`,
       });
     }
   }
 
-  if (platforms.includes("TIKTOK")) {
+  if (platforms.includes('TIKTOK')) {
     const missing = (body.tiktokConfigs ?? []).some((config) => !config.privacyLevel);
     if ((body.tiktokConfigs ?? []).length === 0 || missing) {
-      throw new CliError("TikTok needs a privacy level.", {
+      throw new CliError('TikTok needs a privacy level.', {
         exitCode: ExitCode.VALIDATION,
-        hint: "Add --tiktok-privacy PUBLIC_TO_EVERYONE (or SELF_ONLY, MUTUAL_FOLLOW_FRIENDS, FOLLOWER_OF_CREATOR)",
+        hint: 'Add --tiktok-privacy PUBLIC_TO_EVERYONE (or SELF_ONLY, MUTUAL_FOLLOW_FRIENDS, FOLLOWER_OF_CREATOR)',
       });
     }
   }
 }
 
-const DOCUMENT_FILE_MESSAGE = "A document post needs exactly one PDF, PPT, PPTX, DOC or DOCX file in mediaUrls";
+const DOCUMENT_FILE_MESSAGE = 'A document post needs exactly one PDF, PPT, PPTX, DOC or DOCX file in mediaUrls';
 
 /** Catches the API's DOCUMENT 400s before the request is sent. */
-export function validateDocumentPost(
-  body: CreatePostRequest | UpdatePostRequest,
-  checkMedia = true,
-): void {
+export function validateDocumentPost(body: CreatePostRequest | UpdatePostRequest, checkMedia = true): void {
   const mediaUrls = body.mediaUrls ?? [];
   const documents = mediaUrls.filter((url) => isDocumentMimeType(guessMimeType(url)));
 
-  if (body.contentType !== "DOCUMENT") {
+  if (body.contentType !== 'DOCUMENT') {
     if (documents.length > 0) {
-      throw new CliError("Document files can only be posted with the DOCUMENT content type.", {
+      throw new CliError('Document files can only be posted with the DOCUMENT content type.', {
         exitCode: ExitCode.VALIDATION,
-        hint: "Pass --type DOCUMENT and post to LinkedIn only",
+        hint: 'Pass --type DOCUMENT and post to LinkedIn only',
       });
     }
     return;
   }
 
-  const other = (body.platforms ?? []).find((platform) => platform !== "LINKEDIN");
+  const other = (body.platforms ?? []).find((platform) => platform !== 'LINKEDIN');
   if (other) {
     throw new CliError(`${other} does not support DOCUMENT posts.`, {
       exitCode: ExitCode.VALIDATION,
-      hint: "DOCUMENT is LinkedIn only; post the file to LINKEDIN alone",
+      hint: 'DOCUMENT is LinkedIn only; post the file to LINKEDIN alone',
     });
   }
 
-  if (checkMedia && (mediaUrls.length !== 1 || isImageOrVideoReference(mediaUrls[0] ?? ""))) {
+  if (checkMedia && (mediaUrls.length !== 1 || isImageOrVideoReference(mediaUrls[0] ?? ''))) {
     throw new CliError(`${DOCUMENT_FILE_MESSAGE}.`, { exitCode: ExitCode.VALIDATION });
   }
 }
 
-type RoutedPostRequest = CreatePostRequest & Required<Pick<CreatePostRequest, "platforms">>;
+type RoutedPostRequest = CreatePostRequest & Required<Pick<CreatePostRequest, 'platforms'>>;
 
 function buildRecurrence(input: PostInput, body: RoutedPostRequest): Recurrence | undefined {
   const recurrence = input.recurrence;
   if (!recurrence || Object.values(recurrence).every((value) => value === undefined)) return undefined;
 
   if (!recurrence.frequency) {
-    throw new CliError("Choose how often the post repeats.", {
+    throw new CliError('Choose how often the post repeats.', {
       exitCode: ExitCode.USAGE,
-      hint: "Pass --repeat DAILY, WEEKLY, MONTHLY or YEARLY, or set repeat: in the frontmatter",
+      hint: 'Pass --repeat DAILY, WEEKLY, MONTHLY or YEARLY, or set repeat: in the frontmatter',
     });
   }
 
   if (body.saveAsDraft) {
-    throw new CliError("A recurring post cannot be saved as a draft. Schedule it instead.", {
+    throw new CliError('A recurring post cannot be saved as a draft. Schedule it instead.', {
       exitCode: ExitCode.VALIDATION,
     });
   }
 
   if (!body.scheduledAt) {
-    throw new CliError("Pick a future date and time for the first post of a recurring series.", {
+    throw new CliError('Pick a future date and time for the first post of a recurring series.', {
       exitCode: ExitCode.USAGE,
       hint: 'Pass --at, for example --at "tomorrow 09:00". The first post sets the time of day',
     });
   }
 
   if (recurrence.endsOn !== undefined && recurrence.maxOccurrences !== undefined) {
-    throw new CliError("Choose either an end date or a number of posts, not both.", {
+    throw new CliError('Choose either an end date or a number of posts, not both.', {
       exitCode: ExitCode.VALIDATION,
     });
   }
 
-  if (recurrence.weekdays?.length && recurrence.frequency !== "WEEKLY") {
-    throw new CliError("Weekdays only apply to a weekly repeat.", {
+  if (recurrence.weekdays?.length && recurrence.frequency !== 'WEEKLY') {
+    throw new CliError('Weekdays only apply to a weekly repeat.', {
       exitCode: ExitCode.VALIDATION,
-      hint: "Pass --repeat WEEKLY, or drop --on",
+      hint: 'Pass --repeat WEEKLY, or drop --on',
     });
   }
 
-  if (body.platforms.includes("TIKTOK")) {
-    throw new CliError("TIKTOK posts cannot repeat. Remove the account or turn off repeat.", {
+  if (body.platforms.includes('TIKTOK')) {
+    throw new CliError('TIKTOK posts cannot repeat. Remove the account or turn off repeat.', {
       exitCode: ExitCode.VALIDATION,
     });
   }
 
-  if (
-    recurrence.endsOn !== undefined &&
-    recurrence.endsOn < formatDate(new Date(body.scheduledAt), body.timezone)
-  ) {
-    throw new CliError("The end date must be on or after the first post.", {
+  if (recurrence.endsOn !== undefined && recurrence.endsOn < formatDate(new Date(body.scheduledAt), body.timezone)) {
+    throw new CliError('The end date must be on or after the first post.', {
       exitCode: ExitCode.VALIDATION,
     });
   }
@@ -2583,51 +2443,46 @@ function buildRecurrence(input: PostInput, body: RoutedPostRequest): Recurrence 
   return built;
 }
 
-function queueFields(input: PostInput): Pick<CreatePostRequest, "queueId" | "queuePosition"> {
+function queueFields(input: PostInput): Pick<CreatePostRequest, 'queueId' | 'queuePosition'> {
   if (input.queueId === undefined) {
     if (input.queuePosition === undefined) return {};
-    throw new CliError("A queue position needs a queue.", {
+    throw new CliError('A queue position needs a queue.', {
       exitCode: ExitCode.USAGE,
-      hint: "Pass --queue <id> too. List the queues with: adaptlypost queues list",
+      hint: 'Pass --queue <id> too. List the queues with: adaptlypost queues list',
     });
   }
   if (input.at !== undefined) {
-    throw new CliError("Pass --at or --queue, not both.", {
+    throw new CliError('Pass --at or --queue, not both.', {
       exitCode: ExitCode.USAGE,
       hint: "A queued post takes the queue's next free time",
     });
   }
   if (input.draft) {
-    throw new CliError("A draft does not join a queue.", {
+    throw new CliError('A draft does not join a queue.', {
       exitCode: ExitCode.USAGE,
-      hint: "Drop --draft, or queue the draft later with: adaptlypost post publish <id> --queue <queueId>",
+      hint: 'Drop --draft, or queue the draft later with: adaptlypost post publish <id> --queue <queueId>',
     });
   }
   if (input.recurrence) {
-    throw new CliError("A recurring post does not join a queue.", {
+    throw new CliError('A recurring post does not join a queue.', {
       exitCode: ExitCode.USAGE,
-      hint: "Drop --queue, or drop the repeat flags",
+      hint: 'Drop --queue, or drop the repeat flags',
     });
   }
-  return input.queuePosition === undefined
-    ? { queueId: input.queueId }
-    : { queueId: input.queueId, queuePosition: input.queuePosition };
+  return input.queuePosition === undefined ? { queueId: input.queueId } : { queueId: input.queueId, queuePosition: input.queuePosition };
 }
 
 function assertEveryPlatformHasAccount(routing: TargetRouting): void {
   const missing = routing.platforms.filter((platform) => !routing.connectionsByPlatform.has(platform));
   if (missing.length === 0) return;
 
-  throw new CliError(`No account to post to on ${missing.join(", ")}.`, {
+  throw new CliError(`No account to post to on ${missing.join(', ')}.`, {
     exitCode: ExitCode.USAGE,
-    hint: "Pass --account <id> for every platform. List them with: adaptlypost accounts list",
+    hint: 'Pass --account <id> for every platform. List them with: adaptlypost accounts list',
   });
 }
 
-export function buildTargets(
-  input: PostInput,
-  accounts: SocialAccount[],
-): { platforms: PlatformType[]; targets: PostTargets } {
+export function buildTargets(input: PostInput, accounts: SocialAccount[]): { platforms: PlatformType[]; targets: PostTargets } {
   const routing = routeAccounts(input.accounts ?? [], input.platforms ?? [], accounts);
 
   return {
@@ -2640,17 +2495,14 @@ export function buildTargets(
   };
 }
 
-export function buildPostBody(
-  input: PostInput,
-  options: BuildPostBodyOptions,
-): CreatePostRequest {
+export function buildPostBody(input: PostInput, options: BuildPostBodyOptions): CreatePostRequest {
   const routing = routeAccounts(input.accounts ?? [], input.platforms ?? [], options.accounts);
 
   if (options.requireTargets !== false) {
     if (routing.platforms.length === 0) {
-      throw new CliError("No platform to post to.", {
+      throw new CliError('No platform to post to.', {
         exitCode: ExitCode.USAGE,
-        hint: "Pass --account <id> (repeatable). List them with: adaptlypost accounts list",
+        hint: 'Pass --account <id> (repeatable). List them with: adaptlypost accounts list',
       });
     }
     assertEveryPlatformHasAccount(routing);
@@ -2659,14 +2511,15 @@ export function buildPostBody(
   const mediaUrls = options.mediaUrls ?? input.media ?? [];
   const contentType = input.contentType ?? inferContentTypeFromReferences(mediaUrls);
 
-  const platformTexts: PlatformText[] = Object.entries(input.platformTexts ?? {}).map(
-    ([platform, text]) => ({ platform: platform as PlatformType, text }),
-  );
+  const platformTexts: PlatformText[] = Object.entries(input.platformTexts ?? {}).map(([platform, text]) => ({
+    platform: platform as PlatformType,
+    text,
+  }));
 
   const body: RoutedPostRequest = {
     platforms: routing.platforms,
     contentType,
-    timezone: input.timezone ?? "UTC",
+    timezone: input.timezone ?? 'UTC',
     ...routing.targets,
     ...buildConfigs(input, routing),
     ...publishManuallyTargets(input.publishManually, routing, options.accounts),
@@ -2689,9 +2542,9 @@ export function buildPostBody(
   if (options.requireContent !== false) assertExtrasFitPost(extras, contentType, routing.platforms);
 
   if (options.requireContent !== false && !body.text && mediaUrls.length === 0) {
-    throw new CliError("A post needs text or media.", {
+    throw new CliError('A post needs text or media.', {
       exitCode: ExitCode.VALIDATION,
-      hint: "Pass --text, --file, or --media",
+      hint: 'Pass --text, --file, or --media',
     });
   }
 

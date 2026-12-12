@@ -127,14 +127,7 @@ describe('the inbox command tree', () => {
     const verbs = (name: string): string[] =>
       inbox?.commands.find((command) => command.name() === name)?.commands.map((command) => command.name()) ?? [];
 
-    expect(inbox?.commands.map((command) => command.name())).toEqual([
-      'summary',
-      'refresh',
-      'comments',
-      'mentions',
-      'conversations',
-      'reviews',
-    ]);
+    expect(inbox?.commands.map((command) => command.name())).toEqual(['summary', 'refresh', 'comments', 'mentions', 'conversations', 'reviews']);
     expect(verbs('comments')).toEqual(['list', 'get', 'reply', 'hide', 'unhide', 'like', 'unlike', 'delete', 'status']);
     expect(verbs('mentions')).toEqual(['list', 'reply', 'status']);
     expect(verbs('conversations')).toEqual(['list', 'get', 'send', 'status']);
@@ -328,9 +321,7 @@ describe('inbox mentions, conversations and reviews', () => {
 
   it('refuses a rating outside 1 to 5 and both reply filters', async () => {
     await expect(run(['inbox', 'reviews', 'list', '--rating', '6'])).rejects.toMatchObject({ exitCode: 2 });
-    expect(() =>
-      buildInboxReviewsQuery({ account: [], platform: [], status: [], rating: [], replied: true, unreplied: true }),
-    ).toThrow(/not both/);
+    expect(() => buildInboxReviewsQuery({ account: [], platform: [], status: [], rating: [], replied: true, unreplied: true })).toThrow(/not both/);
   });
 
   it('puts a review reply and deletes it under --yes', async () => {
@@ -354,7 +345,7 @@ describe('inbox refusals', () => {
       new ApiError({
         status: 403,
         body: { statusCode: 403, code: 'inbox_reconnect_required', message: 'Reconnect the Instagram account' },
-      }),
+      })
     ) as InstanceType<typeof ApiError>;
 
     expect(refused.code).toBe('inbox_reconnect_required');
@@ -367,7 +358,7 @@ describe('inbox refusals', () => {
       new ApiError({
         status: 400,
         body: { statusCode: 400, code: 'inbox_messaging_window_closed', message: 'The 24-hour window has passed' },
-      }),
+      })
     );
 
     await expect(run(['inbox', 'conversations', 'send', 'cv_1', '-t', 'Hi'])).rejects.toMatchObject({

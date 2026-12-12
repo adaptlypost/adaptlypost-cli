@@ -23,22 +23,9 @@ import {
   validationError,
   type Spinner,
 } from '../core/index.js';
-import {
-  SNIFF_BYTES,
-  isDocumentMimeType,
-  maxBytesFor,
-  sniffMimeType,
-  unsupportedMediaHint,
-  uploadFileName,
-} from './media-kind.js';
+import { SNIFF_BYTES, isDocumentMimeType, maxBytesFor, sniffMimeType, unsupportedMediaHint, uploadFileName } from './media-kind.js';
 
-export {
-  MAX_DOCUMENT_BYTES,
-  MAX_IMAGE_BYTES,
-  MAX_VIDEO_BYTES,
-  maxBytesFor,
-  sniffMimeType,
-} from './media-kind.js';
+export { MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, maxBytesFor, sniffMimeType } from './media-kind.js';
 
 export const MAX_FILES_PER_REQUEST = 20;
 export const DEFAULT_CONCURRENCY = 4;
@@ -132,9 +119,7 @@ export const prepareFile = async (path: string): Promise<PreparedFile> => {
 
   const limit = maxBytesFor(mimeType);
   if (stats.size > limit) {
-    throw validationError(
-      `${path} is ${formatBytes(stats.size)}, over the ${formatBytes(limit)} limit for ${mimeType}`,
-    );
+    throw validationError(`${path} is ${formatBytes(stats.size)}, over the ${formatBytes(limit)} limit for ${mimeType}`);
   }
 
   return {
@@ -164,10 +149,7 @@ const requestUploadUrls = async (files: readonly PreparedFile[]): Promise<Upload
     });
 
     if (response.urls.length !== batch.length) {
-      throw new CliError(
-        `The API returned ${response.urls.length} upload urls for ${batch.length} files`,
-        { exitCode: ExitCode.GENERIC },
-      );
+      throw new CliError(`The API returned ${response.urls.length} upload urls for ${batch.length} files`, { exitCode: ExitCode.GENERIC });
     }
 
     urls.push(...response.urls);
@@ -176,11 +158,7 @@ const requestUploadUrls = async (files: readonly PreparedFile[]): Promise<Upload
   return urls;
 };
 
-const putFile = async (
-  file: PreparedFile,
-  target: UploadUrl,
-  onProgress: (bytes: number) => void,
-): Promise<void> => {
+const putFile = async (file: PreparedFile, target: UploadUrl, onProgress: (bytes: number) => void): Promise<void> => {
   if (!target.uploadUrl.startsWith('https://')) {
     throw new CliError(`Refusing to upload ${file.fileName} to a non-https url`, {
       exitCode: ExitCode.GENERIC,
@@ -211,24 +189,14 @@ const putFile = async (
 
   if (!response.ok) {
     const detail = (await response.text().catch(() => '')).trim().slice(0, 300);
-    throw new CliError(
-      `Upload of ${file.fileName} failed with ${response.status}${detail === '' ? '' : `: ${detail}`}`,
-      {
-        exitCode: ExitCode.GENERIC,
-        hint:
-          response.status === 403
-            ? 'the presigned url signs the mime type; re-run so the url matches the file'
-            : undefined,
-      },
-    );
+    throw new CliError(`Upload of ${file.fileName} failed with ${response.status}${detail === '' ? '' : `: ${detail}`}`, {
+      exitCode: ExitCode.GENERIC,
+      hint: response.status === 403 ? 'the presigned url signs the mime type; re-run so the url matches the file' : undefined,
+    });
   }
 };
 
-const runPool = async <T>(
-  items: readonly T[],
-  concurrency: number,
-  worker: (item: T, index: number) => Promise<void>,
-): Promise<void> => {
+const runPool = async <T>(items: readonly T[], concurrency: number, worker: (item: T, index: number) => Promise<void>): Promise<void> => {
   let next = 0;
 
   const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
@@ -247,8 +215,7 @@ const runUpload = async (paths: string[], options: UploadOptions): Promise<void>
   const files = await prepareFiles(paths);
   const concurrency = parseConcurrency(options.concurrency ?? DEFAULT_CONCURRENCY);
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
-  const progress: Spinner | null =
-    isQuiet() || isMachine() ? null : spinner('Requesting upload urls…');
+  const progress: Spinner | null = isQuiet() || isMachine() ? null : spinner('Requesting upload urls…');
 
   let targets: UploadUrl[] = [];
   let uploaded = 0;
@@ -260,10 +227,7 @@ const runUpload = async (paths: string[], options: UploadOptions): Promise<void>
       await putFile(file, targets[index], (bytes) => {
         uploaded += bytes;
         progress?.update(
-          `Uploading ${formatBytes(uploaded)} of ${formatBytes(totalBytes)} · ${Math.min(
-            100,
-            Math.round((uploaded / totalBytes) * 100),
-          )}%`,
+          `Uploading ${formatBytes(uploaded)} of ${formatBytes(totalBytes)} · ${Math.min(100, Math.round((uploaded / totalBytes) * 100))}%`
         );
       });
     });
@@ -291,24 +255,20 @@ const runUpload = async (paths: string[], options: UploadOptions): Promise<void>
   for (const upload of uploads) {
     print(
       `${green('✓')} ${upload.fileName.padEnd(nameWidth)}  ${upload.mimeType.padEnd(
-        typeWidth,
-      )}  ${formatBytes(upload.size).padStart(9)}  ${upload.publicUrl}`,
+        typeWidth
+      )}  ${formatBytes(upload.size).padStart(9)}  ${upload.publicUrl}`
     );
   }
 
   print();
   print(
-    `${uploads.length} ${uploads.length === 1 ? 'file' : 'files'} · ${formatBytes(
-      totalBytes,
-    )} · urls expire in ${expiresIn(uploads[0]?.expiresAt)}`,
+    `${uploads.length} ${uploads.length === 1 ? 'file' : 'files'} · ${formatBytes(totalBytes)} · urls expire in ${expiresIn(uploads[0]?.expiresAt)}`
   );
   const document = uploads.find((upload) => isDocumentMimeType(upload.mimeType));
   hint(
     document === undefined
-      ? `use them: adaptlypost post create -t "…" -P TWITTER ${uploads
-          .map((upload) => `-m ${upload.publicUrl}`)
-          .join(' ')}`
-      : `use it: adaptlypost post create -t "…" -P LINKEDIN -a <linkedin account> --type DOCUMENT -m ${document.publicUrl}`,
+      ? `use them: adaptlypost post create -t "…" -P TWITTER ${uploads.map((upload) => `-m ${upload.publicUrl}`).join(' ')}`
+      : `use it: adaptlypost post create -t "…" -P LINKEDIN -a <linkedin account> --type DOCUMENT -m ${document.publicUrl}`
   );
 };
 
@@ -339,11 +299,7 @@ const runUrls = async (paths: string[]): Promise<void> => {
   });
 
   print();
-  print(
-    `${targets.length} ${targets.length === 1 ? 'url' : 'urls'} · expires in ${expiresIn(
-      targets[0]?.expiresAt,
-    )}`,
-  );
+  print(`${targets.length} ${targets.length === 1 ? 'url' : 'urls'} · expires in ${expiresIn(targets[0]?.expiresAt)}`);
   print(dim('PUT each file with its exact mimeType as Content-Type, or the signature fails.'));
 };
 
@@ -353,11 +309,7 @@ export const registerMediaCommands = (program: Command): void => {
   media
     .command('upload <files...>')
     .description('mint presigned urls, upload the files and print their public urls')
-    .option(
-      '--concurrency <n>',
-      `parallel uploads, 1..${MAX_CONCURRENCY}`,
-      String(DEFAULT_CONCURRENCY),
-    )
+    .option('--concurrency <n>', `parallel uploads, 1..${MAX_CONCURRENCY}`, String(DEFAULT_CONCURRENCY))
     .action(async (files: string[], options: UploadOptions) => {
       await runUpload(files, options);
     });

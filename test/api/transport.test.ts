@@ -24,7 +24,7 @@ function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
     ...init,
-    headers: { 'content-type': 'application/json', ...init.headers },
+    headers: { 'content-type': 'application/json', ...Object.fromEntries(new Headers(init.headers)) },
   });
 }
 
@@ -97,8 +97,8 @@ describe('rate limits', () => {
             'ratelimit-reset': '41',
             'ratelimit-policy': '600;w=60',
           },
-        },
-      ),
+        }
+      )
     );
 
     await listSocialAccounts();
@@ -121,9 +121,7 @@ describe('rate limits', () => {
   it('does not warn under --quiet', async () => {
     process.stdout.isTTY = true;
     configureHttp({ profile, quiet: true });
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ accounts: [] }, { headers: { 'ratelimit-remaining': '3' } }),
-    );
+    fetchMock.mockResolvedValueOnce(jsonResponse({ accounts: [] }, { headers: { 'ratelimit-remaining': '3' } }));
 
     await listSocialAccounts();
 
@@ -144,8 +142,8 @@ describe('error mapping', () => {
           tokenType: 'api_token',
           message: 'Your role cannot publish posts',
         },
-        { status: 403, headers: { 'x-request-id': 'req_42' } },
-      ),
+        { status: 403, headers: { 'x-request-id': 'req_42' } }
+      )
     );
 
     const error = await rejection(getPost('post_1'));
@@ -165,10 +163,7 @@ describe('error mapping', () => {
   it('keeps the issues of a refused post in the body', async () => {
     const issues = [{ code: 'TEXT_TOO_LONG', severity: 'ERROR', message: 'Too long for X', platform: 'TWITTER' }];
     fetchMock.mockResolvedValueOnce(
-      jsonResponse(
-        { statusCode: 400, code: 'post_validation_failed', message: 'The post was refused', issues },
-        { status: 400 },
-      ),
+      jsonResponse({ statusCode: 400, code: 'post_validation_failed', message: 'The post was refused', issues }, { status: 400 })
     );
 
     const error = await rejection(createPost({ platforms: ['TWITTER'], contentType: 'TEXT', timezone: 'UTC' }));
@@ -181,9 +176,7 @@ describe('error mapping', () => {
   });
 
   it('maps a plan refusal to the quota exit code', async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ code: 'subscription_required', message: 'No plan' }, { status: 403 }),
-    );
+    fetchMock.mockResolvedValueOnce(jsonResponse({ code: 'subscription_required', message: 'No plan' }, { status: 403 }));
 
     const error = await rejection(getMe());
 
@@ -220,9 +213,7 @@ describe('error mapping', () => {
     expect(error).toBeInstanceOf(CliError);
     if (!(error instanceof CliError)) return;
     expect(error.exitCode).toBe(ExitCode.NETWORK);
-    expect(error.message).toBe(
-      'Could not reach https://post.example.test/post/api/v1/social-posts/post_1: fetch failed',
-    );
+    expect(error.message).toBe('Could not reach https://post.example.test/post/api/v1/social-posts/post_1: fetch failed');
     expect(error.hint).toContain('--api-url');
   });
 });

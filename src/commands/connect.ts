@@ -39,10 +39,7 @@ export interface ConnectCreateOptions {
   timezone?: string;
 }
 
-const collectPlatform = (value: string, previous: PlatformType[]): PlatformType[] => [
-  ...previous,
-  normalizePlatform(value),
-];
+const collectPlatform = (value: string, previous: PlatformType[]): PlatformType[] => [...previous, normalizePlatform(value)];
 
 const parseMaxAccounts = (value: string): number => {
   const count = Number(value);
@@ -58,7 +55,7 @@ const parseReturnUrl = (value: string): string => {
   if (value.length > RETURN_URL_MAX_LENGTH || !URL.canParse(value)) {
     throw usageError(
       `--return-url "${value}" is not a URL`,
-      `use an absolute https URL of at most ${RETURN_URL_MAX_LENGTH} characters, such as https://app.example.com/connected`,
+      `use an absolute https URL of at most ${RETURN_URL_MAX_LENGTH} characters, such as https://app.example.com/connected`
     );
   }
   return value;
@@ -70,7 +67,7 @@ const parseExpiry = (value: string, timezone: string): string => {
   } catch {
     throw usageError(
       `--expires "${value}" is not a date`,
-      'use an ISO 8601 date-time such as 2026-11-30T18:00:00Z, a local time such as 2026-11-30 18:00, or an offset such as +30d',
+      'use an ISO 8601 date-time such as 2026-11-30T18:00:00Z, a local time such as 2026-11-30 18:00, or an offset such as +30d'
     );
   }
 };
@@ -97,9 +94,7 @@ export const toCreateConnectLinkRequest = (options: ConnectCreateOptions): Creat
 const expiryOf = (link: ConnectLink): string => {
   if (link.expiresAt === null) return 'never';
   const date = new Date(link.expiresAt);
-  return Number.isNaN(date.getTime())
-    ? link.expiresAt
-    : `${formatAbsolute(date)} (${formatRelative(date)})`;
+  return Number.isNaN(date.getTime()) ? link.expiresAt : `${formatAbsolute(date)} (${formatRelative(date)})`;
 };
 
 async function runCreate(options: ConnectCreateOptions): Promise<void> {
@@ -125,17 +120,16 @@ async function runCreate(options: ConnectCreateOptions): Promise<void> {
     print();
     printRows(
       ['PLATFORM', 'START URL'],
-      link.startUrls.map((start) => [start.platform, start.url]),
+      link.startUrls.map((start) => [start.platform, start.url])
     );
   }
   hint(`Send the url to the person who owns the accounts. Revoke it with: ${PRODUCT.binName} connect revoke ${link.token}`);
 }
 
 async function runRevoke(token: string, options: GlobalOptions): Promise<void> {
-  const proceed = await promptConfirm(
-    `Revoke connect link ${token}? Anyone holding it can no longer connect accounts with it.`,
-    { assumeYes: Boolean(options.yes) },
-  );
+  const proceed = await promptConfirm(`Revoke connect link ${token}? Anyone holding it can no longer connect accounts with it.`, {
+    assumeYes: Boolean(options.yes),
+  });
   if (!proceed) {
     throw new CliError('Cancelled.', { exitCode: ExitCode.CANCELLED });
   }
@@ -151,9 +145,7 @@ async function runRevoke(token: string, options: GlobalOptions): Promise<void> {
 }
 
 export function registerConnectCommands(program: Command): void {
-  const connect = program
-    .command('connect')
-    .description('Links that let a client connect their own social accounts to this workspace');
+  const connect = program.command('connect').description('Links that let a client connect their own social accounts to this workspace');
 
   connect
     .command('create')

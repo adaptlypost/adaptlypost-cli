@@ -44,7 +44,7 @@ function platformsOf(accounts: readonly SocialAccount[]): string[] {
 
 export function describeAbilities(can: Me['can']): string {
   const abilities = [can.draft && 'draft', can.schedule && 'schedule', can.publish && 'publish'].filter(
-    (entry): entry is string => typeof entry === 'string',
+    (entry): entry is string => typeof entry === 'string'
   );
   return abilities.length === 0 ? 'read only' : abilities.join(', ');
 }
@@ -92,7 +92,7 @@ export function assertTokenShape(token: string): void {
       exitCode: ExitCode.AUTH,
       code: 'wrong_token_prefix',
       hint: `Create one at ${PRODUCT.tokensUrl}`,
-    },
+    }
   );
 }
 
@@ -197,10 +197,10 @@ export function registerAuthCommands(program: Command): void {
         });
       }
 
-      const confirmed = await promptConfirm(
-        options.all ? `Remove all ${targets.length} profiles?` : `Remove profile "${name}"?`,
-        { assumeYes: globals.yes === true, initialValue: false },
-      );
+      const confirmed = await promptConfirm(options.all ? `Remove all ${targets.length} profiles?` : `Remove profile "${name}"?`, {
+        assumeYes: globals.yes === true,
+        initialValue: false,
+      });
       if (!confirmed) {
         print('Nothing removed.');
         return;
@@ -255,7 +255,7 @@ export function registerAuthCommands(program: Command): void {
                 resetSeconds: rateLimit.reset ?? 0,
               },
             }
-          : undefined,
+          : undefined
       );
 
       const tokenLabel = me?.tokenName ? `"${me.tokenName}", ` : '';
@@ -278,19 +278,14 @@ export function registerAuthCommands(program: Command): void {
         ],
         ...(expiresAt ? [['expires', formatTimestamp(expiresAt)] as [string, string]] : []),
         ...(rateLimit?.remaining !== undefined && rateLimit.limit !== undefined
-          ? [
-              [
-                'limits',
-                `${rateLimit.remaining} of ${rateLimit.limit} requests left this minute`,
-              ] as [string, string],
-            ]
+          ? [['limits', `${rateLimit.remaining} of ${rateLimit.limit} requests left this minute`] as [string, string]]
           : []),
       ]);
       if (me && !me.can.publish) {
         hint(
           me.can.draft
             ? 'This key can save drafts but cannot schedule or publish. Ask a workspace admin for a key with the editor or admin role if it should.'
-            : 'This key is read only. Ask a workspace admin for a key with a role that can create posts if it should.',
+            : 'This key is read only. Ask a workspace admin for a key with a role that can create posts if it should.'
         );
       }
     });

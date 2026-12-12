@@ -11,9 +11,7 @@ vi.mock('../../src/api/client.js', () => ({
 }));
 
 const client = await import('../../src/api/client.js');
-const { buildInvitation, parseInviteWorkspaces, registerInviteCommands } = await import(
-  '../../src/commands/invite.js'
-);
+const { buildInvitation, parseInviteWorkspaces, registerInviteCommands } = await import('../../src/commands/invite.js');
 const { initOutput } = await import('../../src/core/output.js');
 const { setInteractive } = await import('../../src/core/prompt.js');
 
@@ -90,9 +88,7 @@ describe('buildInvitation', () => {
   });
 
   it('adds the organization role and the credit allowance', () => {
-    expect(
-      buildInvitation('ana@example.com', { workspace: ['ws_1:admin'], orgAdmin: true, monthlyCredits: '100' }),
-    ).toEqual({
+    expect(buildInvitation('ana@example.com', { workspace: ['ws_1:admin'], orgAdmin: true, monthlyCredits: '100' })).toEqual({
       email: 'ana@example.com',
       workspaces: [{ workspaceId: 'ws_1', role: 'admin' }],
       organizationRole: 'org-admin',
