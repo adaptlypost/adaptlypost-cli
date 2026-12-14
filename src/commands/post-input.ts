@@ -28,6 +28,8 @@ import {
   REDDIT_LINK_MAX_LENGTH,
   REDDIT_SUBREDDIT_PATTERN,
   REDDIT_TITLE_MAX_LENGTH,
+  SNAPCHAT_POST_TYPES,
+  SNAPCHAT_STORY_DURATIONS,
   THREAD_MAX_REPLIES,
   THREAD_PLATFORMS,
   THREAD_REPLY_MAX_IMAGES,
@@ -63,6 +65,8 @@ import {
   type PostTargets,
   type Recurrence,
   type RecurrenceFrequency,
+  type SnapchatPostType,
+  type SnapchatStoryDuration,
   type SocialAccount,
   type UpdatePostRequest,
   type UploadMimeType,
@@ -167,6 +171,7 @@ export const CONNECTION_FIELD: Record<PlatformType, keyof PostTargets> = {
   WORDPRESS: 'wordpressConnectionIds',
   GOOGLE_BUSINESS: 'googleBusinessConnectionIds',
   REDDIT: 'redditConnectionIds',
+  SNAPCHAT: 'snapchatConnectionIds',
   MANUAL: 'manualChannelIds',
 };
 
@@ -183,6 +188,7 @@ export const CONFIG_FIELD: Partial<Record<PlatformType, keyof PostTargets>> = {
   WORDPRESS: 'wordpressConfigs',
   GOOGLE_BUSINESS: 'googleBusinessConfigs',
   REDDIT: 'redditConfigs',
+  SNAPCHAT: 'snapchatConfigs',
 };
 
 export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
@@ -223,6 +229,7 @@ export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
   TUMBLR: ['tags', 'title', 'sourceUrl'],
   WORDPRESS: ['title', 'excerpt', 'categoryIds', 'tags', 'status'],
   REDDIT: ['subreddit', 'title', 'flairId', 'link', 'nsfw'],
+  SNAPCHAT: ['postType', 'storyDuration'],
   GOOGLE_BUSINESS: [
     'topicType',
     'callToActionType',
@@ -444,6 +451,12 @@ export const normalizeWordPressStatus = (value: string, exitCode: ExitCodeValue 
 
 export const normalizeQueuePosition = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): PostingQueuePosition =>
   pickEnum(value, POSTING_QUEUE_POSITIONS, 'queue position', exitCode);
+
+export const normalizeSnapchatPostType = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): SnapchatPostType =>
+  pickEnum(value, SNAPCHAT_POST_TYPES, 'Snapchat post type', exitCode);
+
+export const normalizeSnapchatStoryDuration = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): SnapchatStoryDuration =>
+  pickEnum(value, SNAPCHAT_STORY_DURATIONS, 'Snapchat story duration', exitCode);
 
 export const normalizeAspectRatioFit = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): MediaAspectRatioFit =>
   pickEnum(value, MEDIA_ASPECT_RATIO_FITS, 'fit', exitCode);
@@ -1783,6 +1796,15 @@ function normalizeRedditConfig(config: FrontmatterMap): FrontmatterMap {
   });
 }
 
+function normalizeSnapchatConfig(config: FrontmatterMap): FrontmatterMap {
+  const postType = configString(config.postType, 'SNAPCHAT postType');
+  const storyDuration = configString(config.storyDuration, 'SNAPCHAT storyDuration');
+  return definedEntries({
+    postType: postType === undefined ? undefined : normalizeSnapchatPostType(postType, ExitCode.VALIDATION),
+    storyDuration: storyDuration === undefined ? undefined : normalizeSnapchatStoryDuration(storyDuration, ExitCode.VALIDATION),
+  });
+}
+
 function normalizeTumblrConfig(config: FrontmatterMap): FrontmatterMap {
   return definedEntries({
     tags: normalizeTumblrTags(config.tags),
@@ -1909,6 +1931,7 @@ export function normalizeConfig(platform: PlatformType, config: FrontmatterMap):
   if (platform === 'GOOGLE_BUSINESS') return normalizeGoogleBusinessConfig(config);
   if (platform === 'TUMBLR') return normalizeTumblrConfig(config);
   if (platform === 'REDDIT') return normalizeRedditConfig(config);
+  if (platform === 'SNAPCHAT') return normalizeSnapchatConfig(config);
   if (platform === 'WORDPRESS') return normalizeWordPressConfig(config);
 
   if (platform === 'INSTAGRAM') {

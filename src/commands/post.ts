@@ -38,6 +38,8 @@ import {
   RECURRENCE_FREQUENCIES,
   REDDIT_LINK_MAX_LENGTH,
   REDDIT_TITLE_MAX_LENGTH,
+  SNAPCHAT_POST_TYPES,
+  SNAPCHAT_STORY_DURATIONS,
   THREAD_MAX_REPLIES,
   THREAD_PLATFORMS,
   THREAD_REPLY_MAX_IMAGES,
@@ -139,6 +141,8 @@ import {
   normalizeFrequency,
   normalizePlatformName,
   normalizeQueuePosition,
+  normalizeSnapchatPostType,
+  normalizeSnapchatStoryDuration,
   normalizeWeekday,
   parsePostInput,
   pickPinterestBoard,
@@ -278,6 +282,8 @@ interface ContentOptions {
   redditFlair?: string;
   redditLink?: string;
   redditNsfw?: boolean;
+  snapchatType?: string;
+  snapchatDuration?: string;
   wordpressTitle?: string;
   wordpressExcerpt?: string;
   wordpressCategory: string[];
@@ -597,6 +603,10 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
   if (options.redditFlair !== undefined) mergeConfig('REDDIT', { flairId: options.redditFlair });
   if (options.redditLink !== undefined) mergeConfig('REDDIT', { link: options.redditLink });
   if (options.redditNsfw !== undefined) mergeConfig('REDDIT', { nsfw: options.redditNsfw });
+  if (options.snapchatType !== undefined) mergeConfig('SNAPCHAT', { postType: normalizeSnapchatPostType(options.snapchatType) });
+  if (options.snapchatDuration !== undefined) {
+    mergeConfig('SNAPCHAT', { storyDuration: normalizeSnapchatStoryDuration(options.snapchatDuration) });
+  }
   if (options.wordpressTitle !== undefined) mergeConfig('WORDPRESS', { title: options.wordpressTitle });
   if (options.wordpressExcerpt !== undefined) mergeConfig('WORDPRESS', { excerpt: options.wordpressExcerpt });
   if (options.wordpressCategory.length > 0) mergeConfig('WORDPRESS', { categoryIds: options.wordpressCategory });
@@ -1328,6 +1338,8 @@ function storedConfig(target: SocialPostPlatform): ConfigEntry | undefined {
         link: target.redditLink,
         nsfw: target.redditNsfw,
       });
+    case 'SNAPCHAT':
+      return definedOnly({ postType: target.snapchatPostType, storyDuration: target.snapchatStoryDuration });
     case 'WORDPRESS':
       return definedOnly({
         title: target.wordpressTitle,
@@ -2797,6 +2809,14 @@ const withContentOptions = (command: Command): Command =>
     )
     .option('--reddit-link <url>', `Public http or https link sent with the Reddit post, max ${REDDIT_LINK_MAX_LENGTH} characters`)
     .option('--reddit-nsfw', 'Mark the Reddit post NSFW')
+    .option(
+      '--snapchat-type <type>',
+      `Snapchat post type: ${SNAPCHAT_POST_TYPES.join(', ')}. Defaults to STORY, a Public Story that carries no text. SPOTLIGHT needs a video and uses the text, up to 160 characters, as its description; Snapchat reviews it before it goes live`
+    )
+    .option(
+      '--snapchat-duration <duration>',
+      `How long a Snapchat story stays up: ${SNAPCHAT_STORY_DURATIONS.join(', ')}. Defaults to ONE_DAY. Ignored for a Spotlight`
+    )
     .option(
       '--wordpress-title <title>',
       `WordPress post title, max ${WORDPRESS_TITLE_MAX_LENGTH} characters. Defaults to the first line of the text, cut to 100 characters`

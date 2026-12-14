@@ -4257,3 +4257,130 @@ describe('Reddit, posting queues, manual channels and first comment images', () 
     });
   });
 });
+
+describe('Snapchat', () => {
+  const snapchatAccount = (id: string, displayName: string): SocialAccount => ({
+    id,
+    platform: 'SNAPCHAT',
+    displayName,
+    username: '',
+    avatarUrl: '',
+    status: 'active',
+  });
+
+  const snapchatRow = (id: string, connectionId: string, overrides: Partial<SocialPostPlatform>): SocialPostPlatform => ({
+    ...PLATFORM_ROW_DEFAULTS,
+    id,
+    platform: 'SNAPCHAT',
+    status: 'PENDING',
+    connectionId,
+    mediaUrls: [],
+    mediaAltTexts: [],
+    previewUrls: [],
+    createdAt: '',
+    updatedAt: '',
+    ...overrides,
+  });
+
+  const csvPath = (contents: string): string => {
+    const path = join(workspace, `bulk-${Math.random().toString(16).slice(2)}.csv`);
+    writeFileSync(path, contents);
+    return path;
+  };
+
+  beforeEach(() => {
+    vi.mocked(client.listSocialAccounts).mockResolvedValue({
+      accounts: [...accounts, snapchatAccount('sc_1', 'Acme'), snapchatAccount('sc_2', 'Acme Labs')],
+    });
+  });
+
+  it('sends every Snapchat account of the post with the post type and story duration of the flags', async () => {
+    await run([
+      'post',
+      'create',
+      '-t',
+      'New flavor drops Friday',
+      '-m',
+      'https://cdn/teaser.mp4',
+      '-a',
+      'sc_1',
+      '-a',
+      'sc_2',
+      '--snapchat-type',
+      'story',
+      '--snapchat-duration',
+      'one-week',
+      '--print-body',
+    ]);
+
+    expect(stdoutJson().data).toMatchObject({
+      platforms: ['SNAPCHAT'],
+      snapchatConnectionIds: ['sc_1', 'sc_2'],
+      snapchatConfigs: [
+        { connectionId: 'sc_1', postType: 'STORY', storyDuration: 'ONE_WEEK' },
+        { connectionId: 'sc_2', postType: 'STORY', storyDuration: 'ONE_WEEK' },
+      ],
+    });
+  });
+
+  it('refuses a Snapchat post type or story duration the API does not take', async () => {
+    for (const flags of [
+      ['--snapchat-type', 'REEL'],
+      ['--snapchat-duration', 'ONE_MONTH'],
+    ]) {
+      await expect(run(['post', 'create', '-t', 'Hi', '-m', 'https://cdn/teaser.mp4', '-a', 'sc_1', ...flags, '--print-body'])).rejects.toMatchObject(
+        {
+          exitCode: 2,
+        }
+      );
+    }
+  });
+
+  it('sends a config_SNAPCHAT column as the batch snapchatConfigs', async () => {
+    const path = csvPath(
+      ['text,scheduledAt,media,config_SNAPCHAT', 'Teaser,2026-12-18T09:00:00Z,https://cdn/teaser.mp4,"{""postType"":""spotlight""}"', ''].join('\n')
+    );
+
+    await run(['post', 'bulk', '--csv', path, '-a', 'sc_1', '-a', 'sc_2', '--print-body']);
+
+    const [batch] = stdoutJson().data as Record<string, unknown>[];
+    expect(batch).toMatchObject({
+      platforms: ['SNAPCHAT'],
+      snapchatConnectionIds: ['sc_1', 'sc_2'],
+      snapchatConfigs: [
+        { connectionId: 'sc_1', postType: 'SPOTLIGHT' },
+        { connectionId: 'sc_2', postType: 'SPOTLIGHT' },
+      ],
+    });
+  });
+
+  it('keeps the stored story duration of each Snapchat account when --alt resends the targets with a new post type', async () => {
+    vi.mocked(client.getPost).mockResolvedValue({
+      id: 'post_1',
+      status: 'SCHEDULED',
+      contentType: 'VIDEO',
+      timezone: 'UTC',
+      mediaUrls: ['https://cdn/teaser.mp4'],
+      platforms: [
+        snapchatRow('pp_1', 'sc_1', { snapchatPostType: 'STORY', snapchatStoryDuration: 'TWO_DAYS' }),
+        snapchatRow('pp_2', 'sc_2', { snapchatPostType: 'STORY', snapchatStoryDuration: 'ONE_DAY' }),
+      ],
+      createdAt: '',
+      updatedAt: '',
+      userId: 'u',
+      mediaRetained: true,
+      labels: [],
+    });
+
+    await run(['post', 'update', 'post_1', '--alt', 'Teaser frame', '--snapchat-type', 'SPOTLIGHT', '--print-body']);
+
+    expect(stdoutJson().data).toMatchObject({
+      platforms: ['SNAPCHAT'],
+      snapchatConnectionIds: ['sc_1', 'sc_2'],
+      snapchatConfigs: [
+        { connectionId: 'sc_1', postType: 'SPOTLIGHT', storyDuration: 'TWO_DAYS' },
+        { connectionId: 'sc_2', postType: 'SPOTLIGHT', storyDuration: 'ONE_DAY' },
+      ],
+    });
+  });
+});

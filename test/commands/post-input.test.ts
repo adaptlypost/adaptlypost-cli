@@ -87,6 +87,22 @@ const moreAccounts: SocialAccount[] = [
     status: 'active',
   },
   {
+    id: 'sc_1',
+    platform: 'SNAPCHAT',
+    displayName: 'Acme',
+    username: '',
+    avatarUrl: '',
+    status: 'active',
+  },
+  {
+    id: 'sc_2',
+    platform: 'SNAPCHAT',
+    displayName: 'Acme Labs',
+    username: '',
+    avatarUrl: '',
+    status: 'active',
+  },
+  {
     id: 'gbp_1',
     platform: 'GOOGLE_BUSINESS',
     displayName: 'Acme Bakery, Main St',
@@ -1278,6 +1294,22 @@ describe('normalizeConfig for TUMBLR', () => {
   });
 });
 
+describe('normalizeConfig for SNAPCHAT', () => {
+  it('reads the post type and story duration in any case and refuses values Snapchat does not take', () => {
+    expect(normalizeConfig('SNAPCHAT', { postType: 'spotlight', storyDuration: 'three days' })).toEqual({
+      postType: 'SPOTLIGHT',
+      storyDuration: 'THREE_DAYS',
+    });
+    expect(normalizeConfig('SNAPCHAT', {})).toEqual({});
+    expect(exitCodeOf(() => normalizeConfig('SNAPCHAT', { postType: 'REEL' }))).toBe(ExitCode.VALIDATION);
+    expect(exitCodeOf(() => normalizeConfig('SNAPCHAT', { storyDuration: 'ONE_MONTH' }))).toBe(ExitCode.VALIDATION);
+  });
+
+  it('refuses a Snapchat config key the API does not read', () => {
+    expect(() => assertConfigKeys('SNAPCHAT', { duration: 'ONE_DAY' })).toThrow(/Did you mean "storyDuration"/);
+  });
+});
+
 describe('normalizeConfig for WORDPRESS', () => {
   it('trims text, keeps category ids as numbers and drops empty and repeated tags ignoring case', () => {
     expect(
@@ -1467,6 +1499,29 @@ describe('buildPostBody with the new platforms and options', () => {
         categoryIds: [12, 3],
         tags: ['release'],
       },
+    ]);
+  });
+
+  it('routes every SNAPCHAT account to snapchatConnectionIds with the snapchat block of the frontmatter', () => {
+    const input = parsePostInput(
+      [
+        '---',
+        'accounts: [sc_1, sc_2]',
+        'media: https://cdn/teaser.mp4',
+        'snapchat:',
+        '  postType: STORY',
+        '  storyDuration: ONE_WEEK',
+        '---',
+        'Drops Friday',
+      ].join('\n')
+    );
+    const body = buildPostBody(input, { accounts: moreAccounts });
+
+    expect(body.platforms).toEqual(['SNAPCHAT']);
+    expect(body.snapchatConnectionIds).toEqual(['sc_1', 'sc_2']);
+    expect(body.snapchatConfigs).toEqual([
+      { connectionId: 'sc_1', postType: 'STORY', storyDuration: 'ONE_WEEK' },
+      { connectionId: 'sc_2', postType: 'STORY', storyDuration: 'ONE_WEEK' },
     ]);
   });
 

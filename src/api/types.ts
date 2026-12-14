@@ -16,6 +16,7 @@ export const PLATFORM_TYPES = [
   'WORDPRESS',
   'GOOGLE_BUSINESS',
   'REDDIT',
+  'SNAPCHAT',
   'MANUAL',
 ] as const satisfies readonly PlatformType[];
 export type PlatformType = Schemas['PlatformType'];
@@ -138,6 +139,10 @@ export const TUMBLR_SOURCE_URL_MAX_LENGTH = 2048;
 export const REDDIT_SUBREDDIT_PATTERN = /^[A-Za-z0-9_]{2,21}$/;
 export const REDDIT_TITLE_MAX_LENGTH = 300;
 export const REDDIT_LINK_MAX_LENGTH = 2048;
+export const SNAPCHAT_POST_TYPES = ['STORY', 'SPOTLIGHT'] as const satisfies readonly SnapchatPostType[];
+export type SnapchatPostType = NonNullable<SnapchatPostConfig['postType']>;
+export const SNAPCHAT_STORY_DURATIONS = ['ONE_DAY', 'TWO_DAYS', 'THREE_DAYS', 'ONE_WEEK'] as const satisfies readonly SnapchatStoryDuration[];
+export type SnapchatStoryDuration = NonNullable<SnapchatPostConfig['storyDuration']>;
 export const LINK_CARD_MAX_LENGTH = 2048;
 export const WORDPRESS_TITLE_MAX_LENGTH = 300;
 export const WORDPRESS_EXCERPT_MAX_LENGTH = 1000;
@@ -356,6 +361,7 @@ export type LinkedInPostConfig = Schemas['LinkedInPostConfig'];
 export type TwitterPostConfig = Schemas['TwitterPostConfig'];
 export type TumblrPostConfig = Schemas['TumblrPostConfig'];
 export type RedditPostConfig = Schemas['RedditPostConfig'];
+export type SnapchatPostConfig = Schemas['SnapchatPostConfig'];
 
 export type FacebookPostConfig = Schemas['FacebookPostConfig'];
 export type WordPressPostConfig = Schemas['WordPressPostConfig'];
@@ -385,6 +391,7 @@ export type PostTargets = Pick<
   | 'pinterestConnectionIds'
   | 'youtubeConnectionIds'
   | 'redditConnectionIds'
+  | 'snapchatConnectionIds'
   | 'manualChannelIds'
   | 'publishManuallyAccountIds'
   | 'pinterestConfigs'
@@ -399,6 +406,7 @@ export type PostTargets = Pick<
   | 'wordpressConfigs'
   | 'googleBusinessConfigs'
   | 'redditConfigs'
+  | 'snapchatConfigs'
 >;
 
 export type Label = Schemas['Label'];

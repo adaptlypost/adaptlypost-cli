@@ -1,6 +1,6 @@
 {
   "name": "@adaptlypost/cli",
-  "version": "0.40.1",
+  "version": "0.41.0",
   "description": "AdaptlyPost from your terminal",
   "keywords": [
     "cli",
@@ -57,7 +57,7 @@
     "prepack": "pnpm build"
   },
   "devDependencies": {
-    "@adaptlypost/sdk": "^0.14.0",
+    "@adaptlypost/sdk": "^0.15.0",
     "@clack/prompts": "^0.11.0",
     "@types/node": "^22.15.0",
     "bun": "1.4.5",
