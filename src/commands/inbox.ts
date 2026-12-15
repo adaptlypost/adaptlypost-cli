@@ -151,6 +151,10 @@ interface ReviewListOptions extends ListOptions {
   unreplied?: boolean;
 }
 
+interface CommentGetOptions {
+  postVideo?: boolean;
+}
+
 interface TextOptions {
   text?: string;
 }
@@ -435,6 +439,8 @@ const commentDetails = (comment: InboxComment): [string, string][] => [
   ['text', comment.text],
   ['link', comment.permalink ?? '—'],
   ['post', comment.postPermalink ?? comment.postId ?? comment.platformPostId],
+  ['published', when(comment.postPublishedAt)],
+  ...(comment.postVideoUrl === undefined ? [] : [['video', comment.postVideoUrl ?? '—'] satisfies [string, string]]),
   [
     'can',
     Object.entries(comment.capabilities)
@@ -444,8 +450,8 @@ const commentDetails = (comment: InboxComment): [string, string][] => [
   ],
 ];
 
-async function runCommentGet(id: string): Promise<void> {
-  const thread = await getInboxComment(id);
+async function runCommentGet(id: string, options: CommentGetOptions): Promise<void> {
+  const thread = await getInboxComment(id, options.postVideo);
 
   if (isMachine()) {
     printResult('inbox.comments.get', thread);
@@ -665,6 +671,7 @@ export function registerInboxCommands(program: Command): void {
     .command('get <id>')
     .alias('view')
     .description('One comment with the comment it answers and its replies')
+    .option('--post-video', 'also return the video file of the commented Instagram or Facebook post, as an expiring URL')
     .action(inboxAction(runCommentGet));
 
   withText(comments.command('reply <id>').description('Reply to a comment from the account')).action(inboxAction(runCommentReply));

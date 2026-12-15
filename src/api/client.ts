@@ -294,8 +294,8 @@ export const refreshInbox = (): Promise<InboxRefreshResponse> => callApi((api, o
 export const listInboxComments = (inboxCommentsQuery: InboxCommentsQuery = {}): Promise<InboxCommentsResponse> =>
   callApi((api, options) => api.inbox.comments.list(inboxCommentsQuery, options));
 
-export const getInboxComment = (commentId: string): Promise<InboxCommentThread> =>
-  callApi((api, options) => api.inbox.comments.get(commentId, options));
+export const getInboxComment = (commentId: string, includePostVideo?: boolean): Promise<InboxCommentThread> =>
+  callApi((api, options) => api.inbox.comments.get(commentId, { ...options, includePostVideo }));
 
 export const replyToInboxComment = (commentId: string, inboxTextRequest: InboxTextRequest): Promise<InboxComment> =>
   callApi((api, options) => api.inbox.comments.reply(commentId, inboxTextRequest, options));

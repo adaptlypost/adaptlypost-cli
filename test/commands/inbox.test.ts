@@ -43,6 +43,7 @@ const comment: InboxComment = {
   platformPostId: '1789',
   postText: 'New loaf',
   postPermalink: 'https://instagram.com/p/abc',
+  postPublishedAt: '2026-10-30T08:00:00.000Z',
   platformCommentId: '1790',
   parentPlatformCommentId: null,
   isReply: false,
@@ -211,6 +212,20 @@ describe('inbox comments list', () => {
 });
 
 describe('inbox comment actions', () => {
+  it('asks for the post video only with --post-video', async () => {
+    const thread = { comment: { ...comment, postVideoUrl: 'https://video.example.com/reel.mp4' }, parent: null, replies: [] };
+    vi.mocked(client.getInboxComment).mockResolvedValue(thread);
+
+    await run(['inbox', 'comments', 'get', 'cm_1']);
+    await run(['inbox', 'comments', 'get', 'cm_1', '--post-video']);
+
+    expect(vi.mocked(client.getInboxComment).mock.calls).toEqual([
+      ['cm_1', undefined],
+      ['cm_1', true],
+    ]);
+    expect(written.at(-1)).toContain('https://video.example.com/reel.mp4');
+  });
+
   it('replies with the text', async () => {
     vi.mocked(client.replyToInboxComment).mockResolvedValue({ ...comment, id: 'cm_9', isOwn: true });
 
