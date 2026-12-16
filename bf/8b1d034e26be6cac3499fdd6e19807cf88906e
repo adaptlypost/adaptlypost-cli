@@ -1,0 +1,19 @@
+package.json
+  s_ca393d4ca5d667::t_80ec5de9b52f73 3,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bf8b1d034e26be6cac3499fdd6e19807cf88906e",
+  "prompts": {},
+  "sessions": {
+    "s_ca393d4ca5d667": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c2ebf221-c3cf-4b88-8675-a6a4f063e18e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
