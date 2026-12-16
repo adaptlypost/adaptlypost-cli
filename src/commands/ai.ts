@@ -69,6 +69,7 @@ interface CaptionOptions extends GlobalOptions {
   platform?: string;
   refine?: string;
   partial?: string;
+  brandKit?: boolean;
 }
 
 interface ImageWaitOptions extends GlobalOptions {
@@ -84,6 +85,7 @@ interface ImageOptions extends ImageWaitOptions {
   quality?: string;
   reference: string[];
   session?: string;
+  brandStyle?: boolean;
 }
 
 const pickEnum = <T extends string>(value: string, allowed: readonly T[], label: string, normalize: (raw: string) => string): T => {
@@ -141,15 +143,16 @@ async function runCaption(options: CaptionOptions): Promise<void> {
 
   const prompt = await readText(options.prompt, '--prompt', MAX_PROMPT_LENGTH);
   const platform = options.platform === undefined ? undefined : normalizeCaptionPlatform(options.platform);
+  const brandKit = options.brandKit === false ? { useBrandKit: false } : {};
 
   const response =
     options.refine === undefined
-      ? await withProgress('Writing caption…', options.quiet, () => generateCaption({ prompt, platform }))
+      ? await withProgress('Writing caption…', options.quiet, () => generateCaption({ prompt, platform, ...brandKit }))
       : await (async () => {
           const originalText = await readText(options.refine as string, '--refine', 10_000);
           const partialText = options.partial === undefined ? undefined : options.partial;
           return withProgress('Rewriting caption…', options.quiet, () =>
-            refineCaption({ prompt, platform, originalText, ...(partialText ? { partialText } : {}) })
+            refineCaption({ prompt, platform, originalText, ...(partialText ? { partialText } : {}), ...brandKit })
           );
         })();
 
@@ -289,6 +292,7 @@ async function runImage(options: ImageOptions): Promise<void> {
   if (options.model !== undefined) request.model = normalizeImageModel(options.model);
   if (options.quality !== undefined) request.quality = normalizeImageQuality(options.quality);
   if (options.session !== undefined) request.sessionId = options.session;
+  if (options.brandStyle === false) request.useBrandStyle = false;
   if (options.reference.length > 0) {
     request.referenceImages = await resolveReferences(options.reference, options.quiet);
   }
@@ -428,6 +432,7 @@ export function registerAiCommands(program: Command): void {
     .option('--platform <platform>', `Hold the caption to this platform's limit (${CAPTION_PLATFORMS.join(', ')})`)
     .option('--refine <text>', 'Rewrite this caption following --prompt, or "-" for stdin')
     .option('--partial <text>', 'A partly written caption to continue from, with --refine')
+    .option('--no-brand-kit', "Write without the workspace's brand kit")
     .action(async (_options: CaptionOptions, command: Command) => {
       await runCaption(command.optsWithGlobals() as CaptionOptions);
     });
@@ -447,6 +452,7 @@ export function registerAiCommands(program: Command): void {
         []
       )
       .option('--session <id>', 'Session id from an earlier image, to keep related images together')
+      .option('--no-brand-style', "Leave the workspace's brand kit colours and image guidelines out")
   ).action(async (_options: ImageOptions, command: Command) => {
     await runImage(command.optsWithGlobals() as ImageOptions);
   });

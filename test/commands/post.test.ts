@@ -426,6 +426,31 @@ describe('post create', () => {
     });
   });
 
+  it('reports a post sent for approval as a waiting draft and does not watch it', async () => {
+    setOutputMode('human');
+    const warnings: string[] = [];
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      warnings.push(String(chunk));
+      return true;
+    });
+    vi.mocked(client.getPost).mockClear();
+    vi.mocked(client.createPost).mockResolvedValue({
+      postId: 'post_1',
+      queuedPlatforms: [],
+      skippedPlatforms: [],
+      isScheduled: false,
+      scheduledAt: '2027-01-04T09:00:00.000Z',
+      awaitingApproval: true,
+    } as never);
+
+    await run(['post', 'create', '-t', 'Launch', '-a', 'tw_4d1b', '--at', '2027-01-04T09:00:00Z', '--watch']);
+
+    expect(written.join('')).toMatch(/DRAFT, waiting for approval/);
+    expect(written.join('')).not.toMatch(/scheduled|post watch/);
+    expect(warnings.join('')).toContain('approve');
+    expect(client.getPost).not.toHaveBeenCalled();
+  });
+
   it('reads the repeat keys from the frontmatter and lets --count replace until', async () => {
     const file = join(workspace, 'weekly.md');
     writeFileSync(
@@ -840,6 +865,27 @@ describe('post publish', () => {
     expect(vi.mocked(client.publishDraft).mock.calls.at(-1)).toStrictEqual(['post_1', { timezone: 'UTC' }]);
   });
 
+  it('says the draft waits for approval instead of claiming it was scheduled', async () => {
+    setOutputMode('human');
+    const warnings: string[] = [];
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      warnings.push(String(chunk));
+      return true;
+    });
+    vi.mocked(client.publishDraft).mockResolvedValue({
+      postId: 'post_1',
+      queuedPlatforms: [],
+      isScheduled: false,
+      scheduledAt: '2026-09-20T09:00:00.000Z',
+      awaitingApproval: true,
+    } as never);
+
+    await run(['post', 'publish', 'post_1']);
+
+    expect(written.join('')).not.toMatch(/Scheduled|Publishing/);
+    expect(warnings.join('')).toContain('approve');
+  });
+
   it('refuses --at with --now', async () => {
     vi.mocked(client.publishDraft).mockClear();
 
@@ -1106,6 +1152,23 @@ describe('post bulk', () => {
       scheduled: 1,
       failed: 1,
     });
+  });
+
+  it('counts rows sent for approval apart from the scheduled ones', async () => {
+    const path = csvPath(['text,scheduledAt', 'a,2026-09-19T09:00:00Z', 'b,2026-09-20T09:00:00Z', ''].join('\n'));
+
+    vi.mocked(client.bulkSchedulePosts).mockResolvedValue({
+      totalScheduled: 2,
+      totalFailed: 0,
+      results: [
+        { success: true, postId: 'post_1', isScheduled: false, scheduledAt: '2026-09-19T09:00:00.000Z' },
+        { success: true, postId: 'post_2', isScheduled: false, scheduledAt: '2026-09-20T09:00:00.000Z' },
+      ],
+    });
+
+    await run(['post', 'bulk', '--csv', path, '-P', 'TWITTER']);
+
+    expect(stdoutJson().meta).toMatchObject({ total: 2, scheduled: 0, awaitingApproval: 2, failed: 0 });
   });
 
   it('refuses more than one source', async () => {

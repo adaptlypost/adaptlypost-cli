@@ -83,6 +83,22 @@ describe('ai caption', () => {
     expect(client.generateCaption).not.toHaveBeenCalled();
   });
 
+  it('sends useBrandKit: false with --no-brand-kit, on a new caption and a rewrite', async () => {
+    vi.mocked(client.generateCaption).mockResolvedValue({ caption: 'Hi' });
+    vi.mocked(client.refineCaption).mockResolvedValue({ caption: 'Hi' });
+
+    await run(['ai', 'caption', '--prompt', 'hello', '--no-brand-kit']);
+    await run(['ai', 'caption', '--prompt', 'shorter', '--refine', 'Hello there', '--no-brand-kit']);
+
+    expect(client.generateCaption).toHaveBeenCalledWith({ prompt: 'hello', platform: undefined, useBrandKit: false });
+    expect(client.refineCaption).toHaveBeenCalledWith({
+      prompt: 'shorter',
+      platform: undefined,
+      originalText: 'Hello there',
+      useBrandKit: false,
+    });
+  });
+
   it('refuses a missing prompt, --partial without --refine and an unknown platform', async () => {
     await expect(run(['ai', 'caption'])).rejects.toMatchObject({ exitCode: 2 });
     await expect(run(['ai', 'caption', '--prompt', 'x', '--partial', 'y'])).rejects.toMatchObject({ exitCode: 2 });
@@ -107,6 +123,14 @@ describe('ai image', () => {
     });
     expect(client.getImageJob).not.toHaveBeenCalled();
     expect(stdoutJson()).toMatchObject({ command: 'ai.image', data: { jobId: 'job_1', status: 'queued' } });
+  });
+
+  it('sends useBrandStyle: false with --no-brand-style', async () => {
+    vi.mocked(client.generateImage).mockResolvedValue({ jobId: 'job_1', sessionId: 's_1', status: 'queued' });
+
+    await run(['ai', 'image', '--prompt', 'a lighthouse', '--no-brand-style']);
+
+    expect(client.generateImage).toHaveBeenCalledWith({ prompt: 'a lighthouse', useBrandStyle: false });
   });
 
   it('waits for the job and downloads it with -o', async () => {

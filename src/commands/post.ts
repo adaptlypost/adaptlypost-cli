@@ -58,6 +58,7 @@ import {
   WORDPRESS_TAG_MAX_LENGTH,
   WORDPRESS_TITLE_MAX_LENGTH,
   type BulkPostInput,
+  type BulkPostResult,
   type BulkSchedulePostsRequest,
   type ContentType,
   type EditPublishedPostRequest,
@@ -118,6 +119,7 @@ import {
   toIso,
   validateLimit,
   validateOffset,
+  warn,
   yellow,
   type Cursor,
 } from '../core/index.js';
@@ -858,6 +860,15 @@ const issueLine = (issue: PostIssue, prefix = ''): string =>
 const errorCount = (report: PostValidationReport): number =>
   [...report.issues, ...report.accounts.flatMap((account) => account.issues)].filter((issue) => issue.severity === 'ERROR').length;
 
+const APPROVAL_NOTE = 'Waiting for an Admin or Editor to approve it in AdaptlyPost. It is not scheduled or published yet.';
+
+const BULK_APPROVAL_NOTE = 'Waiting for an Admin or Editor to approve them in AdaptlyPost. They are not scheduled or published yet.';
+
+const awaitsApproval = (response: object): boolean => 'awaitingApproval' in response && response.awaitingApproval === true;
+
+// The bulk rows carry no awaitingApproval flag; only a post sent for approval comes back with a time but not scheduled
+const waitsForApproval = (result: BulkPostResult): boolean => result.success && !result.isScheduled && result.scheduledAt !== undefined;
+
 function outcomeLabel(report: PostValidationReport, timezone?: string): string {
   if (report.outcome === 'DRAFT') return 'saved as a draft';
   if (report.outcome === 'SCHEDULED' && report.scheduledAt) {
@@ -1199,6 +1210,7 @@ async function runCreate(options: CreateOptions): Promise<void> {
   }
 
   const created = await createPost(body);
+  const awaiting = awaitsApproval(created);
 
   if (isMachine()) {
     printResult('post.create', created);
@@ -1206,8 +1218,8 @@ async function runCreate(options: CreateOptions): Promise<void> {
     success(`Post created  ${formatId(created.postId)}`);
     const entries: [string, string][] = [];
 
-    if (body.saveAsDraft) {
-      entries.push(['status', 'DRAFT']);
+    if (body.saveAsDraft || awaiting) {
+      entries.push(['status', awaiting ? 'DRAFT, waiting for approval' : 'DRAFT']);
       if (created.scheduledAt) {
         const date = new Date(created.scheduledAt);
         entries.push(['planned', `${formatAbsolute(date, { timezone: body.timezone })} (${formatRelative(date)})`]);
@@ -1234,11 +1246,12 @@ async function runCreate(options: CreateOptions): Promise<void> {
       entries.push(['skipped', `${skipped.platform}  ${skipped.reason}`]);
     }
 
-    entries.push(['watch', `adaptlypost post watch ${created.postId}`]);
+    if (!awaiting) entries.push(['watch', `adaptlypost post watch ${created.postId}`]);
     printKeyValues(entries);
+    if (awaiting) warn(APPROVAL_NOTE);
   }
 
-  if (options.watch) {
+  if (options.watch && !awaiting) {
     await runWatch(created.postId, { timeout: options.timeout, timezone: options.timezone });
   }
 }
@@ -1765,6 +1778,16 @@ async function runPublish(id: string, options: PublishOptions): Promise<void> {
 
   if (isMachine()) {
     printResult('post.publish', published);
+    return;
+  }
+
+  if (awaitsApproval(published)) {
+    success(`Sent for approval  ${formatId(published.postId)}`);
+    if (published.scheduledAt) {
+      const date = new Date(published.scheduledAt);
+      printKeyValues([['planned', `${formatAbsolute(date, { timezone })} (${formatRelative(date)})`]]);
+    }
+    warn(APPROVAL_NOTE);
     return;
   }
 
@@ -2676,12 +2699,16 @@ async function runBulk(options: BulkOptions): Promise<void> {
   }
 
   let scheduled = 0;
+  let awaiting = 0;
   const failures: { line: number; message: string }[] = [];
   const outcomes: unknown[] = [];
 
   for (const [index, batch] of batches.entries()) {
     const response = await bulkSchedulePosts(batch.request);
-    scheduled += response.totalScheduled;
+    const batchAwaiting = response.results.filter(waitsForApproval).length;
+    const batchScheduled = response.totalScheduled - batchAwaiting;
+    scheduled += batchScheduled;
+    awaiting += batchAwaiting;
     outcomes.push(...response.results);
 
     response.results.forEach((outcome, position) => {
@@ -2695,11 +2722,12 @@ async function runBulk(options: BulkOptions): Promise<void> {
 
     if (!isMachine()) {
       const label = `Batch ${index + 1}/${batches.length} (${batch.request.posts.length} posts)`;
-      print(
-        response.totalFailed === 0
-          ? `${label}  ✓ ${response.totalScheduled} scheduled`
-          : `${label}  ✓ ${response.totalScheduled} scheduled, ${response.totalFailed} failed`
-      );
+      const counts = [
+        `${batchScheduled} scheduled`,
+        ...(batchAwaiting > 0 ? [`${batchAwaiting} waiting for approval`] : []),
+        ...(response.totalFailed > 0 ? [`${response.totalFailed} failed`] : []),
+      ];
+      print(`${label}  ✓ ${counts.join(', ')}`);
     }
   }
 
@@ -2713,6 +2741,7 @@ async function runBulk(options: BulkOptions): Promise<void> {
     printResult('post.bulk', outcomes, {
       total: rows.length,
       scheduled,
+      awaitingApproval: awaiting,
       failed: failures.length,
     });
   } else {
@@ -2724,8 +2753,11 @@ async function runBulk(options: BulkOptions): Promise<void> {
     }
 
     print('');
-    const summary = `${scheduled} scheduled · ${failures.length} failed`;
-    print(firstSlot ? `${summary} · first goes out ${formatAbsolute(new Date(firstSlot), { timezone })}` : summary);
+    const summary = [`${scheduled} scheduled`, ...(awaiting > 0 ? [`${awaiting} waiting for approval`] : []), `${failures.length} failed`].join(
+      ' · '
+    );
+    print(firstSlot && awaiting === 0 ? `${summary} · first goes out ${formatAbsolute(new Date(firstSlot), { timezone })}` : summary);
+    if (awaiting > 0) warn(BULK_APPROVAL_NOTE);
   }
 
   if (failures.length > 0) {
@@ -2807,12 +2839,15 @@ async function runBulkFromJson(path: string, options: BulkOptions): Promise<void
   }
 
   let scheduled = 0;
+  let awaiting = 0;
   let failed = 0;
   const outcomes: unknown[] = [];
 
   for (const [index, chunk] of chunks.entries()) {
     const response = await bulkSchedulePosts(chunk);
-    scheduled += response.totalScheduled;
+    const chunkAwaiting = response.results.filter(waitsForApproval).length;
+    scheduled += response.totalScheduled - chunkAwaiting;
+    awaiting += chunkAwaiting;
     failed += response.totalFailed;
     outcomes.push(...response.results);
 
@@ -2826,11 +2861,13 @@ async function runBulkFromJson(path: string, options: BulkOptions): Promise<void
     printResult('post.bulk', outcomes, {
       total: request.posts.length,
       scheduled,
+      awaitingApproval: awaiting,
       failed,
     });
   } else {
     print('');
-    print(`${scheduled} scheduled · ${failed} failed`);
+    print([`${scheduled} scheduled`, ...(awaiting > 0 ? [`${awaiting} waiting for approval`] : []), `${failed} failed`].join(' · '));
+    if (awaiting > 0) warn(BULK_APPROVAL_NOTE);
   }
 
   if (failed > 0) {
