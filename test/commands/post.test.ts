@@ -3991,6 +3991,57 @@ describe('Reddit, posting queues, manual channels and first comment images', () 
     });
   });
 
+  it('posts to the own Reddit profile with a title and no subreddit, from the flag or a reddit block', async () => {
+    const path = join(workspace, 'reddit-profile.md');
+    writeFileSync(path, ['---', 'accounts: [rd_1]', 'reddit:', '  target: profile', '  title: Launch day', '---', 'Hi', ''].join('\n'));
+
+    for (const args of [
+      ['-t', 'Hi', '-a', 'rd_1', '--reddit-target', 'profile', '--reddit-title', 'Launch day'],
+      ['-f', path],
+    ]) {
+      written = [];
+      await run(['post', 'create', ...args, '--print-body']);
+
+      expect(stdoutJson().data).toMatchObject({
+        redditConfigs: [{ connectionId: 'rd_1', target: 'PROFILE', title: 'Launch day' }],
+      });
+    }
+  });
+
+  it('keeps a stored profile target when --alt resends the post, and moves it when a subreddit is named', async () => {
+    vi.mocked(client.getPost).mockResolvedValue({
+      id: 'post_1',
+      status: 'SCHEDULED',
+      contentType: 'IMAGE',
+      timezone: 'UTC',
+      mediaUrls: ['https://cdn/a.png'],
+      platforms: [platformRow({ platform: 'REDDIT', connectionId: 'rd_1', redditTarget: 'PROFILE', redditTitle: 'Launch day' })],
+      createdAt: '',
+      updatedAt: '',
+      userId: 'u',
+      mediaRetained: true,
+      labels: [],
+    });
+
+    await run(['post', 'update', 'post_1', '--alt', 'A print', '--print-body']);
+    expect(stdoutJson().data).toMatchObject({ redditConfigs: [{ connectionId: 'rd_1', target: 'PROFILE', title: 'Launch day' }] });
+
+    written = [];
+    await run(['post', 'update', 'post_1', '--alt', 'A print', '--reddit-subreddit', 'SaaS', '--print-body']);
+    expect(stdoutJson().data).toMatchObject({
+      redditConfigs: [{ connectionId: 'rd_1', target: 'SUBREDDIT', subreddit: 'SaaS', title: 'Launch day' }],
+    });
+  });
+
+  it('refuses a Reddit target that does not exist and a profile post without a title', async () => {
+    await expect(
+      run(['post', 'create', '-t', 'Hi', '-a', 'rd_1', '--reddit-target', 'u_acme', '--reddit-title', 'Hello', '--print-body'])
+    ).rejects.toMatchObject({ exitCode: 2 });
+    await expect(run(['post', 'create', '-t', 'Hi', '-a', 'rd_1', '--reddit-target', 'PROFILE', '--print-body'])).rejects.toMatchObject({
+      exitCode: 5,
+    });
+  });
+
   it('refuses a Reddit post without a subreddit or a title, or with a name that is no subreddit', async () => {
     for (const flags of [
       ['--reddit-title', 'Hello'],

@@ -26,6 +26,7 @@ import {
   POSTING_QUEUE_POSITIONS,
   RECURRENCE_FREQUENCIES,
   REDDIT_LINK_MAX_LENGTH,
+  REDDIT_POST_TARGETS,
   REDDIT_SUBREDDIT_PATTERN,
   REDDIT_TITLE_MAX_LENGTH,
   SNAPCHAT_POST_TYPES,
@@ -65,6 +66,7 @@ import {
   type PostTargets,
   type Recurrence,
   type RecurrenceFrequency,
+  type RedditPostTarget,
   type SnapchatPostType,
   type SnapchatStoryDuration,
   type SocialAccount,
@@ -228,7 +230,7 @@ export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
   THREADS: ['aiGenerated', 'topicTag'],
   TUMBLR: ['tags', 'title', 'sourceUrl'],
   WORDPRESS: ['title', 'excerpt', 'categoryIds', 'tags', 'status'],
-  REDDIT: ['subreddit', 'title', 'flairId', 'link', 'nsfw'],
+  REDDIT: ['target', 'subreddit', 'title', 'flairId', 'link', 'nsfw'],
   SNAPCHAT: ['postType', 'storyDuration'],
   GOOGLE_BUSINESS: [
     'topicType',
@@ -451,6 +453,9 @@ export const normalizeWordPressStatus = (value: string, exitCode: ExitCodeValue 
 
 export const normalizeQueuePosition = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): PostingQueuePosition =>
   pickEnum(value, POSTING_QUEUE_POSITIONS, 'queue position', exitCode);
+
+export const normalizeRedditPostTarget = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): RedditPostTarget =>
+  pickEnum(value, REDDIT_POST_TARGETS, 'Reddit target', exitCode);
 
 export const normalizeSnapchatPostType = (value: string, exitCode: ExitCodeValue = ExitCode.USAGE): SnapchatPostType =>
   pickEnum(value, SNAPCHAT_POST_TYPES, 'Snapchat post type', exitCode);
@@ -1783,12 +1788,16 @@ function normalizeHttpLink(value: FrontmatterValue | undefined, name: string, ma
 }
 
 function normalizeRedditConfig(config: FrontmatterMap): FrontmatterMap {
+  const target = configString(config.target, 'REDDIT target');
+  const subreddit = normalizeRedditSubreddit(config.subreddit);
+  const impliedTarget: RedditPostTarget | undefined = subreddit === undefined ? undefined : 'SUBREDDIT';
   const title = configString(config.title, 'REDDIT title')?.trim() || undefined;
   if (title !== undefined && title.length > REDDIT_TITLE_MAX_LENGTH) {
     throw configError(`The Reddit title is ${title.length} characters; the limit is ${REDDIT_TITLE_MAX_LENGTH}.`);
   }
   return definedEntries({
-    subreddit: normalizeRedditSubreddit(config.subreddit),
+    target: target === undefined ? impliedTarget : normalizeRedditPostTarget(target, ExitCode.VALIDATION),
+    subreddit,
     title,
     flairId: configString(config.flairId, 'REDDIT flairId')?.trim() || undefined,
     link: normalizeHttpLink(config.link, 'Reddit', REDDIT_LINK_MAX_LENGTH),
@@ -2351,10 +2360,10 @@ function validateRequiredConfigs(body: CreatePostRequest | UpdatePostRequest): v
 
   if (platforms.includes('REDDIT')) {
     const configs = body.redditConfigs ?? [];
-    if (configs.length === 0 || configs.some((config) => !config.subreddit)) {
+    if (configs.length === 0 || configs.some((config) => config.target !== 'PROFILE' && !config.subreddit)) {
       throw new CliError('Reddit needs a subreddit.', {
         exitCode: ExitCode.VALIDATION,
-        hint: "Add --reddit-subreddit <name>. List an account's subreddits with: adaptlypost accounts reddit-subreddits <id>",
+        hint: "Add --reddit-subreddit <name>, or --reddit-target PROFILE to post to the account's own profile. List an account's subreddits with: adaptlypost accounts reddit-subreddits <id>",
       });
     }
     if (configs.some((config) => !config.title)) {

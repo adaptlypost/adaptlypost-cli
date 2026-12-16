@@ -37,6 +37,7 @@ import {
   POST_STATUSES,
   RECURRENCE_FREQUENCIES,
   REDDIT_LINK_MAX_LENGTH,
+  REDDIT_POST_TARGETS,
   REDDIT_TITLE_MAX_LENGTH,
   SNAPCHAT_POST_TYPES,
   SNAPCHAT_STORY_DURATIONS,
@@ -141,6 +142,7 @@ import {
   normalizeFrequency,
   normalizePlatformName,
   normalizeQueuePosition,
+  normalizeRedditPostTarget,
   normalizeSnapchatPostType,
   normalizeSnapchatStoryDuration,
   normalizeWeekday,
@@ -277,6 +279,7 @@ interface ContentOptions {
   tumblrTag: string[];
   tumblrTitle?: string;
   tumblrSourceUrl?: string;
+  redditTarget?: string;
   redditSubreddit?: string;
   redditTitle?: string;
   redditFlair?: string;
@@ -598,6 +601,7 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
   if (options.tumblrTag.length > 0) mergeConfig('TUMBLR', { tags: options.tumblrTag });
   if (options.tumblrTitle !== undefined) mergeConfig('TUMBLR', { title: options.tumblrTitle });
   if (options.tumblrSourceUrl !== undefined) mergeConfig('TUMBLR', { sourceUrl: options.tumblrSourceUrl });
+  if (options.redditTarget !== undefined) mergeConfig('REDDIT', { target: normalizeRedditPostTarget(options.redditTarget) });
   if (options.redditSubreddit !== undefined) mergeConfig('REDDIT', { subreddit: options.redditSubreddit });
   if (options.redditTitle !== undefined) mergeConfig('REDDIT', { title: options.redditTitle });
   if (options.redditFlair !== undefined) mergeConfig('REDDIT', { flairId: options.redditFlair });
@@ -1332,6 +1336,7 @@ function storedConfig(target: SocialPostPlatform): ConfigEntry | undefined {
       return definedOnly({ tags: target.tumblrTags, title: target.tumblrTitle, sourceUrl: target.tumblrSourceUrl });
     case 'REDDIT':
       return definedOnly({
+        target: target.redditTarget,
         subreddit: target.redditSubreddit,
         title: target.redditTitle,
         flairId: target.redditFlairId,
@@ -2799,8 +2804,12 @@ const withContentOptions = (command: Command): Command =>
     .option('--tumblr-title <title>', `Heading shown above the media and the text of the Tumblr post, max ${TUMBLR_TITLE_MAX_LENGTH} characters`)
     .option('--tumblr-source-url <url>', `Source link of the Tumblr post, max ${TUMBLR_SOURCE_URL_MAX_LENGTH} characters`)
     .option(
+      '--reddit-target <target>',
+      `Where the Reddit post goes: ${REDDIT_POST_TARGETS.join(', ')}. Defaults to SUBREDDIT. PROFILE posts to the account's own profile, u/<username>, and ignores the subreddit and flair`
+    )
+    .option(
       '--reddit-subreddit <name>',
-      'Subreddit the Reddit post goes to, without r/. Required for Reddit. Find them with: accounts reddit-subreddits'
+      'Subreddit the Reddit post goes to, without r/. Required for Reddit unless --reddit-target is PROFILE. Never u_<username>. Find them with: accounts reddit-subreddits'
     )
     .option('--reddit-title <title>', `Title of the Reddit post, max ${REDDIT_TITLE_MAX_LENGTH} characters. Required for Reddit`)
     .option(
