@@ -1,6 +1,6 @@
 {
   "name": "@adaptlypost/cli",
-  "version": "0.42.0",
+  "version": "0.42.1",
   "description": "AdaptlyPost from your terminal",
   "keywords": [
     "cli",
@@ -11,7 +11,7 @@
     "cursor",
     "windsurf"
   ],
-  "homepage": "https://adaptlypost.com",
+  "homepage": "https://adaptlypost.com/features/social-media-cli",
   "bugs": {
     "url": "https://github.com/adaptlypost/adaptlypost-cli/issues"
   },
