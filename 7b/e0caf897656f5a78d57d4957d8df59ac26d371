@@ -1,0 +1,31 @@
+README.md
+  s_a015e844939747::t_bf4479777d3096 267-273,359,362,364
+package.json
+  s_a015e844939747::t_ee88844264c3bc 3,60
+pnpm-lock.yaml
+  s_a015e844939747::t_9b8825c31c6e06 189-190,224-225,1331
+src/api/client.ts
+  s_a015e844939747::t_6b3232ed815b5b 30,185-187
+src/api/types.ts
+  s_a015e844939747::t_3de73a624593cc 446-447
+src/commands/post.ts
+  s_a015e844939747::t_a8112fa5b1c951 10,63,87,99,1114,1119-1120,1823,1840-1844,1875-1984,3229-3241
+test/commands/post.test.ts
+  s_a015e844939747::t_fc645abf9394b7 21,46,50,127,884-885,1162,1170,1200,2101,2306,3325,4222-4223,4447-4526
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7be0caf897656f5a78d57d4957d8df59ac26d371",
+  "prompts": {},
+  "sessions": {
+    "s_a015e844939747": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05ab695e-03ec-4663-90e1-7d7b31857c64",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
