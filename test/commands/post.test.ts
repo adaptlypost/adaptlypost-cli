@@ -18,6 +18,7 @@ vi.mock('../../src/api/client.js', () => ({
   setPostLabels: vi.fn(),
   listPostResults: vi.fn(),
   markPostPosted: vi.fn(),
+  editPublishedPost: vi.fn(),
   retryFailedPlatforms: vi.fn(),
   bulkSchedulePosts: vi.fn(),
   listSocialAccounts: vi.fn(),
@@ -42,9 +43,11 @@ const PLATFORM_ROW_DEFAULTS = {
   wordpressTags: [],
   wordpressStatus: 'PUBLISH',
   redditTarget: 'SUBREDDIT',
+  editableFields: [],
 } satisfies Partial<SocialPostPlatform>;
 const { registerPostCommands } = await import('../../src/commands/post.js');
 const { initOutput, setOutputMode } = await import('../../src/core/output.js');
+const { ApiError } = await import('../../src/core/errors.js');
 
 const workspace = mkdtempSync(join(tmpdir(), 'adaptlypost-cli-post-'));
 
@@ -121,6 +124,7 @@ describe('the post command tree', () => {
       'unschedule',
       'labels',
       'mark-posted',
+      'edit-live',
       'results',
       'retry',
       'bulk',
@@ -877,8 +881,8 @@ describe('post retry', () => {
       postId: 'post_1',
       status: 'PARTIAL_FAILURE',
       results: [
-        { platformId: 'pp_1', platform: 'TWITTER', status: 'PUBLISHED', publishManually: false },
-        { platformId: 'pp_2', platform: 'LINKEDIN', status: 'FAILED', publishManually: false },
+        { platformId: 'pp_1', platform: 'TWITTER', status: 'PUBLISHED', publishManually: false, editableFields: [] },
+        { platformId: 'pp_2', platform: 'LINKEDIN', status: 'FAILED', publishManually: false, editableFields: [] },
       ],
     });
     vi.mocked(client.retryFailedPlatforms).mockResolvedValue({
@@ -1155,6 +1159,7 @@ describe('post watch', () => {
           status: 'PUBLISHED',
           platformPostId: '1836',
           publishManually: false,
+          editableFields: [],
         },
         {
           platformId: 'pp_2',
@@ -1162,6 +1167,7 @@ describe('post watch', () => {
           status: 'FAILED',
           errorMessage: 'token expired',
           publishManually: false,
+          editableFields: [],
         },
       ],
     });
@@ -1191,7 +1197,7 @@ describe('post watch', () => {
     vi.mocked(client.listPostResults).mockResolvedValue({
       postId: 'post_2',
       status: 'COMPLETED',
-      results: [{ platformId: 'pp_1', platform: 'TWITTER', status: 'PUBLISHED', publishManually: false }],
+      results: [{ platformId: 'pp_1', platform: 'TWITTER', status: 'PUBLISHED', publishManually: false, editableFields: [] }],
     });
 
     await run(['post', 'watch', 'post_2']);
@@ -2092,6 +2098,7 @@ describe('per-platform options on create, update and bulk', () => {
       previewUrls: [],
       createdAt: '2026-10-19T09:00:00Z',
       updatedAt: '2026-10-19T09:00:00Z',
+      editableFields: [],
     };
     vi.mocked(client.getPost).mockResolvedValueOnce({
       id: 'post_1',
@@ -2296,6 +2303,7 @@ describe('per-platform options on create, update and bulk', () => {
       previewUrls: [],
       createdAt: '2026-10-19T09:00:00Z',
       updatedAt: '2026-10-19T09:00:00Z',
+      editableFields: [],
     };
     vi.mocked(client.getPost).mockResolvedValueOnce({
       id: 'post_1',
@@ -3314,6 +3322,7 @@ describe('thread replies', () => {
       previewUrls: [],
       createdAt: '2026-10-19T09:00:00Z',
       updatedAt: '2026-10-19T09:00:00Z',
+      editableFields: [],
     };
     vi.mocked(client.getPost).mockResolvedValue({
       id: 'post_1',
@@ -4210,8 +4219,8 @@ describe('Reddit, posting queues, manual channels and first comment images', () 
       postId: 'post_1',
       status: 'AWAITING_MANUAL',
       results: [
-        { platformId: 'pp_1', platform: 'TWITTER', status: 'PUBLISHED', publishManually: false },
-        { platformId: 'pp_2', platform: 'MANUAL', status: 'AWAITING_MANUAL', publishManually: true },
+        { platformId: 'pp_1', platform: 'TWITTER', status: 'PUBLISHED', publishManually: false, editableFields: [] },
+        { platformId: 'pp_2', platform: 'MANUAL', status: 'AWAITING_MANUAL', publishManually: true, editableFields: [] },
       ],
     });
 
@@ -4433,5 +4442,85 @@ describe('Snapchat', () => {
         { connectionId: 'sc_2', postType: 'SPOTLIGHT', storyDuration: 'ONE_DAY' },
       ],
     });
+  });
+});
+
+describe('post edit-live', () => {
+  const livePost = {
+    id: 'post_1',
+    status: 'COMPLETED',
+    platforms: [{ id: 'pp_1', platform: 'YOUTUBE', accountName: 'Acme', editableFields: ['TEXT', 'TITLE', 'TAGS'] }],
+  };
+
+  it('sends only the fields given, with the text read from a file', async () => {
+    vi.mocked(client.editPublishedPost).mockResolvedValue(livePost as never);
+    const file = join(workspace, 'description.txt');
+    writeFileSync(file, 'New description\nwith a second line\n');
+
+    await run(['post', 'edit-live', 'post_1', 'pp_1', '--text-file', file, '--title', ' New title ', '--tag', 'launch', '--tag', 'demo', '--yes']);
+
+    expect(client.editPublishedPost).toHaveBeenCalledWith('post_1', 'pp_1', {
+      text: 'New description\nwith a second line',
+      title: 'New title',
+      tags: ['launch', 'demo'],
+    });
+    expect(stdoutJson()).toMatchObject({ ok: true, command: 'post.edit-live', data: { id: 'post_1' } });
+
+    await run(['post', 'edit-live', 'post_1', 'pp_1', '--text', 'Only the caption', '--yes']);
+    expect(client.editPublishedPost).toHaveBeenLastCalledWith('post_1', 'pp_1', { text: 'Only the caption' });
+  });
+
+  it('refuses a call with nothing to change, or two text sources, before asking the API', async () => {
+    await expect(run(['post', 'edit-live', 'post_1', 'pp_1', '--yes'])).rejects.toMatchObject({ exitCode: 2 });
+    await expect(run(['post', 'edit-live', 'post_1', 'pp_1', '--text', 'a', '--text-file', 'b.txt', '--yes'])).rejects.toMatchObject({
+      exitCode: 2,
+    });
+    await expect(run(['post', 'edit-live', 'post_1', 'pp_1', '--title', '  ', '--yes'])).rejects.toMatchObject({ exitCode: 2 });
+
+    expect(client.editPublishedPost).not.toHaveBeenCalled();
+  });
+
+  it('asks before changing a live post and stops without a terminal to ask on', async () => {
+    vi.mocked(client.getPost).mockResolvedValue(livePost as never);
+
+    await expect(run(['post', 'edit-live', 'post_1', 'pp_1', '--text', 'New caption'])).rejects.toMatchObject({ exitCode: 2 });
+
+    expect(client.editPublishedPost).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['published_post_edit_unavailable', 502, 1, /may still have applied the edit/],
+    ['published_post_edit_rate_limited', 429, 7, /Try again later/],
+    ['published_post_gone', 409, 6, /no longer exists on the platform/],
+    ['published_post_not_found', 404, 4, /post results/],
+    ['published_post_edit_reconnect_required', 400, 5, /Reconnect the account/],
+  ])('turns %s into its exit code and what to do next', async (code, status, exitCode, hint) => {
+    vi.mocked(client.editPublishedPost).mockRejectedValue(new ApiError({ status, body: { statusCode: status, code, message: 'Refused' } }));
+
+    await expect(run(['post', 'edit-live', 'post_1', 'pp_1', '--text', 'New caption', '--yes'])).rejects.toMatchObject({
+      code,
+      exitCode,
+      message: 'Refused',
+      hint: expect.stringMatching(hint),
+    });
+  });
+
+  it('shows what each live entry can change in post results', async () => {
+    setOutputMode('human');
+    vi.mocked(client.listPostResults).mockResolvedValue({
+      postId: 'post_1',
+      status: 'COMPLETED',
+      results: [
+        { platformId: 'pp_1', platform: 'YOUTUBE', status: 'PUBLISHED', publishManually: false, editableFields: ['TEXT', 'TITLE', 'TAGS'] },
+        { platformId: 'pp_2', platform: 'INSTAGRAM', status: 'PUBLISHED', publishManually: false, editableFields: [] },
+      ],
+    });
+
+    await run(['post', 'results', 'post_1']);
+
+    const output = written.join('');
+    expect(output).toContain('EDITABLE');
+    expect(output).toContain('TEXT, TITLE, TAGS');
+    expect(output).toContain('edit live: adaptlypost post edit-live post_1 <platformId> --text <text>');
   });
 });

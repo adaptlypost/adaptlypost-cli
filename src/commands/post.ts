@@ -7,6 +7,7 @@ import {
   bulkSchedulePosts,
   createPost,
   deletePost,
+  editPublishedPost,
   getPost,
   listPinterestBoards,
   listPostResults,
@@ -59,6 +60,7 @@ import {
   type BulkPostInput,
   type BulkSchedulePostsRequest,
   type ContentType,
+  type EditPublishedPostRequest,
   type MarkPostedRequest,
   type PinterestBoard,
   type PinterestPostConfig,
@@ -82,6 +84,7 @@ import {
   type Weekday,
 } from '../api/types.js';
 import {
+  ApiError,
   CliError,
   ExitCode,
   assertTimeZone,
@@ -93,6 +96,7 @@ import {
   formatRelative,
   green,
   hint,
+  isApiError,
   isMachine,
   isQuiet,
   paginateAll,
@@ -1107,9 +1111,12 @@ async function runView(id: string, options: GlobalOptions): Promise<void> {
     ...(targets.some((target) => target.firstCommentStatus) ? [{ header: 'FIRST COMMENT', value: firstCommentCell }] : []),
     ...(targets.some((target) => target.threadStatus) ? [{ header: 'THREAD', value: threadCell }] : []),
     ...(targets.some((target) => target.mediaOverrideUrls?.length) ? [{ header: 'MEDIA', value: mediaCell }] : []),
+    ...(targets.some((target) => target.editableFields.length > 0) ? [{ header: 'EDITABLE', value: editableCell }] : []),
     { header: 'ERROR', value: (target) => target.errorMessage ?? '—' },
   ]);
 }
+
+const editableCell = (target: { editableFields: readonly string[] }): string => target.editableFields.join(', ') || '—';
 
 const platformLabel = (target: SocialPostPlatform): string => {
   const postType = target.platform === 'INSTAGRAM' ? target.instagramPostType : target.facebookPostType;
@@ -1813,6 +1820,7 @@ async function runResults(id: string, options: GlobalOptions): Promise<void> {
       value: (result) => (result.publishedAt ? formatAbsolute(new Date(result.publishedAt), { timezone, withZone: false }) : '—'),
     },
     { header: 'LINK / ERROR', value: resultLink },
+    ...(response.results.some((result) => result.editableFields.length > 0) ? [{ header: 'EDITABLE', value: editableCell }] : []),
   ]);
 
   const failed = response.results.filter((result) => result.status === 'FAILED');
@@ -1828,6 +1836,11 @@ async function runResults(id: string, options: GlobalOptions): Promise<void> {
     for (const result of awaiting) {
       print(`mark posted: adaptlypost post mark-posted ${response.postId} ${result.platformId} --url <link>`);
     }
+  }
+
+  if (response.results.some((result) => result.editableFields.length > 0)) {
+    print('');
+    print(`edit live: adaptlypost post edit-live ${response.postId} <platformId> --text <text>`);
   }
 }
 
@@ -1857,6 +1870,116 @@ async function runMarkPosted(id: string, platformId: string, options: MarkPosted
 
   success(`Marked posted  ${formatId(platformId)}`);
   printKeyValues([['post', formatId(post.id)], ['status', post.status], ...(request.postUrl ? [['link', request.postUrl] as [string, string]] : [])]);
+}
+
+export const PUBLISHED_POST_EDIT_HINTS: Record<string, string> = {
+  published_post_not_found: 'The post has no platform entry with that id. Take the platform id from: adaptlypost post results <postId>',
+  published_post_not_published: 'Only an entry AdaptlyPost published can be edited. Check its status with: adaptlypost post results <postId>',
+  published_post_edit_unsupported: "The platform's API cannot edit this published post. Change it on the platform itself.",
+  published_post_field_unsupported: 'Send only the fields under EDITABLE in: adaptlypost post results <postId>',
+  published_post_edit_empty: 'Pass at least one of --text, --text-file, --title or --tag',
+  published_post_account_disconnected: 'The account that published it is no longer connected. Reconnect it on the Connectors page in AdaptlyPost.',
+  published_post_edit_reconnect_required:
+    'The platform refused the stored login. Reconnect the account on the Connectors page in AdaptlyPost; retrying will not help.',
+  published_post_gone: 'The post no longer exists on the platform.',
+  published_post_edit_rate_limited: "The platform's rate limit or quota is used up. Try again later.",
+  published_post_edit_refused: 'Fix the text and send it again. The message above says why the platform refused it.',
+  published_post_edit_unavailable:
+    'The platform did not answer and may still have applied the edit. Check the post with "adaptlypost post view <postId>" before you try again.',
+};
+
+export function withPublishedPostEditHint(error: unknown): unknown {
+  if (!isApiError(error)) return error;
+  const extra = PUBLISHED_POST_EDIT_HINTS[error.code];
+  if (extra === undefined) return error;
+  return new ApiError({
+    status: error.status,
+    body: error.body,
+    requestId: error.requestId,
+    code: error.code,
+    method: error.method,
+    path: error.path,
+    hint: extra,
+    cause: error,
+  });
+}
+
+interface EditLiveOptions extends GlobalOptions {
+  text?: string;
+  textFile?: string;
+  title?: string;
+  tag: string[];
+}
+
+async function editLiveText(options: EditLiveOptions): Promise<string | undefined> {
+  if (options.text !== undefined && options.textFile !== undefined) {
+    throw new CliError('Pass --text or --text-file, not both.', { exitCode: ExitCode.USAGE });
+  }
+  if (options.textFile !== undefined) return (await readSource(options.textFile)).trim();
+  if (options.text === undefined) return undefined;
+  return options.text === '-' ? (await readSource('-')).trim() : options.text;
+}
+
+async function buildEditLiveRequest(options: EditLiveOptions): Promise<EditPublishedPostRequest> {
+  const request: EditPublishedPostRequest = {};
+  const text = await editLiveText(options);
+  if (text !== undefined) {
+    if (text.trim() === '') throw new CliError('The new text is empty.', { exitCode: ExitCode.USAGE });
+    request.text = text;
+  }
+  if (options.title !== undefined) {
+    const title = options.title.trim();
+    if (title === '') throw new CliError('--title is empty.', { exitCode: ExitCode.USAGE });
+    request.title = title;
+  }
+  if (options.tag.length > 0) {
+    const tags = options.tag.map((tag) => tag.trim());
+    if (tags.includes('')) throw new CliError('--tag is empty.', { exitCode: ExitCode.USAGE });
+    request.tags = tags;
+  }
+  if (Object.keys(request).length === 0) {
+    throw new CliError('Nothing to change.', { exitCode: ExitCode.USAGE, hint: PUBLISHED_POST_EDIT_HINTS.published_post_edit_empty });
+  }
+  return request;
+}
+
+const editLiveChanges = (request: EditPublishedPostRequest): [string, string][] => [
+  ...(request.text === undefined ? [] : [['text', oneLine(request.text)] as [string, string]]),
+  ...(request.title === undefined ? [] : [['title', request.title] as [string, string]]),
+  ...(request.tags === undefined ? [] : [['tags', request.tags.join(', ')] as [string, string]]),
+];
+
+async function confirmEditLive(postId: string, platformId: string, request: EditPublishedPostRequest): Promise<void> {
+  const post = await getPost(postId);
+  const target = post.platforms.find((entry) => entry.id === platformId);
+  const where = target
+    ? `${target.platform} post on ${target.accountName ?? target.connectionId ?? target.pageId ?? 'the account'}`
+    : `entry ${formatId(platformId)}`;
+  printKeyValues(editLiveChanges({ ...request, text: undefined }));
+  if (request.text !== undefined) print(request.text);
+  const proceed = await promptConfirm(`Replace the live ${where}? The public sees the change at once.`, { assumeYes: false });
+  if (!proceed) throw new CliError('Cancelled.', { exitCode: ExitCode.CANCELLED });
+}
+
+async function runEditLive(postId: string, platformId: string, options: EditLiveOptions): Promise<void> {
+  const request = await buildEditLiveRequest(options);
+  if (!options.yes) await confirmEditLive(postId, platformId, request);
+
+  let post: SocialPost;
+  try {
+    post = await editPublishedPost(postId, platformId, request);
+  } catch (error) {
+    throw withPublishedPostEditHint(error);
+  }
+
+  if (isMachine()) {
+    printResult('post.edit-live', post);
+    return;
+  }
+
+  const target = post.platforms.find((entry) => entry.id === platformId);
+  success(`Edited live  ${formatId(platformId)}`);
+  printKeyValues([['post', formatId(post.id)], ...(target ? [['platform', target.platform] as [string, string]] : []), ...editLiveChanges(request)]);
 }
 
 interface RetryOptions extends GlobalOptions {
@@ -3101,6 +3224,19 @@ export function registerPostCommands(program: Command): void {
     .option('--url <url>', "Link of the live post, kept as the entry's post URL")
     .action(async (postId: string, platformId: string, options: MarkPostedOptions) => {
       await runMarkPosted(postId, platformId, options);
+    });
+
+  post
+    .command('edit-live <postId> <platformId>')
+    .description(
+      'Change the text of a live post on the platform itself. AdaptlyPost stores the new text only once the platform accepts it. Media never changes. Take the platform id and its EDITABLE fields from post results'
+    )
+    .option('-t, --text <text>', 'New caption, message or description, or "-" to read stdin. It must fit the platform\'s length limit')
+    .option('--text-file <path>', 'Read the new text from a file, or "-" for stdin')
+    .option('--title <title>', 'New title, 1 to 100 characters. YouTube and Pinterest only')
+    .option('--tag <tag>', 'New YouTube tag, repeatable, up to 20. Replaces every stored tag', collect, [])
+    .action(async (postId: string, platformId: string, _options: EditLiveOptions, command: Command) => {
+      await runEditLive(postId, platformId, command.optsWithGlobals() as EditLiveOptions);
     });
 
   post

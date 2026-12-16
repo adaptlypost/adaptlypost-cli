@@ -27,6 +27,7 @@ import type {
   DeleteWorkspaceResponse,
   DeletedResponse,
   DiscoveredPostsResponse,
+  EditPublishedPostRequest,
   GenerateCaptionRequest,
   GenerateImageRequest,
   GenerateImageResponse,
@@ -180,6 +181,9 @@ export const publishDraft = (postId: string, publishDraftRequest: PublishDraftRe
 
 export const markPostPosted = (postId: string, platformId: string, markPostedRequest: MarkPostedRequest): Promise<SocialPost> =>
   callApi((api, options) => api.posts.markPosted(postId, platformId, markPostedRequest, options));
+
+export const editPublishedPost = (postId: string, platformId: string, editPublishedPostRequest: EditPublishedPostRequest): Promise<SocialPost> =>
+  callApi((api, options) => api.posts.editPublished(postId, platformId, editPublishedPostRequest, options));
 
 export const listPostResults = (postId: string): Promise<PostResultsResponse> => callApi((api, options) => api.posts.results(postId, options));
 

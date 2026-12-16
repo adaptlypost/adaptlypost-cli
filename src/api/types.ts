@@ -443,6 +443,8 @@ export type PublishDraftRequest = RequestBody<'publishDraft'>;
 export type RetryFailedPlatformsRequest = RequestBody<'retryFailedPlatforms'>;
 export type DeletedResponse = ResponseBody<'deletePost'>;
 export type MarkPostedRequest = RequestBody<'markPostPlatformPosted'>;
+export type EditPublishedPostRequest = RequestBody<'editPublishedPost'>;
+export type PublishedPostEditableField = Schemas['PublishedPostEditableField'];
 
 export type PostResultsResponse = ResponseBody<'getPostResults'>;
 export type PostResult = NonNullable<PostResultsResponse['results']>[number];
