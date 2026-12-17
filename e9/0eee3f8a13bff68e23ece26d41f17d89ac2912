@@ -1,0 +1,23 @@
+README.md
+  s_e9c1641e69752c::t_fc0e60635e114e 55,63,71-73
+src/commands/auth.ts
+  s_e9c1641e69752c::t_fdfb7eb3957d89 56-59,266,274,290-294
+test/commands/auth.test.ts
+  s_e9c1641e69752c::t_3919d8158b14f3 266,295-336,387-396
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e90eee3f8a13bff68e23ece26d41f17d89ac2912",
+  "prompts": {},
+  "sessions": {
+    "s_e9c1641e69752c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "911172bc-7f4b-473c-8e15-43ec5744d4d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
