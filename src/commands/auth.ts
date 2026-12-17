@@ -53,7 +53,7 @@ function describeWorkspace(me: Me): string {
   return me.workspace.id;
 }
 
-function workspaceRequiresApproval(workspace: Me['workspace']): boolean | undefined {
+export function workspaceRequiresApproval(workspace: Me['workspace']): boolean | undefined {
   return 'requiresApproval' in workspace && typeof workspace.requiresApproval === 'boolean' ? workspace.requiresApproval : undefined;
 }
 

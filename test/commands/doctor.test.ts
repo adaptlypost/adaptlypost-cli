@@ -201,6 +201,25 @@ describe('doctor', () => {
     expect(process.exitCode).toBeUndefined();
   });
 
+  it('passes a contributor key when the workspace sends its scheduled posts to approval', async () => {
+    stubFetch({
+      me: () =>
+        jsonResponse({
+          ...ME,
+          role: { key: 'contributor', name: 'Contributor' },
+          workspace: { id: 'ws_1', requiresApproval: true },
+          can: { draft: true, schedule: false, publish: false },
+        }),
+    });
+
+    await run();
+
+    expect(checkFor('role')).toMatchObject({
+      status: 'pass',
+      detail: 'Contributor in ws_1: draft. Scheduled and publish-now posts go to an Admin or Editor for approval',
+    });
+  });
+
   it('calls a viewer key read only', async () => {
     stubFetch({
       me: () =>
