@@ -263,6 +263,7 @@ describe('whoami', () => {
     expect(stdout).toContain('workspace  ws_1');
     expect(stdout).toContain('role       Editor (editor, key issued by admin)');
     expect(stdout).toContain('can        draft, schedule, publish');
+    expect(stdout).not.toContain('approval');
     expect(stdout).toContain('1 connected account, 1 platform');
     expect(stdout).toContain('598 of 600 requests left this minute');
     expect(stdout).not.toContain('expires');
@@ -289,6 +290,48 @@ describe('whoami', () => {
     expect(stdout).toContain('expires    2099-01-01 00:00 UTC');
     expect(stderr).toContain('cannot schedule or publish');
     expect(stderr).toContain('Ask a workspace admin');
+  });
+
+  it('says a contributor key sends scheduled and publish-now posts for approval when the workspace requires it', async () => {
+    state.me = {
+      ...EDITOR_ME,
+      workspace: { id: 'ws_1', requiresApproval: true },
+      role: { key: 'contributor', name: 'Contributor' },
+      issuerRole: 'contributor',
+      can: { draft: true, schedule: false, publish: false },
+    } as Me;
+
+    await run(['whoami']);
+
+    expect(stdout).toContain('approval   required');
+    expect(stderr).toContain('scheduled and publish-now posts from this key are saved as drafts for an Admin or Editor to approve');
+    expect(stderr).toContain('Bulk scheduling still needs the editor or admin role');
+    expect(stderr).not.toContain('cannot schedule or publish');
+  });
+
+  it('keeps the cannot-schedule hint for a contributor key when the workspace does not require approval', async () => {
+    state.me = {
+      ...EDITOR_ME,
+      workspace: { id: 'ws_1', requiresApproval: false },
+      role: { key: 'contributor', name: 'Contributor' },
+      issuerRole: 'contributor',
+      can: { draft: true, schedule: false, publish: false },
+    } as Me;
+
+    await run(['whoami']);
+
+    expect(stdout).toContain('approval   not required');
+    expect(stderr).toContain('cannot schedule or publish');
+    expect(stderr).not.toContain('approve');
+  });
+
+  it('says an editor key in an approval workspace that approval is required without an approval hint', async () => {
+    state.me = { ...EDITOR_ME, workspace: { id: 'ws_1', requiresApproval: true } } as Me;
+
+    await run(['whoami']);
+
+    expect(stdout).toContain('approval   required');
+    expect(stderr).toBe('');
   });
 
   it('says a viewer key is read only', async () => {
@@ -340,6 +383,16 @@ describe('whoami', () => {
       platforms: ['INSTAGRAM', 'TWITTER'],
     });
     expect(payload.meta).toEqual({ rateLimit: { limit: 600, remaining: 598, resetSeconds: 41 } });
+  });
+
+  it('carries whether the workspace requires approval under --json', async () => {
+    initOutput({ json: true, command: 'whoami' });
+    state.me = { ...EDITOR_ME, workspace: { id: 'ws_1', requiresApproval: true } } as Me;
+
+    await run(['whoami']);
+
+    const payload = JSON.parse(stdout) as { data: Record<string, unknown> };
+    expect(payload.data.workspace).toEqual({ id: 'ws_1', requiresApproval: true });
   });
 });
 

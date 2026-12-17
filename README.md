@@ -52,7 +52,7 @@ Or skip `login` entirely and export `ADAPTLYPOST_API_TOKEN`. The CLI reads it on
 
 There is no OAuth or device-code flow yet.
 
-`whoami` calls `GET /me` and prints the workspace the key belongs to, its role, and whether it can draft, schedule and publish:
+`whoami` calls `GET /me` and prints the workspace the key belongs to, whether the workspace requires approval, the key's role, and whether it can draft, schedule and publish:
 
 ```
 $ adaptlypost whoami
@@ -60,6 +60,7 @@ $ adaptlypost whoami
   token      adaptly_4f2a… ("CI deploy", from credentials file)
   api        https://post.adaptlypost.com/post/api/v1
   workspace  ws_9c3e1f
+  approval   not required
   role       Contributor (contributor, key issued by admin)
   can        draft
   accounts   7 connected accounts, 4 platforms
@@ -67,7 +68,9 @@ $ adaptlypost whoami
   This key can save drafts but cannot schedule or publish. Ask a workspace admin for a key with the editor or admin role if it should.
 ```
 
-Under `--json` the `data` object carries `workspace`, `role`, `issuerRole`, `permissions`, `can` and `expiresAt` as the API returns them, plus the account count.
+When the workspace requires approval, a draft-only key can still run `post create` to schedule or publish now, and `post publish`. The API saves those posts as drafts for an Admin or Editor to approve, and `whoami` says so in place of the hint above. `post bulk` still needs the editor or admin role.
+
+Under `--json` the `data` object carries `workspace` (with `requiresApproval`), `role`, `issuerRole`, `permissions`, `can` and `expiresAt` as the API returns them, plus the account count.
 
 `logout` removes the profile from the credentials file. It does not revoke the token; do that in the dashboard.
 
