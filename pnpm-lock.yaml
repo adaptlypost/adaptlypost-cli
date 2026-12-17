@@ -186,8 +186,8 @@ importers:
   .:
     devDependencies:
       '@adaptlypost/sdk':
-        specifier: ^0.19.0
-        version: 0.19.0
+        specifier: ^0.20.0
+        version: 0.20.0
       '@clack/prompts':
         specifier: ^0.11.0
         version: 0.11.0
@@ -221,8 +221,8 @@ importers:
 
 packages:
 
-  '@adaptlypost/sdk@0.19.0':
-    resolution: {integrity: sha512-wC7XXJ/QDFjZnO4hVm+liTpQC8WW7GAYAI/l6YwGJM774eeUWBz1rcsnihaQZ0cLNXf1CbQ/AFECzAgG1FSndw==}
+  '@adaptlypost/sdk@0.20.0':
+    resolution: {integrity: sha512-6jbg/fXyixwGCNZM5AvJJaL2eArv4Sxjju91876l3M5eIKiJFu+U2WIdvHJSg2ufIyguADVMWsV9LLuAjMhthw==}
     engines: {node: '>=20.3.0'}
 
   '@babel/generator@7.29.8':
@@ -1328,7 +1328,7 @@ packages:
 
 snapshots:
 
-  '@adaptlypost/sdk@0.19.0': {}
+  '@adaptlypost/sdk@0.20.0': {}
 
   '@babel/generator@7.29.8':
     dependencies:

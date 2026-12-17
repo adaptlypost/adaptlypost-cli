@@ -53,10 +53,6 @@ function describeWorkspace(me: Me): string {
   return me.workspace.id;
 }
 
-export function workspaceRequiresApproval(workspace: Me['workspace']): boolean | undefined {
-  return 'requiresApproval' in workspace && typeof workspace.requiresApproval === 'boolean' ? workspace.requiresApproval : undefined;
-}
-
 function describeRole(me: Me): string {
   const issued = me.issuerRole && me.issuerRole !== me.role.key ? `, key issued by ${me.issuerRole}` : '';
   return `${me.role.name} (${me.role.key}${issued})`;
@@ -263,7 +259,6 @@ export function registerAuthCommands(program: Command): void {
       );
 
       const tokenLabel = me?.tokenName ? `"${me.tokenName}", ` : '';
-      const requiresApproval = me ? workspaceRequiresApproval(me.workspace) : undefined;
       printKeyValues([
         ['profile', profile.name],
         ['token', `${redactToken(profile.token)} (${tokenLabel}from ${describeTokenSource(profile.tokenSource)})`],
@@ -271,7 +266,7 @@ export function registerAuthCommands(program: Command): void {
         ...(me
           ? ([
               ['workspace', describeWorkspace(me)],
-              ...(requiresApproval === undefined ? [] : [['approval', requiresApproval ? 'required' : 'not required']]),
+              ['approval', me.workspace.requiresApproval ? 'required' : 'not required'],
               ['role', describeRole(me)],
               ['can', describeAbilities(me.can)],
             ] as Array<[string, string]>)
@@ -287,7 +282,7 @@ export function registerAuthCommands(program: Command): void {
           ? [['limits', `${rateLimit.remaining} of ${rateLimit.limit} requests left this minute`] as [string, string]]
           : []),
       ]);
-      if (me && requiresApproval === true && me.can.draft && !me.can.schedule) {
+      if (me?.workspace.requiresApproval && me.can.draft && !me.can.schedule) {
         hint(
           'This workspace requires approval, so scheduled and publish-now posts from this key are saved as drafts for an Admin or Editor to approve. Bulk scheduling still needs the editor or admin role.'
         );

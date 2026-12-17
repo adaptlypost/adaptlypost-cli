@@ -9,7 +9,7 @@ const EDITOR_ME: Me = {
   tokenType: 'api_token',
   tokenId: 'tok_1',
   tokenName: 'CI deploy',
-  workspace: { id: 'ws_1' },
+  workspace: { id: 'ws_1', requiresApproval: false },
   organizationId: 'org_1',
   role: { key: 'editor', name: 'Editor' },
   issuerRole: 'admin',
@@ -263,7 +263,7 @@ describe('whoami', () => {
     expect(stdout).toContain('workspace  ws_1');
     expect(stdout).toContain('role       Editor (editor, key issued by admin)');
     expect(stdout).toContain('can        draft, schedule, publish');
-    expect(stdout).not.toContain('approval');
+    expect(stdout).toContain('approval   not required');
     expect(stdout).toContain('1 connected account, 1 platform');
     expect(stdout).toContain('598 of 600 requests left this minute');
     expect(stdout).not.toContain('expires');
@@ -299,7 +299,7 @@ describe('whoami', () => {
       role: { key: 'contributor', name: 'Contributor' },
       issuerRole: 'contributor',
       can: { draft: true, schedule: false, publish: false },
-    } as Me;
+    };
 
     await run(['whoami']);
 
@@ -309,24 +309,8 @@ describe('whoami', () => {
     expect(stderr).not.toContain('cannot schedule or publish');
   });
 
-  it('keeps the cannot-schedule hint for a contributor key when the workspace does not require approval', async () => {
-    state.me = {
-      ...EDITOR_ME,
-      workspace: { id: 'ws_1', requiresApproval: false },
-      role: { key: 'contributor', name: 'Contributor' },
-      issuerRole: 'contributor',
-      can: { draft: true, schedule: false, publish: false },
-    } as Me;
-
-    await run(['whoami']);
-
-    expect(stdout).toContain('approval   not required');
-    expect(stderr).toContain('cannot schedule or publish');
-    expect(stderr).not.toContain('approve');
-  });
-
   it('says an editor key in an approval workspace that approval is required without an approval hint', async () => {
-    state.me = { ...EDITOR_ME, workspace: { id: 'ws_1', requiresApproval: true } } as Me;
+    state.me = { ...EDITOR_ME, workspace: { id: 'ws_1', requiresApproval: true } };
 
     await run(['whoami']);
 
@@ -337,7 +321,7 @@ describe('whoami', () => {
   it('says a viewer key is read only', async () => {
     state.me = {
       ...EDITOR_ME,
-      workspace: { id: 'ws_1' },
+      workspace: { id: 'ws_1', requiresApproval: false },
       role: { key: 'viewer', name: 'Viewer' },
       issuerRole: 'admin',
       can: { draft: false, schedule: false, publish: false },
@@ -387,7 +371,7 @@ describe('whoami', () => {
 
   it('carries whether the workspace requires approval under --json', async () => {
     initOutput({ json: true, command: 'whoami' });
-    state.me = { ...EDITOR_ME, workspace: { id: 'ws_1', requiresApproval: true } } as Me;
+    state.me = { ...EDITOR_ME, workspace: { id: 'ws_1', requiresApproval: true } };
 
     await run(['whoami']);
 

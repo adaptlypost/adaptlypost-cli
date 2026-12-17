@@ -2,7 +2,7 @@ import type { Command } from 'commander';
 import { statSync } from 'node:fs';
 
 import type { Me } from '../api/types.js';
-import { describeAbilities, workspaceRequiresApproval } from './auth.js';
+import { describeAbilities } from './auth.js';
 import {
   API_CODE_SUBSCRIPTION_REQUIRED,
   API_CODE_TOKEN_ISSUER_LOST_ACCESS,
@@ -252,7 +252,7 @@ async function checkRole(apiUrl: string, token: string | undefined, tokenValid: 
   const me = body as unknown as Me;
   const label = `${me.role.name} in ${me.workspace.id}: ${describeAbilities(me.can)}`;
   if (me.can.publish) return check('role', 'pass', label);
-  if (me.can.draft && workspaceRequiresApproval(me.workspace) === true) {
+  if (me.can.draft && me.workspace.requiresApproval) {
     return check('role', 'pass', `${label}. Scheduled and publish-now posts go to an Admin or Editor for approval`);
   }
   return check(

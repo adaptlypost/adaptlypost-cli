@@ -57,7 +57,7 @@ const ME = {
   tokenType: 'api_token',
   tokenId: 'tok_1',
   tokenName: 'CI deploy',
-  workspace: { id: 'ws_1' },
+  workspace: { id: 'ws_1', requiresApproval: false },
   organizationId: 'org_1',
   role: { key: 'editor', name: 'Editor' },
   issuerRole: 'admin',
@@ -226,7 +226,7 @@ describe('doctor', () => {
         jsonResponse({
           ...ME,
           role: { key: 'viewer', name: 'Viewer' },
-          workspace: { id: 'ws_1' },
+          workspace: { id: 'ws_1', requiresApproval: false },
           can: { draft: false, schedule: false, publish: false },
         }),
     });
