@@ -59,6 +59,7 @@ import type {
   InvitationsResponse,
   Label,
   LabelsResponse,
+  LinkedInFollowersResponse,
   LinkedInOrganizationLookupResponse,
   ListPostAnalyticsResponse,
   ListPostingQueuesQuery,
@@ -69,6 +70,7 @@ import type {
   ListImageSessionsQuery,
   ListInvitationsQuery,
   LookupLinkedInOrganizationQuery,
+  SearchLinkedInFollowersQuery,
   MarkPostedRequest,
   Me,
   MembersResponse,
@@ -81,6 +83,7 @@ import type {
   PostValidationReport,
   PublishDraftRequest,
   PublishResponse,
+  RetryResponse,
   RecurringPost,
   RefineCaptionRequest,
   RemoveMemberResponse,
@@ -147,6 +150,12 @@ export const lookupLinkedInOrganization = (
 ): Promise<LinkedInOrganizationLookupResponse> =>
   callApi((api, options) => api.accounts.lookupLinkedInOrganization(lookupLinkedInOrganizationQuery, options));
 
+export const searchLinkedInFollowers = (
+  accountId: string,
+  searchLinkedInFollowersQuery: SearchLinkedInFollowersQuery
+): Promise<LinkedInFollowersResponse> =>
+  callApi((api, options) => api.accounts.searchLinkedInFollowers(accountId, searchLinkedInFollowersQuery, options));
+
 export const createUploadUrls = (createUploadUrlsRequest: CreateUploadUrlsRequest): Promise<UploadUrlsResponse> =>
   callApi((api, options) => api.media.getUploadUrls(createUploadUrlsRequest, options));
 
@@ -187,7 +196,7 @@ export const editPublishedPost = (postId: string, platformId: string, editPublis
 
 export const listPostResults = (postId: string): Promise<PostResultsResponse> => callApi((api, options) => api.posts.results(postId, options));
 
-export const retryFailedPlatforms = (postId: string, retryFailedPlatformsRequest: RetryFailedPlatformsRequest): Promise<PublishResponse> =>
+export const retryFailedPlatforms = (postId: string, retryFailedPlatformsRequest: RetryFailedPlatformsRequest): Promise<RetryResponse> =>
   callApi((api, options) => api.posts.retry(postId, retryFailedPlatformsRequest, options));
 
 export const bulkSchedulePosts = (bulkSchedulePostsRequest: BulkSchedulePostsRequest): Promise<BulkSchedulePostsResponse> =>

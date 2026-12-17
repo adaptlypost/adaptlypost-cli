@@ -802,6 +802,7 @@ describe('post publish', () => {
       queuedPlatforms: [],
       isScheduled: true,
       scheduledAt: '2026-09-20T09:00:00.000Z',
+      awaitingApproval: false,
     });
 
     await run(['post', 'publish', 'post_1', '--at', '2026-09-20T09:00:00Z']);
@@ -817,6 +818,7 @@ describe('post publish', () => {
       postId: 'post_1',
       queuedPlatforms: ['TWITTER'],
       isScheduled: false,
+      awaitingApproval: false,
     });
 
     await run(['post', 'publish', 'post_1', '--now']);
@@ -830,6 +832,7 @@ describe('post publish', () => {
       queuedPlatforms: [],
       isScheduled: true,
       scheduledAt: '2026-09-20T09:00:00.000Z',
+      awaitingApproval: false,
     });
 
     await run(['post', 'publish', 'post_1']);
@@ -4112,6 +4115,7 @@ describe('Reddit, posting queues, manual channels and first comment images', () 
       queuedPlatforms: [],
       isScheduled: true,
       scheduledAt: '2026-12-08T09:00:00.000Z',
+      awaitingApproval: false,
     });
 
     await run(['post', 'publish', 'post_1', '--queue', 'q_1']);

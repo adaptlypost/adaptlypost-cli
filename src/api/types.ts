@@ -335,6 +335,12 @@ export type LookupLinkedInOrganizationQuery = QueryParams<'lookupLinkedInOrganiz
 export type LinkedInOrganization = Schemas['LinkedInOrganization'];
 export type LinkedInOrganizationLookupResponse = ResponseBody<'lookupLinkedInOrganization'>;
 
+export const LINKEDIN_FOLLOWER_QUERY_MAX_LENGTH = 300;
+
+export type SearchLinkedInFollowersQuery = QueryParams<'searchLinkedInFollowers'>;
+export type LinkedInFollower = Schemas['LinkedInFollower'];
+export type LinkedInFollowersResponse = ResponseBody<'searchLinkedInFollowers'>;
+
 export type Me = ResponseBody<'getMe'>;
 
 export type CreateUploadUrlsRequest = RequestBody<'getUploadUrls'>;
@@ -439,6 +445,7 @@ export type PostValidationOutcome = PostValidationReport['outcome'];
 export type BulkPostValidationReport = ResponseBody<'validateBulkPosts'>;
 
 export type PublishResponse = ResponseBody<'publishDraft'>;
+export type RetryResponse = ResponseBody<'retryFailedPlatforms'>;
 export type PublishDraftRequest = RequestBody<'publishDraft'>;
 export type RetryFailedPlatformsRequest = RequestBody<'retryFailedPlatforms'>;
 export type DeletedResponse = ResponseBody<'deletePost'>;

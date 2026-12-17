@@ -13,6 +13,7 @@ const {
   previewSocialAccountMove,
   removeSocialAccount,
   searchInstagramAudio,
+  searchLinkedInFollowers,
 } = vi.hoisted(() => ({
   checkSocialAccount: vi.fn(),
   listPinterestBoards: vi.fn(),
@@ -25,6 +26,7 @@ const {
   lookupLinkedInOrganization: vi.fn(),
   removeSocialAccount: vi.fn(),
   searchInstagramAudio: vi.fn(),
+  searchLinkedInFollowers: vi.fn(),
 }));
 
 vi.mock('../../src/api/client.js', () => ({
@@ -39,6 +41,7 @@ vi.mock('../../src/api/client.js', () => ({
   lookupLinkedInOrganization,
   removeSocialAccount,
   searchInstagramAudio,
+  searchLinkedInFollowers,
 }));
 
 import {
@@ -50,8 +53,10 @@ import {
   filterAccounts,
   findAccount,
   needsReauthorisation,
+  normalizeLinkedInFollowerQuery,
   normalizeLinkedInOrganizationQuery,
   registerAccountCommands,
+  withLinkedInFollowerHint,
   withLinkedInOrganizationHint,
 } from '../../src/commands/account.js';
 import type { SocialAccount } from '../../src/api/types.js';
@@ -99,6 +104,7 @@ beforeEach(() => {
   lookupLinkedInOrganization.mockReset();
   removeSocialAccount.mockReset();
   searchInstagramAudio.mockReset();
+  searchLinkedInFollowers.mockReset();
   setOutputMode('machine');
   setInteractive(false);
   stdout = [];
@@ -128,6 +134,7 @@ describe('registerAccountCommands', () => {
       'youtube-playlists',
       'wordpress-categories',
       'linkedin-organization',
+      'linkedin-followers',
     ]);
   });
 });
@@ -504,6 +511,99 @@ describe('accounts linkedin-organization', () => {
   it('leaves other errors alone', () => {
     const other = new ApiError({ status: 403, body: { code: 'permission_denied', message: 'No' } });
     expect(withLinkedInOrganizationHint(other)).toBe(other);
+  });
+});
+
+describe('accounts linkedin-followers', () => {
+  const follower = {
+    id: 'aBc_12-xY',
+    urn: 'urn:li:person:aBc_12-xY',
+    firstName: 'Bry',
+    lastName: 'Bernabe',
+    headline: 'Growth at Example',
+    mention: '@[Bry Bernabe](urn:li:person:aBc_12-xY)',
+  };
+
+  it('searches the page by its trimmed query and prints the API payload', async () => {
+    searchLinkedInFollowers.mockResolvedValue({ followers: [follower] });
+
+    await run(['linkedin-followers', 'li_page', '--query', ' Bry Bernabe ']);
+
+    expect(searchLinkedInFollowers).toHaveBeenCalledWith('li_page', { query: 'Bry Bernabe' });
+    expect(listSocialAccounts).not.toHaveBeenCalled();
+    expect(JSON.parse(stdout.join(''))).toMatchObject({
+      command: 'accounts.linkedin-followers',
+      data: [follower],
+    });
+  });
+
+  it('prints each follower with the mention, and where the mention goes', async () => {
+    searchLinkedInFollowers.mockResolvedValue({ followers: [follower] });
+    setOutputMode('human');
+
+    await run(['li-followers', 'li_page', '--query', 'Bry']);
+
+    const out = stdout.join('');
+    expect(out).toContain('Bry Bernabe');
+    expect(out).toContain('Growth at Example');
+    expect(out).toContain('@[Bry Bernabe](urn:li:person:aBc_12-xY)');
+    expect(stderr.join('')).toContain('--text-for "LINKEDIN=…"');
+    expect(stderr.join('')).not.toContain('replace Full Name');
+  });
+
+  it('shows a mention to fill in when a profile URL lookup returns no name', async () => {
+    searchLinkedInFollowers.mockResolvedValue({
+      followers: [{ id: 'aBc_12-xY', urn: 'urn:li:person:aBc_12-xY', firstName: null, lastName: null, headline: null, mention: null }],
+    });
+    setOutputMode('human');
+
+    await run(['li-followers', 'li_page', '--query', 'https://www.linkedin.com/in/bry/']);
+
+    expect(stdout.join('')).toContain('@[Full Name](urn:li:person:aBc_12-xY)');
+    expect(stderr.join('')).toContain('replace Full Name');
+  });
+
+  it('says nobody matches and how to find someone who does not follow', async () => {
+    searchLinkedInFollowers.mockResolvedValue({ followers: [] });
+    setOutputMode('human');
+
+    await run(['li-followers', 'li_page', '--query', 'Nobody']);
+
+    expect(stdout.join('')).toMatch(/No follower of this page matches "Nobody"/);
+    expect(stderr.join('')).toMatch(/profile URL/);
+  });
+
+  it('refuses a missing or too long query before calling the API', async () => {
+    await expect(run(['linkedin-followers', 'li_page'])).rejects.toThrow(/--query is required/);
+    await expect(run(['linkedin-followers', 'li_page', '--query', '  '])).rejects.toThrow(/--query is required/);
+    await expect(run(['linkedin-followers', 'li_page', '--query', 'a'.repeat(301)])).rejects.toThrow(/limit is 300/);
+    expect(searchLinkedInFollowers).not.toHaveBeenCalled();
+    expect(normalizeLinkedInFollowerQuery('a'.repeat(300))).toHaveLength(300);
+  });
+
+  it.each([
+    [403, 'linkedin_follower_mentions_reconnect_required', /Reconnect it once/],
+    [403, 'linkedin_follower_search_forbidden', /Reconnect the page as an admin/],
+    [400, 'linkedin_follower_query_invalid', /linkedin\.com\/in\/handle/],
+    [503, 'linkedin_follower_search_unavailable', /Try again later/],
+  ])('adds what to do next to a %i %s refusal', async (status, code, expected) => {
+    searchLinkedInFollowers.mockRejectedValue(new ApiError({ status, body: { statusCode: status, code, message: 'Refused' } }));
+
+    await expect(run(['linkedin-followers', 'li_page', '--query', 'Bry'])).rejects.toMatchObject({
+      code,
+      message: 'Refused',
+      hint: expect.stringMatching(expected),
+    });
+  });
+
+  it('points a 404 at the LinkedIn company page ids and leaves other errors alone', () => {
+    const missing = withLinkedInFollowerHint(new ApiError({ status: 404, body: { statusCode: 404, message: 'Account not found' } })) as InstanceType<
+      typeof ApiError
+    >;
+    expect(missing.hint).toMatch(/accounts list --platform LINKEDIN/);
+
+    const other = new ApiError({ status: 403, body: { code: 'permission_denied', message: 'No' } });
+    expect(withLinkedInFollowerHint(other)).toBe(other);
   });
 });
 

@@ -103,6 +103,15 @@ describe('endpoint mapping', () => {
       },
     ],
     [
+      'searchLinkedInFollowers',
+      () => client.searchLinkedInFollowers('li_9d2e', { query: 'Bry Bernabe' }),
+      {
+        method: 'GET',
+        path: '/social-accounts/li_9d2e/linkedin-followers',
+        query: { query: 'Bry Bernabe' },
+      },
+    ],
+    [
       'createUploadUrls',
       () =>
         client.createUploadUrls({

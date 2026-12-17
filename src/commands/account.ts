@@ -12,15 +12,18 @@ import {
   previewSocialAccountMove,
   removeSocialAccount,
   searchInstagramAudio,
+  searchLinkedInFollowers,
 } from '../api/client.js';
 import {
   INSTAGRAM_AUDIO_SEARCH_MAX_LENGTH,
   INSTAGRAM_AUDIO_TYPES,
+  LINKEDIN_FOLLOWER_QUERY_MAX_LENGTH,
   LINKEDIN_ORGANIZATION_QUERY_MAX_LENGTH,
   PLATFORM_TYPES,
   SOCIAL_ACCOUNT_STATUSES,
   type InstagramAudio,
   type InstagramAudioType,
+  type LinkedInFollower,
   type LinkedInOrganization,
   type PinterestBoard,
   type PlatformType,
@@ -684,6 +687,92 @@ const runLinkedInOrganization = async (value: string): Promise<void> => {
   hint('mention it in a LinkedIn post: paste the mention into -t as is, or into --text-for "LINKEDIN=…" when the post also goes to other platforms');
 };
 
+interface LinkedInFollowersOptions {
+  query?: string;
+}
+
+const LINKEDIN_FOLLOWERS_EXAMPLE = 'accounts linkedin-followers <linkedin page id> --query "Bry Bernabe"';
+
+export const LINKEDIN_FOLLOWER_REFUSAL_HINTS: Record<string, string> = {
+  linkedin_follower_query_invalid:
+    'Pass part of a name (at least 3 characters, no digits, at most one space, and at least 6 characters with a dot or a space) or a profile URL such as https://www.linkedin.com/in/handle/.',
+  linkedin_follower_mentions_reconnect_required: `This page was connected before ${PRODUCT.displayName} asked LinkedIn for follower access. Reconnect it once on the Connectors page or through a connect link, then try again.`,
+  linkedin_follower_search_forbidden: `LinkedIn refused, usually because whoever connected the page is no longer its admin. Reconnect the page as an admin on the Connectors page in ${PRODUCT.displayName}.`,
+  linkedin_follower_search_unavailable: 'LinkedIn failed or timed out. Try again later.',
+};
+
+const LINKEDIN_FOLLOWER_NOT_FOUND_HINT = 'Pass the id of a LinkedIn company page from: adaptlypost accounts list --platform LINKEDIN';
+
+export function withLinkedInFollowerHint(error: unknown): unknown {
+  if (!isApiError(error)) return error;
+  const extra = LINKEDIN_FOLLOWER_REFUSAL_HINTS[error.code] ?? (error.status === 404 ? LINKEDIN_FOLLOWER_NOT_FOUND_HINT : undefined);
+  if (extra === undefined) return error;
+  return new ApiError({
+    status: error.status,
+    body: error.body,
+    requestId: error.requestId,
+    code: error.code,
+    method: error.method,
+    path: error.path,
+    hint: extra,
+    cause: error,
+  });
+}
+
+export const normalizeLinkedInFollowerQuery = (value: string | undefined): string => {
+  const query = value?.trim() ?? '';
+  if (query.length === 0) {
+    throw usageError('--query is required', LINKEDIN_FOLLOWERS_EXAMPLE);
+  }
+  if (query.length > LINKEDIN_FOLLOWER_QUERY_MAX_LENGTH) {
+    throw usageError(`--query is ${query.length} characters; the limit is ${LINKEDIN_FOLLOWER_QUERY_MAX_LENGTH}`);
+  }
+  return query;
+};
+
+const followerName = (follower: LinkedInFollower): string => [follower.firstName, follower.lastName].filter(Boolean).join(' ') || '—';
+
+const FOLLOWER_COLUMNS: Column<LinkedInFollower>[] = [
+  { header: 'NAME', value: followerName },
+  { header: 'HEADLINE', value: (follower) => follower.headline || '—' },
+  { header: 'MENTION', value: (follower) => follower.mention ?? `@[Full Name](${follower.urn})` },
+];
+
+const runLinkedInFollowers = async (id: string, options: LinkedInFollowersOptions): Promise<void> => {
+  const query = normalizeLinkedInFollowerQuery(options.query);
+
+  const progress = isQuiet() || isMachine() ? null : spinner('Asking LinkedIn…');
+  let followers: LinkedInFollower[];
+  try {
+    ({ followers } = await searchLinkedInFollowers(id, { query }));
+  } catch (error) {
+    throw withLinkedInFollowerHint(error);
+  } finally {
+    progress?.stop();
+  }
+
+  if (isMachine()) {
+    printResult('accounts.linkedin-followers', followers, { total: followers.length, hasMore: false });
+    return;
+  }
+
+  if (followers.length === 0) {
+    print(`No follower of this page matches "${query}".`);
+    hint('a name search only finds people who follow the page; pass their profile URL to find anyone else');
+    return;
+  }
+
+  printTable(followers, FOLLOWER_COLUMNS);
+  print();
+  print(`${followers.length} ${followers.length === 1 ? 'follower' : 'followers'}`);
+  if (followers.some((follower) => follower.mention === null)) {
+    hint('LinkedIn gives no name for a profile URL: replace Full Name with the name exactly as their profile shows it');
+  }
+  hint(
+    'mention them in a LinkedIn post: paste the mention into -t as is, or into --text-for "LINKEDIN=…" when the post also goes to other platforms'
+  );
+};
+
 export const registerAccountCommands = (program: Command): void => {
   const accounts = program.command('accounts').alias('account').description('connected social accounts');
 
@@ -783,5 +872,14 @@ export const registerAccountCommands = (program: Command): void => {
     .description('look up a LinkedIn company page by its URL, vanity name or @vanity, for the mention to put in a LinkedIn post')
     .action(async (query: string) => {
       await runLinkedInOrganization(query);
+    });
+
+  accounts
+    .command('linkedin-followers <id>')
+    .alias('li-followers')
+    .description('search the people who follow a LinkedIn company page, by name or profile URL, for the mention to put in a LinkedIn post')
+    .option('--query <text>', `part of a follower's name or a LinkedIn profile URL, up to ${LINKEDIN_FOLLOWER_QUERY_MAX_LENGTH} characters`)
+    .action(async (id: string, options: LinkedInFollowersOptions) => {
+      await runLinkedInFollowers(id, options);
     });
 };
