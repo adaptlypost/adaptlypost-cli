@@ -1,0 +1,29 @@
+package.json
+  s_e9c1641e69752c::t_427f78f03497c2 3,60
+pnpm-lock.yaml
+  s_e9c1641e69752c::t_035ba537ae8d9e 189-190,224-225,1331
+src/commands/auth.ts
+  s_e9c1641e69752c::t_62ab7f9593025b 269,285
+src/commands/doctor.ts
+  s_e9c1641e69752c::t_6ff3ddf020f86a 5,255
+test/commands/auth.test.ts
+  s_e9c1641e69752c::t_70b0edc8065b76 12,266,302,313,324,374
+test/commands/doctor.test.ts
+  s_e9c1641e69752c::t_47290857027110 60,229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f4d9a1b9e8ede210e0367c10f99947fda6af1415",
+  "prompts": {},
+  "sessions": {
+    "s_e9c1641e69752c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "911172bc-7f4b-473c-8e15-43ec5744d4d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
