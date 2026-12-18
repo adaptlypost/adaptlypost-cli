@@ -647,16 +647,16 @@ adaptlypost webhook create --url https://example.com/hooks/inbox --event comment
 
 ### analytics
 
-| Command                 | Key flags                                                            | Notes                                                                                                           |
-| ----------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `analytics overview`    | `--from`, `--to`, `--platform`, `--account`                          | Defaults to the last 30 days and prints the resolved window                                                     |
-| `analytics timeseries`  | `--from`, `--to`, `--granularity`, `--platform`, `--account`         | Table plus a views sparkline                                                                                    |
-| `analytics breakdown`   | `--from`, `--to`, `--account`                                        | `--platform` is a usage error here; the API ignores it                                                          |
-| `analytics posts`       | `--sort-by`, `--page`, `--limit`, `--all`, `--platform`, `--account` |                                                                                                                 |
-| `analytics top`         | `--from`, `--to`, `--platform`, `--account`, `--sort-by`, `--limit`  | The best posts in the window by one metric. Sorts by `VIEWS` and returns 10 unless told otherwise, 50 at most   |
-| `analytics discovered`  | `--from`, `--to`, `--platform`, `--account`, `--limit`               | Posts found on the connected accounts that were not published through AdaptlyPost. 200 by default, 1000 at most |
-| `analytics sync-status` |                                                                      | Per-account sync and discovery state                                                                            |
-| `analytics sync`        | `--wait`                                                             | One run per workspace per ten minutes                                                                           |
+| Command                 | Key flags                                                            | Notes                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `analytics overview`    | `--from`, `--to`, `--platform`, `--account`                          | Defaults to the last 30 days and prints the resolved window                                                                                                               |
+| `analytics timeseries`  | `--from`, `--to`, `--granularity`, `--platform`, `--account`         | Table plus a views sparkline                                                                                                                                              |
+| `analytics breakdown`   | `--from`, `--to`, `--account`                                        | `--platform` is a usage error here; the API ignores it                                                                                                                    |
+| `analytics posts`       | `--sort-by`, `--page`, `--limit`, `--all`, `--platform`, `--account` | `--sort-by outbound-clicks` ranks Pinterest pins by clicks to their link. `--json` returns the count as `metrics.outboundClicks`, which `metrics.clicks` already includes |     |
+| `analytics top`         | `--from`, `--to`, `--platform`, `--account`, `--sort-by`, `--limit`  | The best posts in the window by one metric. Sorts by `VIEWS` and returns 10 unless told otherwise, 50 at most                                                             |
+| `analytics discovered`  | `--from`, `--to`, `--platform`, `--account`, `--limit`               | Posts found on the connected accounts that were not published through AdaptlyPost. 200 by default, 1000 at most                                                           |
+| `analytics sync-status` |                                                                      | Per-account sync and discovery state                                                                                                                                      |
+| `analytics sync`        | `--wait`                                                             | One run per workspace per ten minutes                                                                                                                                     |
 
 `--account` is repeatable and takes the account id from `accounts list`; it sends `connectionIds`, so the numbers cover only those accounts.
 

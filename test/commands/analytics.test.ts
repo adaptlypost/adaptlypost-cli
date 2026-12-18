@@ -130,6 +130,7 @@ describe('enum normalisation', () => {
 
   it('accepts a sort metric in kebab or snake case', () => {
     expect(normalizeSortMetric('engagement-rate')).toBe('ENGAGEMENT_RATE');
+    expect(normalizeSortMetric('outbound-clicks')).toBe('OUTBOUND_CLICKS');
     expect(normalizeSortMetric('published_at')).toBe('PUBLISHED_AT');
   });
 
