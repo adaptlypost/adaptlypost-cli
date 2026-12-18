@@ -1,0 +1,27 @@
+README.md
+  s_0a5295bc18ccfb::t_95969ac1bac4e0 650-659
+package.json
+  s_0a5295bc18ccfb::t_cac1237bf8b8a2 3,60
+pnpm-lock.yaml
+  s_0a5295bc18ccfb::t_4538b1417b7f71 189-190,224-225,1331
+src/api/types.ts
+  s_0a5295bc18ccfb::t_da0cefff0274cc 80
+test/commands/analytics.test.ts
+  s_0a5295bc18ccfb::t_74d5daa570a1b9 133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ee6d3bfbcc33ada1d3742151ddf4f53acb53d8a0",
+  "prompts": {},
+  "sessions": {
+    "s_0a5295bc18ccfb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8f054121-e1f1-447a-9eac-c0761b6f9f6e",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
