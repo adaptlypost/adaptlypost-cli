@@ -1,0 +1,39 @@
+README.md
+  s_fba7336463538e::t_73e2cb06aee2df 272,357,473-479,672
+package.json
+  s_fba7336463538e::t_69a176072d417c 3,60
+pnpm-lock.yaml
+  s_f760e2acd97525::t_57e698da0be19f 189-190,224-225,1331
+src/api/types.ts
+  s_fba7336463538e::t_a0e3ae076392d0 20,281,408
+src/commands/analytics.ts
+  s_fba7336463538e::t_1169e9873c1a8d 679,691
+src/commands/post-input.ts
+  s_fba7336463538e::t_d2b61eec0dcb01 177
+test/commands/post-input.test.ts
+  s_fba7336463538e::t_b5e21e59f996c4 105-120,1563-1586
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f69e1684e545c98678016b0b807beb454dda6665",
+  "prompts": {},
+  "sessions": {
+    "s_f760e2acd97525": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cdb84176-fa4a-4d0c-aadd-011c2073b4c5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    },
+    "s_fba7336463538e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a451d058-9a69-495a-b4c4-c6274b14498e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
