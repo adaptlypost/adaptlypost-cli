@@ -2337,6 +2337,24 @@ describe('per-platform options on create, update and bulk', () => {
     ).rejects.toMatchObject({ exitCode: 5 });
   });
 
+  it('sends a YouTube caption with its language, and nulls for none', async () => {
+    const captionUrl = 'https://cdn.example.com/captions.srt';
+    const create = ['post', 'create', '-t', 'Hi', '-a', 'yt_1', '-m', 'https://cdn/a.mp4', '--print-body'];
+
+    await run([...create, '--yt-caption-url', captionUrl, '--yt-caption-language', 'en']);
+    expect(stdoutJson().data).toMatchObject({
+      youtubeConfigs: [{ connectionId: 'yt_1', captionUrl, captionLanguage: 'en' }],
+    });
+
+    written = [];
+    await run([...create, '--yt-caption-url', 'none']);
+    expect(stdoutJson().data).toMatchObject({
+      youtubeConfigs: [{ connectionId: 'yt_1', captionUrl: null, captionLanguage: null }],
+    });
+
+    await expect(run([...create, '--yt-caption-url', captionUrl])).rejects.toMatchObject({ exitCode: 5 });
+  });
+
   it('refuses a first comment on Tumblr', async () => {
     await expect(run(['post', 'create', '-t', 'Hi', '-a', 'tb_1', '--first-comment', 'TUMBLR=hi', '--print-body'])).rejects.toMatchObject({
       exitCode: 5,
@@ -2892,6 +2910,8 @@ describe('per-platform options on create, update and bulk', () => {
           status: 'PENDING',
           connectionId: 'yt_1',
           youtubeDefaultAudioLanguage: 'pt-BR',
+          youtubeCaptionUrl: 'https://cdn.example.com/captions.srt',
+          youtubeCaptionLanguage: 'pt-BR',
           mediaUrls: [],
           mediaAltTexts: [],
           previewUrls: [],
@@ -2923,7 +2943,14 @@ describe('per-platform options on create, update and bulk', () => {
           status: 'PENDING',
         },
       ],
-      youtubeConfigs: [{ connectionId: 'yt_1', defaultAudioLanguage: 'pt-BR' }],
+      youtubeConfigs: [
+        {
+          connectionId: 'yt_1',
+          defaultAudioLanguage: 'pt-BR',
+          captionUrl: 'https://cdn.example.com/captions.srt',
+          captionLanguage: 'pt-BR',
+        },
+      ],
     });
   });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  MAX_CAPTION_BYTES,
   MAX_DOCUMENT_BYTES,
   MAX_IMAGE_BYTES,
   MAX_VIDEO_BYTES,
@@ -22,6 +23,19 @@ const ZIP = head([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00]);
 
 const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+describe('sniffMimeType for captions', () => {
+  const srt = Buffer.from('1\r\n00:00:01,000 --> 00:00:02,000').subarray(0, 12);
+  const vtt = Buffer.from('\ufeffWEBVTT\n\n00:01.000').subarray(0, 12);
+
+  it('reads VTT from its header and SRT from its first cue and extension', () => {
+    expect(sniffMimeType(vtt, 'subs.txt')).toBe('text/vtt');
+    expect(sniffMimeType(srt, 'subs.SRT')).toBe('application/x-subrip');
+    expect(sniffMimeType(srt, 'subs.txt')).toBeUndefined();
+    expect(sniffMimeType(Buffer.from('hello world!'), 'subs.srt')).toBeUndefined();
+    expect(maxBytesFor('text/vtt')).toBe(MAX_CAPTION_BYTES);
+  });
+});
 
 describe('sniffMimeType for documents', () => {
   it('reads a PDF from its %PDF- signature, whatever the name', () => {

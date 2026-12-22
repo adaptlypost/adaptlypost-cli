@@ -1360,6 +1360,25 @@ describe('normalizeConfig for the YouTube audio language', () => {
   });
 });
 
+describe('normalizeConfig for a YouTube caption', () => {
+  const captionUrl = 'https://cdn.example.com/captions.srt';
+
+  it('keeps a caption with its language, and null to clear it', () => {
+    expect(normalizeConfig('YOUTUBE', { captionUrl, captionLanguage: ' pt-BR ' })).toEqual({ captionUrl, captionLanguage: 'pt-BR' });
+    expect(normalizeConfig('YOUTUBE', { captionUrl: null })).toEqual({ captionUrl: null });
+    expect(normalizeConfig('YOUTUBE', { videoTitle: 'Launch' })).toEqual({ videoTitle: 'Launch' });
+  });
+
+  it.each<FrontmatterMap>([
+    { captionUrl },
+    { captionLanguage: 'en' },
+    { captionUrl: null, captionLanguage: 'en' },
+    { captionUrl, captionLanguage: 'English' },
+  ])('refuses %j', (config) => {
+    expect(exitCodeOf(() => normalizeConfig('YOUTUBE', config))).toBe(ExitCode.VALIDATION);
+  });
+});
+
 describe('pickPinterestBoard', () => {
   const board = (id: string, name: string): PinterestBoard => ({ id, name });
   const boards = [

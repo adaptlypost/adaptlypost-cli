@@ -101,6 +101,8 @@ export const UPLOAD_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/x-subrip',
+  'text/vtt',
 ] as const satisfies readonly UploadMimeType[];
 export type UploadMimeType = RequestBody<'getUploadUrls'>['files'][number]['mimeType'];
 

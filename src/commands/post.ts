@@ -268,6 +268,8 @@ interface ContentOptions {
   ytTitle?: string;
   ytAiGenerated?: boolean;
   ytAudioLanguage?: string;
+  ytCaptionUrl?: string;
+  ytCaptionLanguage?: string;
   ytScheduleOnYoutube?: boolean;
   pinterestBoard?: string;
   pinterestBoardName?: string;
@@ -563,6 +565,11 @@ async function inputFromOptions(options: ContentOptions): Promise<PostInput> {
     const language = options.ytAudioLanguage.trim();
     mergeConfig('YOUTUBE', { defaultAudioLanguage: language.toLowerCase() === 'none' ? null : language });
   }
+  if (options.ytCaptionUrl !== undefined) {
+    const url = options.ytCaptionUrl.trim();
+    mergeConfig('YOUTUBE', url.toLowerCase() === 'none' ? { captionUrl: null, captionLanguage: null } : { captionUrl: url });
+  }
+  if (options.ytCaptionLanguage !== undefined) mergeConfig('YOUTUBE', { captionLanguage: options.ytCaptionLanguage });
   if (options.pinterestBoard !== undefined && options.pinterestBoardName !== undefined) {
     throw new CliError('Pass --pinterest-board or --pinterest-board-name, not both.', {
       exitCode: ExitCode.VALIDATION,
@@ -1340,6 +1347,8 @@ function storedConfig(target: SocialPostPlatform): ConfigEntry | undefined {
         categoryId: target.youtubeCategoryId,
         playlistId: target.youtubePlaylistId,
         defaultAudioLanguage: target.youtubeDefaultAudioLanguage,
+        captionUrl: target.youtubeCaptionUrl,
+        captionLanguage: target.youtubeCaptionLanguage,
         scheduleOnYouTube: target.youtubeScheduleOnYouTube,
       });
     case 'LINKEDIN':
@@ -2905,6 +2914,11 @@ const withContentOptions = (command: Command): Command =>
       '--yt-audio-language <tag>',
       "Language spoken in the YouTube video's original audio, as a BCP-47 tag such as en, pt-BR or es-419. Does not turn off automatic dubbing. none clears a saved language"
     )
+    .option(
+      '--yt-caption-url <url>',
+      'SRT or VTT caption file for the YouTube video, as the public URL media upload returns. Needs --yt-caption-language. none clears a saved caption'
+    )
+    .option('--yt-caption-language <tag>', 'Language of the YouTube caption file, such as en or pt-BR')
     .option(
       '--yt-schedule-on-youtube',
       'Upload the YouTube video 48 hours before --at, at once when --at is closer, as a private video that YouTube publishes at --at, so you can set up Test & Compare in YouTube Studio first. Needs privacy public or unset, and no repeat'

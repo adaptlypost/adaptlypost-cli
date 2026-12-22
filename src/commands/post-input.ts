@@ -223,6 +223,8 @@ export const CONFIG_KEYS: Partial<Record<PlatformType, readonly string[]>> = {
     'categoryId',
     'playlistId',
     'defaultAudioLanguage',
+    'captionUrl',
+    'captionLanguage',
     'scheduleOnYouTube',
   ],
   LINKEDIN: ['documentTitle', 'reshareOf', 'link'],
@@ -1887,14 +1889,27 @@ function normalizeWordPressConfig(config: FrontmatterMap): FrontmatterMap {
 const optionalWordPressStatus = (value: string | undefined): WordPressPostStatus | undefined =>
   value === undefined ? undefined : normalizeWordPressStatus(value, ExitCode.VALIDATION);
 
-function normalizeYouTubeAudioLanguage(value: FrontmatterValue | undefined): string | null | undefined {
+function normalizeYouTubeLanguage(value: FrontmatterValue | undefined, key: 'defaultAudioLanguage' | 'captionLanguage'): string | null | undefined {
   if (value === null) return null;
-  const language = configString(value, 'YOUTUBE defaultAudioLanguage')?.trim();
+  const language = configString(value, `YOUTUBE ${key}`)?.trim();
   if (language === undefined) return undefined;
   if (language.length > YOUTUBE_AUDIO_LANGUAGE_MAX_LENGTH || !YOUTUBE_AUDIO_LANGUAGE_PATTERN.test(language)) {
     throw configError(`"${language}" is not a language tag YouTube takes.`, 'Use a BCP-47 tag such as en, pt-BR or es-419');
   }
   return language;
+}
+
+function normalizeYouTubeCaption(config: FrontmatterMap): FrontmatterMap {
+  const captionUrl = config.captionUrl === null ? null : configString(config.captionUrl, 'YOUTUBE captionUrl')?.trim();
+  const captionLanguage = normalizeYouTubeLanguage(config.captionLanguage, 'captionLanguage');
+  if ((captionUrl ?? null) === null && (captionLanguage ?? null) === null) return definedEntries({ captionUrl, captionLanguage });
+  if (!captionUrl || !captionLanguage) {
+    throw configError(
+      'A YouTube caption needs both captionUrl and captionLanguage.',
+      'Pass --yt-caption-url with --yt-caption-language, or --yt-caption-url none to clear a saved caption'
+    );
+  }
+  return { captionUrl, captionLanguage };
 }
 
 function normalizePinterestName(
@@ -1958,7 +1973,8 @@ export function normalizeConfig(platform: PlatformType, config: FrontmatterMap):
     return definedEntries({
       ...config,
       aiGenerated: configBoolean(config.aiGenerated, 'YOUTUBE aiGenerated'),
-      defaultAudioLanguage: normalizeYouTubeAudioLanguage(config.defaultAudioLanguage),
+      defaultAudioLanguage: normalizeYouTubeLanguage(config.defaultAudioLanguage, 'defaultAudioLanguage'),
+      ...normalizeYouTubeCaption(config),
       scheduleOnYouTube: configBoolean(config.scheduleOnYouTube, 'YOUTUBE scheduleOnYouTube'),
     });
   }

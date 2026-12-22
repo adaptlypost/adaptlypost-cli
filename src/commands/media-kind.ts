@@ -5,6 +5,7 @@ import type { UploadMimeType } from '../api/types.js';
 export const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
 export const MAX_DOCUMENT_BYTES = 100 * 1024 * 1024;
+export const MAX_CAPTION_BYTES = 10 * 1024 * 1024;
 
 export const SNIFF_BYTES = 12;
 
@@ -20,6 +21,8 @@ type DocumentExtension = keyof typeof DOCUMENT_MIME_BY_EXTENSION;
 
 const DOCUMENT_MIME_TYPES: readonly string[] = Object.values(DOCUMENT_MIME_BY_EXTENSION);
 
+const CAPTION_MIME_TYPES: readonly UploadMimeType[] = ['application/x-subrip', 'text/vtt'];
+
 const PDF = Buffer.from('%PDF-', 'latin1');
 const OLE2 = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
 const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
@@ -30,7 +33,8 @@ const ZIP_EXTENSIONS: readonly DocumentExtension[] = ['.docx', '.pptx'];
 const VIDEO_EXTENSION = /^\.(mp4|mov|m4v|qt)$/;
 const IMAGE_EXTENSION = /^\.(jpe?g|png|webp)$/;
 
-export const SUPPORTED_MEDIA = 'JPEG, PNG, WebP, MP4, MOV, and for LinkedIn document posts PDF, PPT, PPTX, DOC or DOCX';
+export const SUPPORTED_MEDIA =
+  'JPEG, PNG, WebP, MP4, MOV, and for LinkedIn document posts PDF, PPT, PPTX, DOC or DOCX, and for YouTube captions SRT or VTT';
 
 const startsWith = (head: Buffer, signature: Buffer): boolean =>
   head.length >= signature.length && head.subarray(0, signature.length).equals(signature);
@@ -43,6 +47,16 @@ export const isDocumentMimeType = (mimeType: string): boolean => DOCUMENT_MIME_T
 const documentByExtension = (fileName: string, allowed: readonly DocumentExtension[]): UploadMimeType | undefined => {
   const extension = extensionOf(fileName) as DocumentExtension;
   return allowed.includes(extension) ? DOCUMENT_MIME_BY_EXTENSION[extension] : undefined;
+};
+
+const UTF8_BOM = '\u00ef\u00bb\u00bf';
+const SRT_FIRST_CUE = /^\s*\d+\s/;
+
+const sniffCaptionType = (head: Buffer, fileName: string): UploadMimeType | undefined => {
+  const start = head.toString('latin1');
+  const text = start.startsWith(UTF8_BOM) ? start.slice(UTF8_BOM.length) : start;
+  if (text.startsWith('WEBVTT')) return 'text/vtt';
+  return extensionOf(fileName) === '.srt' && SRT_FIRST_CUE.test(text) ? 'application/x-subrip' : undefined;
 };
 
 /**
@@ -71,7 +85,7 @@ export function sniffMimeType(head: Buffer, fileName = ''): UploadMimeType | und
   if (startsWith(head, OLE2)) return documentByExtension(fileName, OLE2_EXTENSIONS);
   if (startsWith(head, ZIP)) return documentByExtension(fileName, ZIP_EXTENSIONS);
 
-  return undefined;
+  return sniffCaptionType(head, fileName);
 }
 
 /** Explains why sniffMimeType gave up on a file, for the error hint. */
@@ -88,6 +102,7 @@ export function unsupportedMediaHint(head: Buffer): string {
 export const maxBytesFor = (mimeType: UploadMimeType): number => {
   if (mimeType.startsWith('video/')) return MAX_VIDEO_BYTES;
   if (isDocumentMimeType(mimeType)) return MAX_DOCUMENT_BYTES;
+  if (CAPTION_MIME_TYPES.includes(mimeType)) return MAX_CAPTION_BYTES;
   return MAX_IMAGE_BYTES;
 };
 
