@@ -17,6 +17,7 @@ export const PLATFORM_TYPES = [
   'GOOGLE_BUSINESS',
   'REDDIT',
   'SNAPCHAT',
+  'DISCORD',
   'MANUAL',
 ] as const satisfies readonly PlatformType[];
 export type PlatformType = Schemas['PlatformType'];
@@ -277,6 +278,7 @@ export const CAPTION_PLATFORMS = [
   'YOUTUBE',
   'FACEBOOK',
   'GOOGLE_BUSINESS',
+  'DISCORD',
 ] as const satisfies readonly Schemas['CaptionPlatform'][];
 export type CaptionPlatform = (typeof CAPTION_PLATFORMS)[number];
 
@@ -403,6 +405,7 @@ export type PostTargets = Pick<
   | 'youtubeConnectionIds'
   | 'redditConnectionIds'
   | 'snapchatConnectionIds'
+  | 'discordConnectionIds'
   | 'manualChannelIds'
   | 'publishManuallyAccountIds'
   | 'pinterestConfigs'

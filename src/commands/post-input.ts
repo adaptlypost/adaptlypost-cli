@@ -174,6 +174,7 @@ export const CONNECTION_FIELD: Record<PlatformType, keyof PostTargets> = {
   GOOGLE_BUSINESS: 'googleBusinessConnectionIds',
   REDDIT: 'redditConnectionIds',
   SNAPCHAT: 'snapchatConnectionIds',
+  DISCORD: 'discordConnectionIds',
   MANUAL: 'manualChannelIds',
 };
 

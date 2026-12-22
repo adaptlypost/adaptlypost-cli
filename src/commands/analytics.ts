@@ -676,7 +676,7 @@ const withPlatforms = (command: Command): Command =>
   withAccounts(
     command.option(
       '--platform <platform>',
-      'limit to a platform, repeatable. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics',
+      'limit to a platform, repeatable. MASTODON, TELEGRAM, TUMBLR, WORDPRESS and DISCORD have no analytics',
       collectPlatform,
       [] as PlatformType[]
     )
@@ -688,7 +688,7 @@ export const registerAnalyticsCommands = (program: Command): void => {
     .description(
       'social analytics for the workspace: Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, ' +
         'YouTube, X and Google Business Profile (location impressions only, no per-post numbers). ' +
-        'Mastodon, Telegram, Tumblr and WordPress have no analytics'
+        'Mastodon, Telegram, Tumblr, WordPress and Discord have no analytics'
     );
 
   withPlatforms(withRange(analytics.command('overview').description('aggregate metrics with period-on-period change'))).action(

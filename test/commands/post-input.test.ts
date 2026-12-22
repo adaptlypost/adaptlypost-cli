@@ -103,6 +103,22 @@ const moreAccounts: SocialAccount[] = [
     status: 'active',
   },
   {
+    id: 'dc_1',
+    platform: 'DISCORD',
+    displayName: 'Kawa Studio #news',
+    username: '',
+    avatarUrl: '',
+    status: 'active',
+  },
+  {
+    id: 'dc_2',
+    platform: 'DISCORD',
+    displayName: 'Kawa Studio #workshops',
+    username: '',
+    avatarUrl: '',
+    status: 'active',
+  },
+  {
     id: 'gbp_1',
     platform: 'GOOGLE_BUSINESS',
     displayName: 'Acme Bakery, Main St',
@@ -1542,6 +1558,30 @@ describe('buildPostBody with the new platforms and options', () => {
       { connectionId: 'sc_1', postType: 'STORY', storyDuration: 'ONE_WEEK' },
       { connectionId: 'sc_2', postType: 'STORY', storyDuration: 'ONE_WEEK' },
     ]);
+  });
+
+  it('sends an image and a video as one carousel to every DISCORD channel, with the alt text and no config', () => {
+    const input = parsePostInput(
+      [
+        '---',
+        'accounts: [dc_1, dc_2]',
+        'media: [https://cdn/glazes.jpg, https://cdn/kiln.mp4]',
+        'alt: Six glazed bowls',
+        'timezone: UTC',
+        '---',
+        '**New glazes**',
+      ].join('\n')
+    );
+
+    expect(buildPostBody(input, { accounts: moreAccounts })).toEqual({
+      text: '**New glazes**',
+      contentType: 'CAROUSEL',
+      timezone: 'UTC',
+      platforms: ['DISCORD'],
+      discordConnectionIds: ['dc_1', 'dc_2'],
+      mediaUrls: ['https://cdn/glazes.jpg', 'https://cdn/kiln.mp4'],
+      mediaAltTexts: ['Six glazed bowls'],
+    });
   });
 
   it('sends a frame as the YouTube thumbnail', () => {
